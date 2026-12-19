@@ -1,0 +1,68 @@
+/* Le salon : mise en page et décor.
+   Chaque élément de jeu a sa case : le client (dans son fauteuil) et l'étagère des outils ne se chevauchent pas ;
+   les boutons du kit et l'aide 👆 sont rangés dans la bande du haut (TheaKit.dock). CSS = décor ; ce qui réagit = GSAP. */
+html { background: #f6c9d6; }
+html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none; overscroll-behavior: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+* { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
+/* --bar : hauteur de la bande (boutons + place de la date du kit au-dessus) ; --btn : boutons du kit (≥ 44 px) */
+body { --btn: max(9vmin, 44px); --bar: calc(max(12vmin, 50px) + 2.4vmin + max(9px, 1.4vmin)); --pad: 2vmin; --gap: 1.8vmin;
+  height: 100vh; height: 100dvh; display: grid; grid-template-rows: calc(var(--bar) + var(--sat, 0px)) minmax(0, 1fr);
+  background: #f6c9d6 url(art/bg-l.webp) center 100% / cover no-repeat;
+  font-family: system-ui, "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
+@media (orientation: portrait) { body { background-image: url(art/bg-p.webp); } }
+
+/* ---------- Bande du haut (voile clair, pas de backdrop-filter : FRAMEWORK § 17) ---------- */
+.bar { position: relative; display: flex; align-items: center; gap: max(1.4vmin, 4px); min-width: 0;
+  padding: calc(2.4vmin + max(9px, 1.4vmin) + var(--sat, 0px)) calc(max(2vmin, 6px) + var(--sar, 0px)) 0 calc(max(2vmin, 6px) + var(--sal, 0px));
+  --tk-size: var(--btn); --tk-help-size: max(11vmin, 46px);
+  background: linear-gradient(rgba(255, 255, 255, .7), rgba(255, 255, 255, .45)); box-shadow: 0 .4vmin 1.2vmin rgba(150, 70, 100, .12); }
+.bar .kit { display: flex; align-items: center; gap: max(1.4vmin, 4px); }
+
+/* ---------- Le salon : [client] | étagère (paysage) ; client puis étagère (portrait) ---------- */
+.salon { position: relative; display: grid; gap: var(--gap); min-height: 0; min-width: 0;
+  padding: var(--pad) calc(var(--pad) + var(--sar, 0px)) calc(var(--pad) + var(--sab, 0px)) calc(var(--pad) + var(--sal, 0px)); }
+/* --case : une case d'outil, ≥ 44 px ; en paysage bornée par la hauteur (4 rangées), en portrait par la largeur (4 colonnes) */
+@media (orientation: landscape) {
+  body { --case: max(44px, min(17vmin, calc((100dvh - var(--bar) - var(--sat, 0px) - var(--sab, 0px) - 2 * var(--pad) - 3 * var(--gap) - 4vmin) / 4))); }
+  .salon { grid-template-columns: minmax(0, 1fr) auto; }
+  .etagere { grid-template-columns: repeat(2, var(--case)); }
+}
+@media (orientation: portrait) {
+  body { --case: max(44px, min(19vmin, calc((100vw - var(--sal, 0px) - var(--sar, 0px) - 2 * var(--pad) - 3 * var(--gap) - 4vmin) / 4))); }
+  .salon { grid-template-rows: minmax(0, 1fr) auto; }
+  .etagere { grid-template-columns: repeat(4, var(--case)); justify-self: center; }
+}
+
+/* le client : une scène aux proportions de son image (--ar posé par le moteur), la plus grande possible dans sa case */
+.zone { position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 0; min-width: 0; container-type: size; }
+.scene { --ar: .73; position: relative; flex: none; width: min(100cqw, 100cqh * var(--ar)); aspect-ratio: var(--ar); }
+.client { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.client .expr { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
+.client .expr.on { opacity: 1; }
+/* ce qui se pose sur le client : placé en % de son image, centré sur son point (translate, indépendant du transform de GSAP) */
+.souci { position: absolute; translate: -50% -50%; pointer-events: none; will-change: opacity; }
+.souci svg, .souci img { width: 100%; height: 100%; display: block; overflow: visible; }
+.souci.meche { translate: -50% -100%; transform-origin: 50% 100%; }
+
+/* ---------- L'étagère : une console blanche, une case par outil ---------- */
+.etagere { position: relative; z-index: 3; display: grid; gap: var(--gap); align-self: center; place-content: center;
+  padding: 2vmin; border-radius: 4vmin; background: linear-gradient(#ffffff, #fdeef3);
+  box-shadow: inset 0 0 0 .5vmin rgba(255, 255, 255, .9), inset 0 -1vmin 0 rgba(180, 90, 120, .1), 0 1vmin 2vmin rgba(150, 70, 100, .2); }
+.case { width: var(--case); height: var(--case); border-radius: 26%; background: radial-gradient(circle at 50% 40%, #ffffff, #f9e3ea); }
+.outil { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; position: relative; }
+.outil img { max-width: 84%; max-height: 84%; pointer-events: none; -webkit-user-drag: none; }
+.outil.fixe { cursor: default; }
+
+/* ---------- Effets ---------- */
+#fx { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.spark { position: absolute; left: 0; top: 0; }
+#fx > .spark { will-change: transform, opacity; } /* un petit calque chacune, rastérisé une fois (FRAMEWORK § 17) */
+.spark svg { width: 100%; height: 100%; display: block; }
+/* le miroir à main de la fin : le client s'y voit (copie de son image, retournée) */
+.miroir { position: absolute; left: 50%; top: 64%; translate: -50% -50%; width: 44%; aspect-ratio: 241 / 360; z-index: 2; pointer-events: none; }
+.miroir > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.miroir .verre { position: absolute; left: 13%; top: 7.5%; width: 74%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #cfeaf6; z-index: 1; }
+.miroir .verre::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(135deg, rgba(255,255,255,.55), rgba(255,255,255,0) 35%, rgba(255,255,255,0) 70%, rgba(255,255,255,.3)); }
+.miroir .reflet { position: absolute; transform: scaleX(-1); }
+.miroir .reflet .expr { position: absolute; inset: 0; width: 100%; height: 100%; }

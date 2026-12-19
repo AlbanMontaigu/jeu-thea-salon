@@ -1,0 +1,439 @@
+/* ====== Le salon : moteur ======
+   Un client s'assoit dans le fauteuil avec 2 ou 3 soucis (dents sales, cheveux emmêlés, visage barbouillé, barbe hirsute).
+   Théa prend le bon outil sur l'étagère et fait le vrai geste (frotter, peigner vers le bas, couper les mèches, rincer).
+   Tout est propre : on se fait beau (rouge à lèvres, blush, nœud, au choix), il se regarde dans le miroir, fête, client suivant.
+   Mauvais outil : il secoue gentiment la tête, l'outil revient. Jamais de « faux ». Briques : gestes.js. */
+
+const EXPR = ['grimace', 'content', 'ravi'];
+const game = {
+  phase: 'arrive',   // arrive | soin | beau | fin | depart
+  client: null, ordre: [], liste: [], faits: new Set(), visite: 0, forced: null,
+  pate: false,       // la brosse a du dentifrice
+  dents: null, cheveux: null, visage: null, barbe: null,   // état de chaque souci de la visite (null : pas ce souci)
+  beau: {}, finT: null,
+  essais: 0, aid: 0, // essais manqués, assistance (0 → 2 : seuils plus doux, aimants plus larges)
+  refus: 0,          // outils refusés (pour les tests)
+};
+const C = () => CLIENTS[game.client];
+const aimant = () => SETTINGS.aimant * (1 + .35 * game.aid);
+const seuil = x => x / (1 + .5 * game.aid);
+const toolEl = t => $(`.outil[data-tool="${t}"]`, etagereEl);
+
+/* ====== Ce qui se pose sur le client (en % de son image) ====== */
+// w : largeur en % de la largeur ; h : hauteur en % de la hauteur (défaut : un carré)
+function souci(cls, html, x, y, w, h = w * C().ar) {
+  const n = el('div', 'souci ' + cls, html);
+  Object.assign(n.style, { left: x + '%', top: y + '%', width: w + '%', height: h + '%' });
+  clientEl.appendChild(n); return n;
+}
+function setFace(e) {
+  e = e || (game.phase === 'beau' || game.phase === 'fin' || game.phase === 'depart' ? 'ravi'
+    : game.dents && !game.dents.fini ? 'grimace' : game.faits.size ? 'content' : 'grimace');
+  $$('.expr', clientEl).forEach(n => n.classList.toggle('on', n.dataset.e === e));
+}
+
+/* ====== Une visite ====== */
+function nextClient() {
+  if (game.visite === 0 && game.forced && game.forced.c && CLIENTS[game.forced.c]) return game.forced.c;   // #c= : premier client seulement
+  if (!game.ordre.length) game.ordre = shuffle(Object.keys(CLIENTS)).filter((c, i) => i || c !== game.client);
+  return game.ordre.shift();
+}
+function startVisit() {
+  Scope.reset(); clearHelp();
+  if (game.finT) { game.finT.kill(); game.finT = null; }
+  game.client = nextClient();
+  const c = C(), f = game.visite === 0 && game.forced; game.visite++;
+  const n = game.visite === 1 ? 2 : pick([2, 3]);
+  game.liste = f && f.s ? f.s.filter(s => c.soins.includes(s)) : shuffle(c.soins).slice(0, Math.min(n, c.soins.length));
+  game.faits = new Set(); game.pate = false; game.beau = {}; game.essais = 0; game.aid = 0;
+  game.dents = game.cheveux = game.visage = game.barbe = null;
+  sceneEl.style.setProperty('--ar', c.ar);
+  clientEl.replaceChildren(...EXPR.map(e => { const i = el('img', 'expr'); i.src = `art/${game.client}-${e}.webp`; i.alt = ''; i.dataset.e = e; return i; }));
+  const seed = Math.random() * 10;
+  if (game.liste.includes('dents')) {
+    const [cx, cy, w, h] = c.dents;
+    game.dents = { prog: 0, mousse: false, fini: false,
+      sales: souci('dents-sales', DENTS_SALES(seed), cx, cy, w, h),
+      bulles: souci('mousse', MOUSSE(12), cx, cy + h * .1, w * 1.15, h * 1.9) };
+    gsap.set($$('.bulle', game.dents.bulles), { opacity: 0 });
+  }
+  if (game.liste.includes('cheveux')) {
+    const z = c.cheveux.zone, k = pick(SOINS.cheveux.noeuds);
+    const mouille = souci('mouille', MOUILLE(), z[0], z[1], z[2] * 2, z[3] * 2); gsap.set(mouille, { opacity: 0 });
+    game.cheveux = { n: 0, mouille: false, fini: false, node: mouille, t: 0,
+      noeuds: shuffle(c.cheveux.noeuds).slice(0, k).map(([x, y], i) => ({ x, y, prog: 0, fait: false, node: souci('noeud', NOEUD_CHEVEUX(c.poil, c.poilFonce, seed + i * 1.7), x, y, 17) })) };
+  }
+  if (game.liste.includes('visage')) {
+    const k = pick(SOINS.visage.taches), col = game.client === 'ours' ? pick([MIEL, SALETES[1]]) : pick(SALETES);
+    game.visage = { fini: false,
+      taches: shuffle(c.taches).slice(0, k).map(([x, y], i) => { const w = rand(8.5, 11); return { x, y, w, prog: 0, fait: false, node: souci('tache', TACHE(col, seed + i * 2.3), x, y, w) }; }) };
+  }
+  if (game.liste.includes('barbe')) {
+    const k = pick(SOINS.barbe.meches), [bx, by] = c.barbe.zone;
+    game.barbe = { coupee: false, prog: 0, fini: false,
+      meches: shuffle(c.barbe.meches).slice(0, k).map(([x, y]) => {
+        const node = souci('meche', MECHE(c.poil, c.poilFonce), x, y, 9, 9 * c.ar * 1.5);
+        gsap.set(node, { rotation: Math.atan2(x - bx, -(y - by) / c.ar) * 180 / Math.PI });
+        return { x, y, fait: false, node };
+      }) };
+  }
+  game.phase = 'arrive'; setFace();
+  if (!$('.outil[data-tool="brosse"]', etagereEl)) buildShelf(ETAGERE);
+  // il arrive : le fauteuil pivote vers nous
+  sound('tourne');
+  Scope.run(() => gsap.fromTo(clientEl, { scaleX: 0, rotation: 0 }, { scaleX: 1, duration: .55, ease: 'back.out(1.5)',
+    onComplete: Scope.bind(() => { game.phase = 'soin'; armHelp(); }) }));
+}
+
+/* ====== L'étagère ====== */
+function buildShelf(list) {
+  $$('.outil', etagereEl).forEach(n => { const d = Draggable.get(n); if (d) d.kill(); });
+  etagereEl.replaceChildren(...list.map(t => {
+    const c = el('div', 'case'), n = el('div', 'outil', `<img src="art/${t}.webp" alt="">`);
+    n.dataset.tool = t; n.setAttribute('role', 'button'); n.setAttribute('aria-label', t);
+    if (t === 'tube') { n.classList.add('fixe'); n.addEventListener('pointerdown', () => { sound('blop'); squish($('img', n)); }); }
+    else toolDrag(n, ACT[kindOf(t)]);
+    c.appendChild(n); return c;
+  }));
+  gsap.fromTo($$('.outil', etagereEl), { scale: .5, opacity: 0 }, { scale: 1, opacity: 1, duration: .3, stagger: .05, ease: 'back.out(2)' });
+}
+
+/* ====== Réactions du client ====== */
+// pas le bon outil (ou pas encore) : il secoue gentiment la tête ; montre l'outil qu'il faudrait avant (hint)
+function refuse(hint) {
+  game.refus++; sound('non'); essai();
+  Scope.run(() => gsap.to(clientEl, { keyframes: { rotation: [0, -3, 3, -2.5, 2.5, 0] }, duration: .6, transformOrigin: '50% 70%' }));
+  if (hint) jig($('img', hint));
+}
+// geste manqué : au 2e, l'aide se fait plus douce et le bouton 👆 bouge (jamais d'aide toute seule)
+function essai() {
+  if (++game.essais < 2) return;
+  game.essais = 0; if (game.aid < 2) game.aid++;
+  if (aide.nudge) aide.nudge();
+}
+const playing = () => game.phase === 'soin';
+function fini(soin, p) {
+  game.faits.add(soin); game.essais = 0; game.aid = 0;
+  sound('brille'); if (p) sparkle(p, 10);
+  setFace();
+  Scope.run(() => gsap.to(clientEl, { keyframes: { y: [0, -vm(1.5), 0], scale: [1, 1.03, 1] }, duration: .45, transformOrigin: '50% 100%' }));
+  if (game.liste.every(s => game.faits.has(s))) { game.phase = 'beau'; clearHelp(); later(1, beau); } else armHelp();
+}
+const reussi = () => { game.essais = 0; armHelp(); };
+
+/* ====== Les gestes de chaque outil (gestes.js toolDrag : move pendant le glisser, end au lâcher) ====== */
+const ACT = {
+  /* brosse à dents : la tremper dans le dentifrice (glisser sur le tube), puis frotter les dents jusqu'à la mousse */
+  brosse: {
+    move(n, p, dx, dy) {
+      const D = game.dents; if (!playing()) return;
+      if (!game.pate && D && !D.mousse && overTube(p)) return chargePate(n);
+      if (!D || D.mousse || !game.pate || !inBox(p, C().dents, aimant())) return;
+      D.prog = Math.min(1, D.prog + Math.hypot(dx, dy) / (pw(C().dents[2]) * seuil(SETTINGS.brosse)));
+      frotti(); montreBrosse();
+      if (D.prog >= 1) brossees(n);
+    },
+    end(n, p) {
+      const D = game.dents; if (!playing()) return;
+      if (!game.pate && D && !D.mousse && overTube(p)) return chargePate(n);
+      if (D && !D.mousse && inBox(p, C().dents, aimant() * 1.3)) {
+        if (!game.pate) return refuse(toolEl('tube'));
+        if (D.prog >= seuil(SETTINGS.finit)) brossees(n); else essai();
+        return;
+      }
+      if (overClient(p)) refuse();
+    },
+  },
+  /* verre d'eau : à la bouche pour rincer la mousse */
+  verre: {
+    move() {},
+    end(n, p) {
+      const D = game.dents; if (!playing()) return;
+      if (D && D.mousse && !D.fini && inBox(p, C().dents, aimant() * 2)) { rince(n); return 'keep'; }
+      if (overClient(p)) refuse(D && !D.mousse ? toolEl('brosse') : null);
+    },
+  },
+  /* spray démêlant : pschitt sur les cheveux (au-dessus d'eux, un pschitt toutes les 0,35 s) */
+  spray: {
+    move(n, p) {
+      const H = game.cheveux; if (!playing() || !H || H.mouille || !inEllipse(p, C().cheveux.zone, 1.15)) return;
+      const t = performance.now(); if (t - H.t > 350) { H.t = t; pschitt(n, p); }
+    },
+    end(n, p) {
+      const H = game.cheveux; if (!playing()) return;
+      if (H && !H.mouille && inEllipse(p, C().cheveux.zone, 1.35)) {     // lâché sur les cheveux : il finit de mouiller
+        while (!H.mouille) pschitt(n, p, true);
+        return;
+      }
+      if (overClient(p)) refuse();
+    },
+  },
+  /* peigne : de haut en bas sur les nœuds (cheveux mouillés), ou sur la barbe taillée */
+  peigne: {
+    move(n, p, dx, dy) {
+      if (!playing() || dy <= 0) return;
+      const H = game.cheveux, B = game.barbe;
+      if (H && H.mouille && !H.fini) {
+        for (const k of H.noeuds) {
+          if (k.fait || !near(p, k.x, k.y, 8, aimant())) continue;
+          k.prog = Math.min(1, k.prog + dy / (pw(13) * seuil(SETTINGS.peigne)));
+          gsap.set(k.node, { scale: 1 - .35 * k.prog, rotation: 50 * k.prog });
+          frotti();
+          if (k.prog >= 1) defait(k);
+        }
+      }
+      if (B && B.coupee && !B.fini && inEllipse(p, C().barbe.zone, aimant() * .8)) {
+        B.prog = Math.min(1, B.prog + dy / (pw(C().barbe.zone[3] * 2) * seuil(1.6)));
+        frotti();
+        if (B.prog >= 1) barbeFinie();
+      }
+    },
+    end(n, p) {
+      if (!playing()) return;
+      const H = game.cheveux, B = game.barbe;
+      if (H && !H.fini && inEllipse(p, C().cheveux.zone, 1.3)) {
+        if (!H.mouille) return refuse(toolEl('spray'));
+        const presque = H.noeuds.filter(k => !k.fait && k.prog >= seuil(SETTINGS.finit));
+        if (presque.length) presque.forEach(defait); else essai();
+        return;
+      }
+      if (B && !B.fini && inEllipse(p, C().barbe.zone, 1.4)) {
+        if (!B.coupee) return refuse(toolEl('ciseaux'));
+        if (B.prog >= seuil(SETTINGS.finit)) barbeFinie(); else essai();
+        return;
+      }
+      if (overClient(p)) refuse();
+    },
+  },
+  /* gant mouillé : frotter chaque tache, elle pâlit puis s'efface */
+  gant: {
+    move(n, p, dx, dy) {
+      const V = game.visage; if (!playing() || !V || V.fini) return;
+      const d = Math.hypot(dx, dy);
+      for (const t of V.taches) {
+        if (t.fait || !near(p, t.x, t.y, t.w / 2, aimant())) continue;
+        t.prog = Math.min(1, t.prog + d / (pw(t.w) * seuil(SETTINGS.frotte)));
+        t.node.style.opacity = (1 - .85 * t.prog).toFixed(2);
+        frotti();
+        if (t.prog >= 1) efface(t);
+      }
+    },
+    end(n, p) {
+      const V = game.visage; if (!playing()) return;
+      if (V && !V.fini && V.taches.some(t => !t.fait && near(p, t.x, t.y, t.w / 2, aimant() * 1.4))) {
+        const presque = V.taches.filter(t => !t.fait && t.prog >= seuil(SETTINGS.finit));
+        if (presque.length) presque.forEach(efface); else essai();
+        return;
+      }
+      if (overClient(p)) refuse();
+    },
+  },
+  /* ciseaux (bouts ronds) : passer sur chaque mèche qui dépasse, elle tombe */
+  ciseaux: {
+    move(n, p) {
+      const B = game.barbe; if (!playing() || !B || B.coupee) return;
+      for (const m of B.meches) if (!m.fait && near(p, m.x, m.y, 6, aimant())) coupe(n, m);
+    },
+    end(n, p) {
+      const B = game.barbe; if (!playing()) return;
+      if (B && !B.coupee && inEllipse(p, C().barbe.zone, 1.6)) {
+        const m = B.meches.find(m => !m.fait && near(p, m.x, m.y, 6, aimant() * 1.6));
+        if (m) coupe(n, m); else essai();
+        return;
+      }
+      if (overClient(p)) refuse(B && B.coupee ? toolEl('peigne') : null);
+    },
+  },
+  /* se faire beau : posé n'importe où sur le client, il va à sa place */
+  levres: { move() {}, end: (n, p) => poseBeau(n, p) },
+  blush:  { move() {}, end: (n, p) => poseBeau(n, p) },
+  noeud:  { move() {}, end: (n, p) => poseBeau(n, p) },
+};
+
+/* --- dents --- */
+function overTube(p) { const t = toolEl('tube'); if (!t) return false; const r = t.getBoundingClientRect(), m = r.width * .15;
+  return p.x > r.left - m && p.x < r.right + m && p.y > r.top - m && p.y < r.bottom + m; }
+function chargePate(n) {
+  game.pate = true; sound('blop'); squish($('img', toolEl('tube')));
+  $('img', n).src = 'art/brosse-pate.webp'; reussi();
+}
+function montreBrosse() {
+  const D = game.dents, b = $$('.bulle', D.bulles), k = Math.ceil(D.prog * b.length);
+  D.sales.style.opacity = (1 - D.prog).toFixed(2);
+  b.forEach((x, i) => { if (i < k && !x.dataset.on) { x.dataset.on = 1; gsap.fromTo(x, { opacity: 0, scale: .3, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: .25 }); } });
+}
+function brossees(n) {
+  const D = game.dents; D.prog = 1; D.mousse = true; montreBrosse();
+  game.pate = false; $('img', n).src = 'art/brosse.webp';
+  sound('bulles'); reussi();
+}
+function rince(n) {
+  const D = game.dents, [cx, cy, w, h] = C().dents, q = pt(cx + w * .1, cy + h * .4);
+  D.fini = true; clearHelp();
+  gsap.timeline({ onComplete: () => home(n) })
+    .to(n, { ...toward(n, q), duration: .3, ease: 'power2.out' })
+    .to(n, { rotation: -35, duration: .3 })
+    .add(() => sound('gloup'))
+    .to($$('.bulle', D.bulles), { opacity: 0, scale: .2, duration: .6, stagger: .04 })
+    .add(() => puff(pt(cx, cy), GOUTTE, 6, Math.PI / 2, 3))
+    .to(n, { rotation: 0, duration: .25 })
+    .add(() => { D.sales.remove(); fini('dents', pt(cx, cy)); });
+}
+/* --- cheveux --- */
+function pschitt(n, p, vite) {
+  const H = game.cheveux; H.n++;
+  if (!vite) { sound('pschitt'); puff(p, BRUME, 5, Math.PI * .75); }
+  const k = Math.min(1, H.n / seuil(SETTINGS.pschitt));
+  gsap.to(H.node, { opacity: k, duration: .3 });
+  if (k >= 1) { H.mouille = true; if (vite) { sound('pschitt'); puff(p, BRUME, 7, Math.PI * .75); } sparkle(pt(...C().cheveux.zone), 5); reussi(); }
+}
+function defait(k) {
+  const H = game.cheveux; k.fait = true; k.prog = 1; sound('zip');
+  gsap.to(k.node, { scale: 0, rotation: 200, opacity: 0, duration: .5, ease: 'back.in(1.5)' });
+  sparkle(pt(k.x, k.y), 5);
+  if (H.noeuds.every(x => x.fait)) { H.fini = true; gsap.to(H.node, { opacity: 0, duration: .8 }); fini('cheveux', pt(C().cheveux.zone[0], C().cheveux.zone[1])); }
+  else reussi();
+}
+/* --- visage --- */
+function efface(t) {
+  const V = game.visage; t.fait = true; t.prog = 1;
+  gsap.to(t.node, { opacity: 0, scale: .7, duration: .3 });
+  sparkle(pt(t.x, t.y), 5); sound('pop');
+  if (V.taches.every(x => x.fait)) { V.fini = true; fini('visage'); } else reussi();
+}
+/* --- barbe --- */
+function coupe(n, m) {
+  const B = game.barbe; m.fait = true; sound('snip');
+  gsap.fromTo($('img', n), { scaleY: .8 }, { scaleY: 1, duration: .2, ease: 'back.out(3)' });
+  gsap.to(m.node, { y: '+=' + vm(18), rotation: '+=' + rand(-80, 80), opacity: 0, duration: 1, ease: 'power1.in' });
+  if (B.meches.every(x => x.fait)) { B.coupee = true; sound('tombe'); }
+  reussi();
+}
+function barbeFinie() {
+  const B = game.barbe; B.fini = true; B.prog = 1;
+  const [bx, by] = C().barbe.zone; fini('barbe', pt(bx, by));
+}
+
+/* ====== Se faire beau (étape libre : chacun des 3 au choix des couleurs, jamais « faux ») ====== */
+function beau() {
+  game.phase = 'beau'; setFace(); sound('youpi');
+  buildShelf(BEAU); armHelp();
+}
+function poseBeau(n, p) {
+  if (game.phase !== 'beau' || !overClient(p)) return;
+  const t = n.dataset.tool, k = kindOf(t), col = COULEURS[t.split('-')[1]] || '#ff7aa8', c = C();
+  const spots = k === 'levres' ? [c.levres] : k === 'blush' ? c.joues : [c.noeud];
+  const tl = gsap.timeline({ onComplete: () => home(n) });
+  spots.forEach(s => tl.to(n, { ...toward(n, pt(s[0], s[1])), duration: .3, ease: 'power2.out' })
+    .to(n, { scale: .95, duration: .12, yoyo: true, repeat: 3 }));
+  tl.add(() => {
+    $$('.beau-' + k, clientEl).forEach(x => x.remove());
+    if (k === 'levres') { const [x, y, rx, ry] = c.levres; souci('beau-levres', LEVRES(col), x, y, rx * 2, ry * 2); sound('bisou'); }
+    else if (k === 'blush') { c.joues.forEach(([x, y]) => souci('beau-blush', BLUSH(col), x, y, c.joueR * 2.4)); sound('pop'); }
+    else { const [x, y, w] = c.noeud; const b = souci('beau-noeud', `<img src="art/${t}.webp" alt="">`, x, y, w, w * c.ar * 283 / 360);
+      gsap.fromTo(b, { scale: .3 }, { scale: 1, duration: .4, ease: 'back.out(3)' }); sound('pop'); }
+    sparkle(pt(spots[0][0], spots[0][1]), 6);
+    game.beau[k] = t; armHelp();
+    if (game.finT) game.finT.kill();
+    if (['levres', 'blush', 'noeud'].every(x => game.beau[x])) game.finT = later(SETTINGS.beauFin, fin);
+  }, '-=.2');
+  return 'keep';
+}
+
+/* ====== La fin : il se regarde dans le miroir à main, sourit, fête ; puis le fauteuil pivote : client suivant ====== */
+function fin() {
+  if (game.phase !== 'beau') return;
+  game.phase = 'fin'; clearHelp(); setFace();
+  const c = C(), m = el('div', 'miroir', `<div class="verre"><div class="reflet"></div></div><img src="art/miroir.webp" alt="">`);
+  // le reflet : une copie du client (expression et maquillage), retournée, son visage au centre du verre
+  const ref = $('.reflet', m), Z = 2.3, [ox, oy] = [c.levres[0], c.levres[1] - (game.client === 'ours' ? 9 : 10)];
+  ref.append(...[...clientEl.children].filter(x => x.classList.contains('on') || x.classList.contains('souci')).map(x => x.cloneNode(true)));
+  $$('.souci', ref).forEach(x => { if (!/beau-/.test(x.className)) x.remove(); });
+  Object.assign(ref.style, { width: Z * 100 + '%', height: Z * 100 / c.ar + '%', left: (50 - (100 - ox) * Z) + '%', top: (50 - oy * Z / c.ar) + '%' });
+  sceneEl.appendChild(m);
+  Scope.run(() => gsap.timeline({ onComplete: Scope.bind(leave) })
+    .fromTo(m, { y: vm(30), opacity: 0, rotation: -10 }, { y: 0, opacity: 1, rotation: 0, duration: .6, ease: 'back.out(1.6)' })
+    .add(() => { sound('youpi'); hearts(pt(ox, oy), 9); party(); }, '+=.4')
+    .to(clientEl, { keyframes: { y: [0, -vm(3), 0, -vm(3), 0] }, duration: 1, ease: 'power1.inOut', transformOrigin: '50% 100%' }, '<')
+    .to(m, { y: vm(30), opacity: 0, duration: .4, ease: 'power2.in' }, '+=1.4')
+    .add(() => m.remove()));
+}
+function leave() {
+  game.phase = 'depart'; sound('tourne');
+  Scope.run(() => gsap.to(clientEl, { scaleX: 0, duration: .4, ease: 'power2.in', onComplete: Scope.bind(() => { buildShelf(ETAGERE); startVisit(); }) }));
+}
+
+/* ====== Aide : seulement sur le bouton 👆 (kit, dans la bande du haut) ======
+   L'aide ne vient jamais seule (Alban, 06/12/2026) : SETTINGS.aideS s sans rien faire → seul le bouton bouge.
+   Une tape dessus → TheaKit.show : voile troué + main qui emmène le bon outil au bon endroit. */
+const aide = window.TheaKit && TheaKit.help ? TheaKit.help({ into: $('.bar'), idle: SETTINGS.aideS, onAsk: () => showHelp() })
+  : { arm() {}, stop() {} };
+if (aide.button) $('.bar .kit').after(aide.button);
+function clearHelp() { aide.stop(); }
+function armHelp() { if (game.phase === 'soin' || game.phase === 'beau') aide.arm(); else aide.stop(); }
+// le geste attendu : [outil, cible (x, y, w, h en % du client) ou élément]
+function attendu() {
+  const c = C();
+  if (game.phase === 'beau') {
+    const k = ['levres', 'blush', 'noeud'].find(x => !game.beau[x]) || 'levres';
+    const s = k === 'levres' ? c.levres : k === 'blush' ? c.joues[0] : c.noeud;
+    return [k === 'blush' ? 'blush' : k + '-rose', [s[0], s[1], 12, 12 * c.ar]];
+  }
+  for (const s of game.liste) {
+    if (game.faits.has(s)) continue;
+    if (s === 'dents') {
+      const D = game.dents, [x, y, w, h] = c.dents;
+      if (D.mousse) return ['verre', [x, y, w * 1.4, h * 2.4]];
+      return game.pate ? ['brosse', [x, y, w * 1.4, h * 2.4]] : ['brosse', toolEl('tube')];
+    }
+    if (s === 'cheveux') {
+      const H = game.cheveux, z = c.cheveux.zone;
+      if (!H.mouille) return ['spray', [z[0], z[1], z[2] * 1.6, z[3] * 1.6]];
+      const k = H.noeuds.find(k => !k.fait); return ['peigne', [k.x, k.y + 4, 14, 22 * c.ar]];
+    }
+    if (s === 'visage') { const t = game.visage.taches.find(t => !t.fait); return ['gant', [t.x, t.y, t.w * 1.6, t.w * 1.6 * c.ar]]; }
+    if (s === 'barbe') {
+      const B = game.barbe, z = c.barbe.zone;
+      if (!B.coupee) { const m = B.meches.find(m => !m.fait); return ['ciseaux', [m.x, m.y, 12, 12 * c.ar]]; }
+      return ['peigne', [z[0], z[1], z[2] * 2, z[3] * 2]];
+    }
+  }
+  return null;
+}
+// une cible du voile, mesurée une fois par taille d'écran (et à chaque recalcul de mise en page du kit)
+const still = get => { let k = '', v = null; return () => { const kk = innerWidth + 'x' + innerHeight + 'x' + (window.TheaKit && TheaKit.layouts ? TheaKit.layouts() : 0); if (kk !== k) { k = kk; v = get(); } return v; }; };
+function showHelp() {
+  if (!(game.phase === 'soin' || game.phase === 'beau') || !window.TheaKit || !TheaKit.show) return;
+  const a = attendu(); if (!a) return;
+  const t = toolEl(a[0]); if (!t) return;
+  const box = n => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+  const tool = still(() => box(t));
+  const spot = still(() => a[1] instanceof Element ? box(a[1]) : rectSpot(...a[1]));
+  TheaKit.show({ on: [tool, spot], from: tool, to: spot, pad: 1.5 });
+}
+// une tape sur le client : il réagit (elle s'intéresse)
+clientEl.addEventListener('pointerdown', () => { if (game.phase === 'soin' || game.phase === 'beau') { sound('pop'); bump(clientEl); } });
+
+/* ====== Démarrage ====== */
+function readHash() {
+  const h = new URLSearchParams(location.hash.slice(1));
+  game.forced = h.has('c') || h.has('s') ? { c: h.get('c'), s: h.get('s') ? h.get('s').split(',') : null } : null;
+}
+['contextmenu', 'gesturestart', 'gesturechange', 'dblclick', 'selectstart', 'dragstart'].forEach(t =>
+  document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 || (e.scale && e.scale !== 1)) e.preventDefault(); }, { passive: false });
+let wakeLock = null;
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } } catch (e) { /* pas grave */ }
+}
+document.addEventListener('pointerdown', keepAwake);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') keepAwake(); });
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
+// images préchargées : pas de client blanc le temps du décodage quand le fauteuil pivote
+Object.keys(CLIENTS).forEach(c => EXPR.forEach(e => { const i = new Image(); i.src = `art/${c}-${e}.webp`; }));
+['brosse-pate', ...BEAU, 'miroir'].forEach(t => { const i = new Image(); i.src = `art/${t}.webp`; });
+
+if (window.TheaKit) TheaKit.dock($('.bar .kit'));
+window.addEventListener('hashchange', () => { readHash(); game.visite = 0; buildShelf(ETAGERE); startVisit(); });
+readHash();
+startVisit();

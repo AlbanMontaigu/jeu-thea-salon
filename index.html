@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+<script>/* thea.montaigu.org/<jeu> sans « / » final : les chemins relatifs partiraient vers l'accueil (14/12/2026) */
+if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
+<meta name="thea-build" content="20261219-0916-fed780">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#f6c9d6">
+  <meta name="apple-mobile-web-app-title" content="Le salon">
+  <meta name="format-detection" content="telephone=no">
+  <title>Le salon</title>
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Bande du haut : boutons du kit (rangés dedans) et le bouton d'aide 👆 -->
+  <header class="bar"><div class="kit"></div></header>
+
+  <!-- Le salon : le client dans son fauteuil | l'étagère des outils (chacun sa case) -->
+  <main class="salon">
+    <div class="zone"><div class="scene" id="scene"><div class="client" id="client"></div></div></div>
+    <div class="etagere" id="etagere"></div>
+  </main>
+
+  <div id="fx" aria-hidden="true"></div>
+
+  <script src="vendor/gsap.min.js"></script>
+  <script src="vendor/Draggable.min.js"></script>
+  <script src="vendor/MotionPathPlugin.min.js"></script>
+  <script src="vendor/howler.core.min.js"></script>
+  <script src="vendor/confetti.browser.js"></script>
+  <script src="thea-kit.js"></script>
+  <script src="content.js"></script>
+  <script src="art.js"></script>
+  <script src="gestes.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
