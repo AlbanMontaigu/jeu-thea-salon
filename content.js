@@ -20,7 +20,7 @@ const CLIENTS = {
     oreilles: [[32, 30.5], [77, 30.5]], cou: [54, 45, 24], lunettes: [54.5, 23.5, 30],
   },
   papa: {
-    ar: 824 / 921, poil: '#4a2c1c', poilFonce: '#2c180c',
+    ar: 824 / 921, homme: true,   // homme : pas de maquillage (PAS_HOMME) poil: '#4a2c1c', poilFonce: '#2c180c',
     soins: ['barbe', 'visage', 'dents'],
     dents: [49.5, 39, 17, 5], bouche: [[49.5, 38, 13, 2], [50, 45.5, 13, 2.2]], levres: [50, 39.8, 17, 8.4],
     taches: [[37, 30], [62, 30], [50, 12], [43, 18], [58, 19]],
@@ -78,6 +78,9 @@ const ONGLETS = {
   maquillage: { icone: '💄', outils: ['palette', 'pinceau', 'gros-pinceau', 'levres-rose', 'levres-rouge', 'levres-violet', 'mascara', 'coton'] },
   bijoux:     { icone: '💍', outils: ['lunettes', 'boucles', 'collier', 'papillon', 'tampon-etoile', 'tampon-coeur', 'tampon-papillon', 'paillettes'] },
 };
+// Pas de maquillage pour les hommes (demande de Théa, 19/12/2026) : ni rayon 💄 (vide), ni ces outils sur l'étagère,
+// ni dans l'envie ou l'aide ; un tel outil arrivé quand même sur lui → il secoue la tête. Pour lui : couronne, craies, lunettes, nœud papillon.
+const PAS_HOMME = [...ONGLETS.maquillage.outils, 'barrette', 'fleur', 'noeud-rose', 'boucles', 'collier', 'tampon-etoile', 'tampon-coeur', 'tampon-papillon', 'paillettes'];
 const COULEURS = { rose: '#ff6fae', rouge: '#e8304a', violet: '#9a5cf0', bleu: '#4fb8ee', or: '#f2c230', peche: '#ff9a7a' };
 // la palette (art/palette.webp) : ses godets (x, y en fraction de l'image) ; le pinceau prend la couleur du plus proche
 const GODETS = [['rose', .21, .38], ['bleu', .45, .38], ['violet', .21, .74], ['or', .45, .74], ['peche', .74, .56]];
@@ -89,7 +92,7 @@ const TAMPONS = { etoile: '#ffd23f', coeur: '#ff5c93', papillon: '#9a5cf0' };
 const ENVIES = {
   fille: ['coupe', 'acc', 'rouge', 'fard', 'tampon', 'bijou', 'craie'],
   mamie: ['coupe', 'acc', 'rouge', 'fard', 'bijou', 'craie'],
-  papa: ['coupe', 'tampon', 'bijou', 'craie'],
+  papa: ['coupe', 'bijou', 'craie'],   // jamais de maquillage pour un homme
   ours: ['coupe', 'acc', 'rouge', 'tampon', 'bijou', 'craie'],
 };
 // taches du visage (boue, chocolat, feutre, miel pour l'ours) : couleurs tirées au hasard

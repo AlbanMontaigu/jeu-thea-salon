@@ -60,7 +60,6 @@ body { --tab: max(44px, calc(var(--case) * .62)); }
   font: calc(var(--tab) * .56)/1 "Noto Color Emoji", "Apple Color Emoji", system-ui, sans-serif;
   background: rgba(255, 255, 255, .7); box-shadow: 0 .5vmin 0 rgba(180, 90, 120, .18); transition: opacity .2s; }
 .onglet.on { background: #fff; box-shadow: 0 0 0 .6vmin #ff8fb1, 0 .5vmin 0 rgba(180, 90, 120, .25); }
-.onglet.off { opacity: .35; }
 
 /* le client : une scène aux proportions de son image (--ar posé par le moteur), la plus grande possible dans sa case */
 .zone { position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 0; min-width: 0; container-type: size; }

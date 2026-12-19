@@ -103,7 +103,7 @@ function toolDrag(n, act) {
   let last = null, moved = false;
   return Draggable.create(n, {
     type: 'x,y', zIndexBoost: true, minimumMovement: 3,
-    onPress() { last = null; moved = false; gsap.to(n, { scale: 1.12, duration: .12 }); },
+    onPress() { last = null; moved = false; toolDrag.t = performance.now(); gsap.to(n, { scale: 1.12, duration: .12 }); },
     onDrag() {
       const p = tipOf(n);
       if (last) act.move(n, p, p.x - last.x, p.y - last.y);

@@ -112,11 +112,12 @@ const doigt = (dx, dy) => Math.hypot(dx, dy) / pw(10);   // chemin du doigt en l
 /* ====== Les rayons (onglets à icône) ====== */
 const ongletsEl = $('#onglets');
 const tabEl = r => $(`.onglet[data-r="${r}"]`, ongletsEl);
-const rayonDe = t => t === 'miroir' ? null : ONGLETS[game.tab] && ONGLETS[game.tab].outils.includes(t) ? game.tab
-  : Object.keys(ONGLETS).find(k => k !== 'proprete' && ONGLETS[k].outils.includes(t));
+// les outils d'un rayon pour ce client (pas de maquillage pour un homme) ; les rayons visibles : 🧼 s'il a des soucis, pas de rayon vide
+const outilsDe = r => ONGLETS[r].outils.filter(t => !(C().homme && PAS_HOMME.includes(t)));
+const rayonsVus = () => Object.keys(ONGLETS).filter(r => (r !== 'proprete' || game.liste.length) && outilsDe(r).length);
+const rayonDe = t => t === 'miroir' ? null : outilsDe(game.tab).includes(t) ? game.tab : rayonsVus().find(k => outilsDe(k).includes(t));
 function rayons(k) {
-  const avecSoins = game.phase !== 'beaute' && game.liste.length;
-  ongletsEl.replaceChildren(...Object.keys(ONGLETS).filter(r => r !== 'proprete' || avecSoins).map(r => {
+  ongletsEl.replaceChildren(...rayonsVus().map(r => {
     const b = el('button', 'onglet', ONGLETS[r].icone); b.dataset.r = r; b.type = 'button';
     b.addEventListener('pointerdown', () => tapeOnglet(r)); return b;
   }));
@@ -124,12 +125,11 @@ function rayons(k) {
 }
 function ouvreRayon(k) {
   game.tab = k;
-  $$('.onglet', ongletsEl).forEach(b => { b.classList.toggle('on', b.dataset.r === k); b.classList.toggle('off', !!game.liste.length && game.phase !== 'beaute' && b.dataset.r !== 'proprete'); });
-  buildShelf(ONGLETS[k].outils);
+  $$('.onglet', ongletsEl).forEach(b => { b.classList.toggle('on', b.dataset.r === k); });
+  buildShelf(outilsDe(k));
 }
 function tapeOnglet(r) {
-  if (game.phase === 'soin' && r !== 'proprete') return refuse(tabEl('proprete'));   // la propreté d'abord
-  if (!enBeaute() && game.phase !== 'soin') return;
+  if (!enBeaute()) return;   // tous les rayons, à tout moment (aucun ordre imposé)
   if (r === game.tab) { jig(tabEl(r)); return; }
   sound('pop'); ouvreRayon(r); bump(tabEl(r)); armHelp();
 }
@@ -148,10 +148,11 @@ function teinte(n, col) {
   if (img.complete && img.naturalWidth) go(); else img.addEventListener('load', go, { once: true });
 }
 
-/* ====== La beauté commence (après les soins, ou tout de suite) ====== */
+/* ====== On joue (dès qu'il est assis) : soins et beauté dans l'ordre qu'on veut ; le rayon ouvert reste ====== */
 function beaute() {
   game.phase = 'beaute'; setFace(); sound('youpi');
-  rayons('coiffure'); miroirBtn(true); armHelp();
+  if (!tabEl(game.tab)) rayons(rayonsVus()[0]);
+  miroirBtn(true); armHelp();
   Scope.run(() => gsap.fromTo($$('.onglet', ongletsEl), { scale: .4 }, { scale: 1, duration: .35, stagger: .06, ease: 'back.out(2.5)' }));
 }
 const miroirEl = $('#miroir-btn');
@@ -160,7 +161,6 @@ miroirEl.addEventListener('pointerdown', () => { if (!enBeaute()) return; sound(
 
 /* ====== Coiffure au choix (une tape sur la vignette : peigne et ciseaux tournent autour de la tête, la coiffure change) ====== */
 function choisitCoupe(k, n) {
-  if (game.phase === 'soin') return refuse(tabEl('proprete'));
   if (!enBeaute()) return;
   const L = game.look; squish($('img', n));
   if (k === L.coupe) { sound('pop'); bump(clientEl); return; }
@@ -183,6 +183,8 @@ function metCoupe(k) {
   if (k === 'base') L.coupeImg.classList.remove('on');
   else { L.coupeImg.src = `art/${id}-coupe-${k}.webp`; L.coupeImg.classList.add('on'); }
   setFace();
+  // cheveux emmêlés : la nouvelle coupe les arrange (les nœuds partent avec l'ancienne coiffure)
+  if (game.cheveux && !game.cheveux.fini) game.cheveux.noeuds.filter(n => !n.fait).forEach(defait);
   // la craie et les boucles étaient sur l'ancienne coiffure : parties avec elle ; les accessoires se raccrochent aux nouveaux cheveux
   L.cvCraie.getContext('2d').clearRect(0, 0, L.cvCraie.width, L.cvCraie.height);
   L.boucles.forEach(b => b.node.remove()); L.boucles = [];
@@ -477,13 +479,16 @@ function raccroche(o) {
 const envieEl = $('#envie');
 function tireEnvie(f) {
   game.envieFaite = false; game.envie = null;
-  if (f && f.e) { game.envie = f.e.length ? f.e : null; return; }
+  if (f && f.e) { const e = f.e.filter(it => !(C().homme && PAS_HOMME.includes(outilEnvie(it)))); game.envie = e.length ? e : null; return; }
   if (game.visite > 1 && Math.random() > SETTINGS.envie) return;
   const c = C(), id = game.client, n = game.visite === 1 ? 2 : pick([2, 3]), cols = ['rose', 'bleu', 'violet', 'or'];
   const val = g => g === 'coupe' ? pick(c.coupes.slice(1)) : g === 'acc' ? pick(Object.keys(ACCS)) : g === 'rouge' ? pick(['rose', 'rouge', 'violet'])
-    : g === 'tampon' ? pick(Object.keys(TAMPONS)) : g === 'bijou' ? pick(id === 'papa' ? ['lunettes', 'papillon'] : BIJOUX) : pick(cols);
+    : g === 'tampon' ? pick(Object.keys(TAMPONS)) : g === 'bijou' ? pick(BIJOUX.filter(b => !(c.homme && PAS_HOMME.includes(b)))) : pick(cols);
   game.envie = shuffle(ENVIES[id]).slice(0, n).map(g => [g, val(g)]);
 }
+// l'outil d'une chose de l'envie (pour écarter le maquillage d'un homme)
+const outilEnvie = ([g, v]) => g === 'rouge' ? 'levres-' + v : g === 'fard' ? 'pinceau' : g === 'tampon' ? 'tampon-' + v
+  : g === 'acc' ? (v === 'noeud' ? 'noeud-rose' : v) : g === 'craie' ? 'craie-' + v : g === 'bijou' ? v : 'coupe';
 function iconeEnvie([g, v]) {
   if (g === 'fard') return FARD_ICONE(COULEURS[v]);
   const src = g === 'coupe' ? `${game.client}-v-${v}` : g === 'acc' ? (v === 'noeud' ? 'noeud-rose' : v) : g === 'rouge' ? 'levres-' + v
