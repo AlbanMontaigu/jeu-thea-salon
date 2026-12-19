@@ -4,7 +4,7 @@
   <meta charset="utf-8">
 <script>/* thea.montaigu.org/<jeu> sans « / » final : les chemins relatifs partiraient vers l'accueil (14/12/2026) */
 if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
-<meta name="thea-build" content="20261219-1031-8eed5e">
+<meta name="thea-build" content="20261219-1137-f40377">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -19,12 +19,13 @@ if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname +
 </head>
 <body>
   <!-- Bande du haut : boutons du kit (rangés dedans) et le bouton d'aide 👆 -->
-  <header class="bar"><div class="kit"></div></header>
+  <header class="bar"><div class="kit"></div><div class="envie" id="envie" aria-hidden="true"></div>
+    <button class="miroir-btn" id="miroir-btn" type="button" aria-label="miroir"><img src="art/miroir.webp" alt=""></button></header>
 
-  <!-- Le salon : le client dans son fauteuil | l'étagère des outils (chacun sa case) -->
+  <!-- Le salon : le client dans son fauteuil | le rayon : onglets (🧼 💇 🎀 💄 💍) et l'étagère des outils (chacun sa case) -->
   <main class="salon">
     <div class="zone"><div class="scene" id="scene"><div class="client" id="client"></div></div></div>
-    <div class="etagere" id="etagere"></div>
+    <div class="rayon"><div class="onglets" id="onglets"></div><div class="etagere" id="etagere"></div></div>
   </main>
 
   <div id="fx" aria-hidden="true"></div>
@@ -38,6 +39,7 @@ if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname +
   <script src="content.js"></script>
   <script src="art.js"></script>
   <script src="gestes.js"></script>
+  <script src="beaute.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

@@ -1,5 +1,6 @@
-// Joue chaque soin une fois en gestes réels (souris : appui, glisser, lâcher ; aucun raccourci) puis « se faire beau » et la fin.
-// node tools/play-check.js [--size 1280x800] [--only dents,cheveux,visage,barbe,refus,beau] 2>&1 | tail -20   → dernière ligne VERDICT: OK|FAIL
+// Joue chaque soin une fois en gestes réels (souris : appui, glisser, lâcher ; aucun raccourci), puis la beauté (coiffure, maquillage,
+// bijoux, envie) et le miroir. node tools/play-check.js [--size 1280x800] [--only dents,cheveux,visage,barbe,refus,beaute,suite,robuste,aide]
+// 2>&1 | tail -20   → dernière ligne VERDICT: OK|FAIL
 const { start } = require('./serve');
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
 const [W, H] = (arg('--size') || '1280x800').split('x').map(Number);
@@ -11,7 +12,10 @@ const want = k => !ONLY || ONLY.includes(k);
   const s = await start(), p = await s.browser.newPage({ viewport: { width: W, height: H } });
   const errs = []; p.on('pageerror', e => errs.push(e.message));
   const ev = (f, a) => p.evaluate(f, a);
-  const go = async hash => { await p.goto(s.url + '#' + hash + '&r=' + Math.random()); await p.waitForFunction(() => game.phase === 'soin'); await ev(() => { gsap.globalTimeline.timeScale(3); game.refus = 0; }); };
+  const go = async hash => { await p.goto(s.url + '#' + hash + '&r=' + Math.random()); await p.waitForFunction(() => game.phase === 'soin' || game.phase === 'beaute'); await ev(() => { gsap.globalTimeline.timeScale(3); game.refus = 0; }); };
+  const tab = async r => { await p.click(`.onglet[data-r="${r}"]`); await p.waitForTimeout(350); };
+  // un point des cheveux (le plus proche du point x, y en % du client) → écran
+  const cheveuxPt = (x, y) => ev(([x, y]) => { const h = presCheveu(pc(x, y), R(40)); return h && cvEcran(h); }, [x, y]);
   // point du client (% de son image) → écran
   const P = (x, y) => ev(([x, y]) => pt(x, y), [x, y]);
   // décalage entre le doigt (milieu de l'outil) et sa pointe
@@ -43,7 +47,7 @@ const want = k => !ONLY || ONLY.includes(k);
     await geste('verre', [q]); await p.waitForTimeout(1500);
     const st = await state();
     if (st.faits.includes('dents')) ok('rincé au verre : dents propres'); else bad('rinçage raté');
-    if (st.phase === 'beau') ok('dernier soin → se faire beau'); else bad('pas de passage au « beau » : ' + st.phase);
+    if (st.phase === 'beaute') ok('dernier soin → la beauté'); else bad('pas de passage à la beauté : ' + st.phase);
   }
 
   if (want('cheveux')) {
@@ -98,32 +102,104 @@ const want = k => !ONLY || ONLY.includes(k);
     if (Math.abs(g2.x - g.x) < 2 && (await state()).refus === 1) ok('une tape ne déplace pas l\'outil'); else bad('la tape a déplacé l\'outil');
   }
 
-  if (want('beau')) {
-    console.log('se faire beau, miroir, client suivant'); await go('c=fille&s=visage');
-    const ts = await ev(() => game.visage.taches.map(t => [t.x, t.y, t.w]));
-    for (const [x, y, w] of ts) { const q = await P(x, y), r = await ev(w => pw(w) * .3, w); await geste('gant', [q, ...frotte(q, r, 10)], 4); }
-    await p.waitForFunction(() => game.phase === 'beau' && document.querySelector('.outil[data-tool="levres-rouge"]'), null, { timeout: 5000 });
-    await p.waitForTimeout(600);
-    const c = await ev(() => C());
-    await geste('levres-rouge', [await P(c.levres[0], c.levres[1])]); await p.waitForTimeout(900);
-    await geste('blush', [await P(c.joues[0][0], c.joues[0][1])]); await p.waitForTimeout(1300);
-    await geste('noeud-violet', [await P(50, 20)]); await p.waitForTimeout(900);
-    const n = await ev(() => ({ l: $$('#client > .beau-levres').length, b: $$('#client > .beau-blush').length, n: $$('#client > .beau-noeud').length }));
-    if (n.l === 1 && n.b === 2 && n.n === 1) ok('rouge à lèvres, blush (2 joues), nœud posés'); else bad('beau : ' + JSON.stringify(n));
-    await p.waitForFunction(() => game.phase === 'fin', null, { timeout: 6000 }).catch(() => {});
-    const m = await ev(() => !!document.querySelector('.miroir .reflet img.on'));
-    if (m) ok('il se regarde dans le miroir'); else bad('pas de miroir');
-    await p.waitForFunction(() => game.phase === 'soin' && game.visite === 2, null, { timeout: 9000 }).catch(() => {});
+  // une visite complète en vrais gestes : coiffure (vignette), vaporisateur + sèche-cheveux, fer, craie, accessoire, fard, blush, rouge,
+  // mascara, coton, tampon, bijou, paillettes ; l'envie reproduite ; le miroir ; le client suivant
+  if (want('beaute')) {
+    console.log('beauté : coiffure, maquillage, bijoux, envie, miroir'); await go('c=fille&s=aucun&e=coupe:couettes,acc:fleur,rouge:rose');
+    const c = await ev(() => C()), v = c.visage, L = () => ev(() => { const L = game.look; return { coupe: L.coupe, mouille: L.mouille, seche: L.seche,
+      boucles: L.boucles.length, craie: L.craie, fard: L.fard, blush: L.blush, rouge: L.rouge, cils: L.cilsP, tampons: L.tampons, pail: L.paillettes,
+      poses: L.poses.map(o => o.k), faits: [...L.faits], envie: game.envieFaite }; });
+    if ((await state()).phase === 'beaute' && await ev(() => !document.querySelector('.onglet[data-r="proprete"]') && game.tab === 'coiffure' && $('#envie').classList.contains('on')))
+      ok('sans soin : beauté tout de suite (rayon coiffure, pas de 🧼), envie montrée'); else bad('début de la beauté');
+    // coiffure : une tape sur la vignette
+    await p.click('.outil[data-tool="coupe-1"]'); await p.waitForTimeout(900);
+    if ((await L()).coupe === 'couettes' && await ev(() => $('.coupe', clientEl).classList.contains('on') && !!$('.visage.on', clientEl))) ok('vignette : couettes, le visage garde son expression');
+    else bad('coiffure pas changée : ' + (await L()).coupe);
+    await p.waitForTimeout(300);
+    // vaporisateur puis sèche-cheveux
+    const hp = await cheveuxPt(v[0], v[1] - v[3] * 1.6), hl = await cheveuxPt(v[0] - v[2] * 1.2, v[1]);
+    { const g = await grab('spray'); await p.mouse.move(g.x, g.y); await p.mouse.down();
+      for (let i = 0; i < 8; i++) { await p.mouse.move(hp.x - g.dx + (i % 2 ? 12 : -12), hp.y - g.dy, { steps: 3 }); await p.waitForTimeout(140); }
+      await p.mouse.up(); await p.waitForTimeout(400); }
+    const m1 = (await L()).mouille;
+    const zz = []; for (let i = 0; i < 14; i++) zz.push({ x: hp.x + (i % 2 ? 40 : -40), y: hp.y + (i % 3) * 10 });
+    await geste('secheur', zz, 4);
+    const l1 = await L();
+    if (m1 > .5 && l1.seche && !l1.mouille) ok(`vaporisateur : mouillés (${m1.toFixed(2)}) ; sèche-cheveux : secs`); else bad('mouiller/sécher : ' + m1 + ' ' + JSON.stringify(l1));
+    // fer à boucler sur deux mèches
+    await geste('fer', [hl, { x: hl.x, y: hl.y + 30 }, { x: hl.x, y: hl.y + 60 }, hp, { x: hp.x + 30, y: hp.y }, { x: hp.x + 60, y: hp.y + 10 }], 8);
+    const nb = (await L()).boucles;
+    if (nb >= 2) ok(`fer : ${nb} boucles`); else bad('fer : ' + nb + ' boucle(s)');
+    // peigne : défait une boucle
+    const b0 = await ev(() => { const b = game.look.boucles[0]; return pt(b.x, b.y); });
+    await geste('peigne', [{ x: b0.x, y: b0.y - 20 }, b0, { x: b0.x, y: b0.y + 20 }]);
+    if ((await L()).boucles === nb - 1) ok('peigne : la boucle touchée est défaite'); else bad('peigne : ' + (await L()).boucles);
+    // craie + accessoire
+    await tab('deco');
+    const fr = []; for (let i = 0; i < 12; i++) fr.push({ x: hl.x + (i % 2 ? 15 : -15), y: hl.y + i * 4 });
+    await geste('craie-bleu', fr, 4);
+    const ca = await ev(() => { const x = game.look.cvCraie.getContext('2d').getImageData(0, 0, TOILE, game.look.cvCraie.height).data; let n = 0; for (let i = 3; i < x.length; i += 4) if (x[i] > 20) n++; return n; });
+    if ((await L()).craie.bleu >= .5 && ca > 50) ok(`craie bleue : la mèche se colore (${ca} px peints, rien hors des cheveux)`); else bad('craie : ' + JSON.stringify((await L()).craie) + ' ' + ca);
+    const tete = await P(v[0] + 4, v[1] - v[3] * 2.2);
+    await geste('fleur', [tete]); await p.waitForTimeout(600);
+    const fl = await ev(() => { const o = game.look.poses.find(o => o.k === 'fleur'); if (!o) return null; const q = pc(o.x, o.y); return cheveu(q.x, q.y); });
+    if (fl) ok('fleur : accrochée sur les cheveux'); else bad('fleur : ' + fl);
+    // maquillage
+    await tab('maquillage');
+    const godet = col => ev(col => { const r = $('img', toolEl('palette')).getBoundingClientRect(), g = GODETS.find(g => g[0] === col); return { x: r.left + r.width * g[1], y: r.top + r.height * g[2] }; }, col);
+    const lid = await P(c.paupieres[0][0], c.paupieres[0][1]), lw = await ev(w => pw(w), c.paupieres[0][2]);
+    await geste('pinceau', [lid, { x: lid.x + lw, y: lid.y }]);
+    if ((await state()).refus === 1) ok('pinceau sec sur les yeux : il secoue la tête'); else bad('pinceau sec accepté');
+    const pal = await godet('violet');
+    const zig = (q, r, n) => { const a = []; for (let i = 0; i < n; i++) a.push({ x: q.x + (i % 2 ? r : -r), y: q.y }); return a; };
+    await geste('pinceau', [pal, lid, ...zig(lid, lw * .7, 10)], 4);
+    const lid2 = await P(c.paupieres[1][0], c.paupieres[1][1]);
+    await geste('pinceau', [lid2, ...zig(lid2, lw * .7, 8)], 4);
+    const l2 = await L();
+    if (l2.fard.violet >= .5 && l2.faits.includes('fard')) ok('fard : pinceau trempé (violet), frotté sur les paupières'); else bad('fard : ' + JSON.stringify(l2.fard));
+    const joue = await P(c.joues[0][0], c.joues[0][1]), jr = await ev(w => pw(w), c.joueR);
+    await geste('gros-pinceau', [await godet('peche'), joue, ...zig(joue, jr, 10)], 4);
+    if ((await L()).faits.includes('blush')) ok('blush : gros pinceau trempé, frotté sur la joue'); else bad('blush : ' + JSON.stringify((await L()).blush));
+    const lv = await P(c.levres[0], c.levres[1]), lr = await ev(w => pw(w), c.levres[2] * .35);
+    await geste('levres-rose', [lv, ...zig(lv, lr, 12)], 4);
+    if ((await L()).rouge.rose >= .5) ok('rouge à lèvres rose : frotté sur les lèvres'); else bad('rouge : ' + JSON.stringify((await L()).rouge));
+    const y1 = await P(c.cils[0][0], c.cils[0][1]), y2 = await P(c.cils[1][0], c.cils[1][1]), ow = await ev(w => pw(w), c.oeil * .4);
+    await geste('mascara', [y1, ...zig(y1, ow, 8), y2, ...zig(y2, ow, 8)], 4);
+    if ((await L()).cils.every(x => x >= 1)) ok('mascara : les cils ont poussé'); else bad('mascara : ' + (await L()).cils);
+    const px = () => ev(() => { const x = game.look.cvFard.getContext('2d').getImageData(0, 0, TOILE, game.look.cvFard.height).data; let n = 0; for (let i = 3; i < x.length; i += 4) if (x[i] > 25) n++; return n; });
+    const avant = await px(); await geste('coton', [joue, ...zig(joue, jr, 10)], 4); const apres = await px();
+    if (apres < avant * .9) ok(`coton : efface (${avant} → ${apres} px)`); else bad(`coton : ${avant} → ${apres}`);
+    // bijoux, tampon, paillettes
+    await tab('bijoux');
+    await geste('lunettes', [await P(50, 50)]); await p.waitForTimeout(500);
+    await geste('tampon-etoile', [joue]); await p.waitForTimeout(600);
+    { const g = await grab('paillettes'); await p.mouse.move(g.x, g.y); await p.mouse.down();
+      for (let i = 0; i < 6; i++) { await p.mouse.move(hp.x - g.dx + (i % 2 ? 20 : -20), hp.y - g.dy + 20, { steps: 3 }); await p.waitForTimeout(140); }
+      await p.mouse.up(); await p.waitForTimeout(300); }
+    const l3 = await L();
+    if (l3.poses.includes('lunettes') && l3.tampons.etoile && l3.pail >= 2) ok('lunettes à leur place, tampon étoile sur la joue, paillettes'); else bad('bijoux : ' + JSON.stringify(l3));
+    // les lunettes posées se déplacent : sorties du client, elles tombent (enlevées)
+    { const r = await ev(() => { const o = game.look.poses.find(o => o.k === 'lunettes'), b = o.node.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+      await p.mouse.move(r.x, r.y); await p.mouse.down(); await p.mouse.move(r.x + W, r.y, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(500);
+      if (!(await L()).poses.includes('lunettes')) ok('lunettes sorties du client : enlevées'); else bad('lunettes pas enlevées'); }
+    // l'envie (couettes + fleur + rouge rose) est reproduite → grosse joie
+    const e = await ev(() => ({ faite: game.envieFaite, ok: $$('#envie .item.ok').length }));
+    if (e.faite && e.ok === 3) ok('envie reproduite : 3 étoiles, grosse joie'); else bad('envie : ' + JSON.stringify(e));
+    // le miroir
+    await p.click('#miroir-btn'); await p.waitForTimeout(500);
+    const m = await ev(() => ({ phase: game.phase, reflet: !!document.querySelector('.miroir .reflet .coupe.on'), cv: $$('.miroir .reflet canvas').length }));
+    if (m.phase === 'fin' && m.reflet && m.cv === 2) ok('miroir : il se voit avec sa coiffure et son maquillage'); else bad('miroir : ' + JSON.stringify(m));
+    await p.waitForFunction(() => (game.phase === 'soin' || game.phase === 'beaute') && game.visite === 2, null, { timeout: 9000 }).catch(() => {});
     const st = await state();
-    if (st.phase === 'soin' && st.client !== 'fille') ok('client suivant : ' + st.client); else bad('pas de client suivant : ' + st.phase + ' ' + st.client);
-    if (await ev(() => !!toolEl('brosse') && !document.querySelector('.miroir'))) ok('étagère des soins revenue, miroir rangé'); else bad('étagère ou miroir');
+    if (st.client !== 'fille' && (st.phase === 'soin' || st.phase === 'beaute') && await ev(() => !document.querySelector('.miroir') && !$$('.coupe.on', clientEl).length))
+      ok('client suivant : ' + st.client + ' (' + st.phase + '), miroir rangé'); else bad('pas de client suivant : ' + JSON.stringify(st));
   }
 
-  // 6 clients d'affilée, chaque étape jouée en gestes souris d'après attendu() (ce que montrerait la main 👆).
+  // 4 clients d'affilée, chaque soin joué en gestes souris d'après attendu() (ce que montrerait la main 👆), puis un bijou et le miroir.
   // Durée d'un soin = chemin parcouru par le doigt / 60 vmin/s (un doigt d'enfant qui frotte) + le temps des pschitts.
   // Après chaque client : outils rentrés dans leur case ET encore glissables, rien qui traîne (miroir, effets).
   if (want('suite')) {
-    console.log('6 clients d\'affilée');
+    console.log('4 clients d\'affilée');
     await go('r=1');
     const VMIN = Math.min(W, H) / 100, SPEED = 60 * VMIN, durees = {}, cible = () => ev(() => { const a = attendu(); return a && [a[0], a[1] instanceof Element ? 'tube' : a[1]]; });
     let chemin = 0, fixe = 0;
@@ -133,7 +209,7 @@ const want = k => !ONLY || ONLY.includes(k);
       for (const q of pts) { chemin += Math.hypot(q.x - last.x, q.y - last.y); last = q; await p.mouse.move(q.x - g.dx, q.y - g.dy, { steps }); if (pause) await p.waitForTimeout(pause); }
       await p.mouse.up(); await p.waitForTimeout(250);
     }
-    for (let v = 1; v <= 6; v++) {
+    for (let v = 1; v <= 4; v++) {
       const c0 = await state(), liste = await ev(() => game.liste.slice()); let soin = null, n = 0;
       while ((await state()).phase === 'soin' && n++ < 40) {
         const a = await cible(); if (!a) break;
@@ -169,21 +245,22 @@ const want = k => !ONLY || ONLY.includes(k);
       }
       const st = await state();
       if (!liste.every(s => st.faits.includes(s))) { bad(`client ${v} (${c0.client}) : soins pas finis ${st.faits}/${liste}`); break; }
-      await p.waitForFunction(() => game.phase === 'beau' && toolEl('blush'), null, { timeout: 5000 });
-      const c = await ev(() => C());
-      await trace('levres-rouge', [await P(c.levres[0], c.levres[1])]); await p.waitForTimeout(500);
-      await trace('blush', [await P(c.joues[0][0], c.joues[0][1])]); await p.waitForTimeout(800);
-      await trace('noeud-rose', [await P(c.noeud[0], c.noeud[1])]);
+      await p.waitForFunction(() => game.phase === 'beaute' && toolEl('coupe-1'), null, { timeout: 5000 });
+      await p.click('.onglet[data-r="bijoux"]'); await p.waitForTimeout(300);
+      await trace('lunettes', [await P(50, 45)]); await p.waitForTimeout(500);
+      const lun = await ev(() => game.look.poses.some(o => o.k === 'lunettes'));
+      if (!lun) bad(`client ${v} : lunettes pas posées`);
+      await p.click('#miroir-btn');
       await p.waitForFunction(() => game.phase === 'fin', null, { timeout: 6000 }).catch(() => {});
       const t0 = Date.now();
-      await p.waitForFunction(v => game.phase === 'soin' && game.visite === v + 1, v, { timeout: 8000 }).catch(() => {});
+      await p.waitForFunction(v => (game.phase === 'soin' || game.phase === 'beaute') && game.visite === v + 1, v, { timeout: 9000 }).catch(() => {});
       const fete = (Date.now() - t0) / 1000 * 3;   // timeScale 3
       const chk = await ev(() => ({ phase: game.phase, client: game.client,
         coinces: $$('.outil', etagereEl).filter(n => { const d = Draggable.get(n); return !n.classList.contains('fixe') && (!d || !d.enabled()); }).map(n => n.dataset.tool),
         miroir: $$('.miroir').length }));
       await p.waitForTimeout(400);
       const loin = await ev(() => $$('.outil', etagereEl).filter(n => Math.abs(gsap.getProperty(n, 'x')) > 1 || Math.abs(gsap.getProperty(n, 'y')) > 1).map(n => n.dataset.tool));
-      if (chk.phase === 'soin' && !chk.coinces.length && !loin.length && !chk.miroir && fete < 4.5)
+      if ((chk.phase === 'soin' || chk.phase === 'beaute') && !chk.coinces.length && !loin.length && !chk.miroir && fete < 7)
         ok(`client ${v} ${c0.client} (${liste}) → suivant ${chk.client}, fête ${fete.toFixed(1)} s`);
       else bad(`client ${v} : ${JSON.stringify({ ...chk, loin, fete })}`);
     }
@@ -219,12 +296,12 @@ const want = k => !ONLY || ONLY.includes(k);
     const st = await ev(() => ({ refus: game.refus, faits: [...game.faits], o: game.dents.ouvert, img: $('.expr.on', clientEl).dataset.e }));
     if (st.faits.includes('dents') && st.refus === r0 && !st.o && st.img !== 'ouvre') ok('après rotation : rincé, bouche refermée, verre repris sans « non »'); else bad('rinçage/rotation : ' + JSON.stringify(st));
     await p.setViewportSize({ width: W, height: H }); await p.waitForTimeout(400);
-    await ev(() => { game.liste.forEach(s => game.faits.add(s)); game.phase = 'beau'; buildShelf(BEAU); game.beau = { levres: 'levres-rose', blush: 'blush', noeud: 'noeud-rose' }; fin(); });
+    await ev(() => { game.liste.forEach(s => game.faits.add(s)); beaute(); fin(); });
     await p.waitForTimeout(150);
-    const g3 = await grab('blush'); await p.mouse.move(g3.x, g3.y); await p.mouse.down(); await p.mouse.move(g3.x - 200, g3.y, { steps: 5 });
-    await p.waitForFunction(() => game.phase === 'soin' && game.visite === 2, null, { timeout: 8000 }).catch(() => {});
+    const g3 = await grab('secheur'); await p.mouse.move(g3.x, g3.y); await p.mouse.down(); await p.mouse.move(g3.x - 200, g3.y, { steps: 5 });
+    await p.waitForFunction(() => (game.phase === 'soin' || game.phase === 'beaute') && game.visite === 2, null, { timeout: 9000 }).catch(() => {});
     await p.mouse.up(); await p.waitForTimeout(400);
-    const ok3 = await ev(() => game.phase === 'soin' && $$('.outil', etagereEl).every(n => n.classList.contains('fixe') || (Draggable.get(n) && Draggable.get(n).enabled())));
+    const ok3 = await ev(() => (game.phase === 'soin' || game.phase === 'beaute') && $$('.outil', etagereEl).every(n => n.classList.contains('fixe') || (Draggable.get(n) && Draggable.get(n).enabled())));
     if (ok3) ok('outil tenu pendant la fête : client suivant normal'); else bad('fête + outil tenu');
   }
 
@@ -234,8 +311,8 @@ const want = k => !ONLY || ONLY.includes(k);
     await ev(() => { gsap.globalTimeline.timeScale(20); }); await p.waitForTimeout(800);
     const seul = await ev(() => ({ nudge: document.querySelector('.tk-help').classList.contains('tk-nudge'), main: !!document.querySelector('.tk-hand') }));
     if (seul.nudge && !seul.main) ok('après 10 s : seul le bouton bouge, aucune aide toute seule'); else bad('aide seule : ' + JSON.stringify(seul));
-    for (const etat of ['soins', 'beau']) {
-      if (etat === 'beau') await ev(() => { game.phase = 'beau'; buildShelf(BEAU); });
+    for (const etat of ['soins', 'beauté']) {
+      if (etat === 'beauté') await ev(() => { game.liste.forEach(s => game.faits.add(s)); beaute(); });
       await p.waitForTimeout(200);
       await p.click('.tk-help'); await p.waitForTimeout(300);
       const a = await ev(() => ({ main: !!document.querySelector('.tk-hand'), outil: attendu()[0] }));

@@ -1,7 +1,7 @@
 // Scénario de mesure pour ../jeux-thea/tools/perf-check.js (FRAMEWORK § 17) :
 //   node ../jeux-thea/tools/perf-check.js . 2>&1 | tail -30
 // la petite fille (cheveux + visage) : arrivée (le fauteuil pivote) → repos → frotter les taches au gant, spray, peigne
-// → se faire beau (3 poses), miroir, fête (confetti), client suivant → aide 👆 (voile + main)
+// → la beauté (coiffure, craie, rouge à lèvres, lunettes), miroir, photo, fête (confetti), client suivant → aide 👆 (voile + main)
 const where = (page, f, a) => page.evaluate(f, a);
 const centre = (page, t) => page.evaluate(t => { const r = toolEl(t).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, t);
 module.exports = {
@@ -33,11 +33,22 @@ module.exports = {
         await page.mouse.up(); await h.wait(350);
       }
       await h.wait(2000);
-      for (const t of ['levres-rose', 'blush', 'noeud-rouge']) {
-        const g = await centre(page, t), q = await where(page, () => pt(50, 30));
-        await h.drag(g.x, g.y, q.x, q.y); await h.wait(1500);
-      }
-      await h.wait(7000);
+      // la beauté : coiffure (vignette), craie frottée sur les cheveux, rouge à lèvres frotté, lunettes, puis le miroir
+      await h.tapEl('.outil[data-tool="coupe-1"]'); await h.wait(1500);
+      const frotter = async (t, q, r) => {
+        const g = await centre(page, t), d = await where(page, t => { const n = toolEl(t), b = n.getBoundingClientRect(), q = tipOf(n); return { x: q.x - b.left - b.width / 2, y: q.y - b.top - b.height / 2 }; }, t);
+        await page.mouse.move(g.x, g.y); await page.mouse.down();
+        for (let i = 0; i < 12; i++) await page.mouse.move(q.x - d.x + (i % 2 ? r : -r), q.y - d.y + i * 2, { steps: 4 });
+        await page.mouse.up(); await h.wait(400);
+      };
+      await h.tapEl('.onglet[data-r="deco"]'); await h.wait(500);
+      const hl = await where(page, () => { const v = C().visage, q = presCheveu(pc(v[0] - v[2] * 1.2, v[1]), R(30)); return cvEcran(q); });
+      await frotter('craie-rose', hl, 15);
+      await h.tapEl('.onglet[data-r="maquillage"]'); await h.wait(500);
+      await frotter('levres-rouge', await where(page, () => pt(C().levres[0], C().levres[1])), 20);
+      await h.tapEl('.onglet[data-r="bijoux"]'); await h.wait(500);
+      { const g = await centre(page, 'lunettes'), q = await where(page, () => pt(50, 30)); await h.drag(g.x, g.y, q.x, q.y); await h.wait(1200); }
+      await h.tapEl('#miroir-btn'); await h.wait(7000);
     } },
     { name: 'aide', ms: 4000, run: async (page, h) => { await h.tapEl('.tk-help'); } },
   ],

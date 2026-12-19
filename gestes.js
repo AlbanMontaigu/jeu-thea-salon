@@ -91,7 +91,9 @@ const rectSpot = (x, y, w, h) => { const r = cRect(); return { x: r.left + r.wid
    act = { move(n, p, dx, dy), end(n, p) } ; p = la pointe de l'outil (TIP), là où il agit.
    end renvoie 'keep' si l'outil part faire son geste (il revient tout seul ensuite), sinon il revient dans sa case. ====== */
 const TIP = { brosse: [.13, .38], verre: [.5, .12], spray: [.28, .12], peigne: [.5, .82], gant: [.5, .45], ciseaux: [.5, .1],
-  levres: [.5, .06], blush: [.75, .8], noeud: [.5, .5], tube: [.5, .1] };
+  levres: [.5, .06], noeud: [.5, .5], tube: [.5, .1],
+  secheur: [.04, .27], fer: [.07, .08], craie: [.86, .08], pinceau: [.07, .07], gros: [.6, .2], mascara: [.13, .13], coton: [.5, .5],
+  tampon: [.36, .62], paillettes: [.05, .1] };
 const kindOf = t => t.split('-')[0];
 function tipOf(n) { const r = $('img', n).getBoundingClientRect(), f = TIP[kindOf(n.dataset.tool)] || [.5, .5]; return { x: r.left + r.width * f[0], y: r.top + r.height * f[1] }; }
 // retour dans sa case ; un outil parti faire son geste tout seul ('keep') ne se reprend qu'une fois revenu

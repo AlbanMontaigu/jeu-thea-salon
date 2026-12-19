@@ -1,5 +1,5 @@
-// Mise en page : 6 tailles (tablette et téléphone, paysage et portrait), étagère des soins puis du « beau », puis une rotation.
-// Rien ne défile, rien ne se chevauche (boutons de la bande, client, étagère), outils ≥ 44 px et ≥ 12 vmin, tout dans l'écran,
+// Mise en page : 6 tailles (tablette et téléphone, paysage et portrait), étagère des soins puis chaque rayon de la beauté, puis une rotation.
+// Rien ne défile, rien ne se chevauche (boutons de la bande, envie, miroir, client, onglets, étagère), outils ≥ 44 px et ≥ 12 vmin, tout dans l'écran,
 // coin de la date (haut droit) libre. node tools/overlap-check.js 2>&1 | tail -20 → dernière ligne VERDICT: OK|FAIL
 const { start } = require('./serve');
 const SIZES = [[1280, 800], [800, 1280], [1024, 768], [390, 844], [844, 390], [360, 640]];
@@ -10,14 +10,18 @@ const fails = [];
     const R = n => { const r = n.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
     const inter = (a, b) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t));
     const W = innerWidth, H = innerHeight, vmin = Math.min(W, H) / 100, pb = [];
+    const dans = (r, m = 1) => r.l >= -m && r.t >= -m && r.r <= W + m && r.b <= H + m;
     if (document.documentElement.scrollHeight > H + 1 || document.documentElement.scrollWidth > W + 1) pb.push('la page défile');
     const scene = R(document.getElementById('scene')), et = R(document.getElementById('etagere'));
-    const btns = [...document.querySelectorAll('.bar .tk-btn, .bar .tk-help')].map(R);
+    const btns = [...document.querySelectorAll('.bar .tk-btn, .bar .tk-help, #miroir-btn.on, .onglet')].map(R);
+    const envie = document.querySelector('#envie.on');
+    if (envie) { const e = R(envie); if (!dans(e)) pb.push('envie hors écran'); if (inter(e, scene) > 1) pb.push('envie sur le client');
+      btns.forEach((b, i) => { if (inter(b, e) > 1) pb.push('bouton ' + i + ' sur l\'envie'); }); }
     const outils = [...document.querySelectorAll('.outil')].map(n => [n.dataset.tool, R(n)]);
-    const dans = (r, m = 1) => r.l >= -m && r.t >= -m && r.r <= W + m && r.b <= H + m;
     if (!dans(scene)) pb.push('client hors écran');
     if (inter(scene, et) > 1) pb.push('client sous l\'étagère');
-    btns.forEach((b, i) => { if (inter(b, scene) > 1) pb.push('bouton ' + i + ' sur le client'); if (inter(b, et) > 1) pb.push('bouton ' + i + ' sur l\'étagère');
+    btns.forEach((b, i) => { if (!dans(b)) pb.push('bouton ' + i + ' hors écran'); for (let j = i + 1; j < btns.length; j++) if (inter(b, btns[j]) > 1) pb.push('boutons ' + i + '/' + j + ' l\'un sur l\'autre');
+      if (inter(b, scene) > 1) pb.push('bouton ' + i + ' sur le client'); if (inter(b, et) > 1) pb.push('bouton ' + i + ' sur l\'étagère');
       if (b.w < 44) pb.push('bouton ' + i + ' < 44 px'); if (b.r > W - 10 * vmin && b.t < 3.5 * vmin) pb.push('bouton dans le coin de la date'); });
     outils.forEach(([t, r]) => { if (!dans(r)) pb.push(t + ' hors écran'); if (r.w < 44 || r.w < 12 * vmin - 1) pb.push(t + ' trop petit (' + r.w.toFixed(0) + ' px)');
       if (inter(r, scene) > 1) pb.push(t + ' sur le client'); });
@@ -27,13 +31,16 @@ const fails = [];
   });
   for (const [w, h] of SIZES) {
     const p = await s.browser.newPage({ viewport: { width: w, height: h } });
-    await p.goto(s.url + '#c=papa&s=barbe,dents,visage'); await p.waitForFunction(() => game.phase === 'soin');
+    await p.goto(s.url + '#c=fille&s=cheveux,dents,visage&e=coupe:tresse,acc:couronne,bijou:collier'); await p.waitForFunction(() => game.phase === 'soin');
     await p.evaluate(() => { gsap.globalTimeline.timeScale(20); document.querySelectorAll('.tk-help').forEach(b => { b.style.animation = 'none'; }); });
     await p.waitForTimeout(300);
     const a = await mesure(p);
-    await p.evaluate(() => { game.phase = 'beau'; buildShelf(BEAU); }); await p.waitForTimeout(300);
-    const b = await mesure(p);
-    const pb = [...a.pb.map(x => 'soins : ' + x), ...b.pb.map(x => 'beau : ' + x)];
+    await p.evaluate(() => { game.liste.forEach(s => game.faits.add(s)); beaute(); }); await p.waitForTimeout(300);
+    const pb = [...a.pb.map(x => 'soins : ' + x)];
+    for (const r of ['coiffure', 'deco', 'maquillage', 'bijoux']) {
+      await p.evaluate(r => ouvreRayon(r), r); await p.waitForTimeout(250);
+      pb.push(...(await mesure(p)).pb.map(x => r + ' : ' + x));
+    }
     console.log(`${w}x${h} client ${a.scene}, outils ${a.outil} px ${pb.length ? '→ ' + pb.join(' ; ') : 'ok'}`);
     pb.forEach(x => fails.push(`${w}x${h} ${x}`));
     await p.close();

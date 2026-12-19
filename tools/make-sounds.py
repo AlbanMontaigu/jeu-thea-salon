@@ -75,8 +75,16 @@ brille = mix(tone(2093, .25, .18), silence(.08) + tone(2637, .3, .15), silence(.
 bisou = sweep(900, 1800, .06, .35, harm=(1, 2)) + silence(.02) + noise(.04, .3, .9)
 youpi = mix(tone(523, .18, .3) + tone(659, .18, .3) + tone(784, .18, .3) + tone(1046, .5, .3), noise(.05, .02, .1))
 tourne = sweep(250, 600, .5, .25, harm=(1, 2, 3), shape=lambda t: math.sin(math.pi * t / 2))
+# beauté : sèche-cheveux (souffle chaud), fer (petit ressort), tampon (toc), photo (clic-clac), envie réalisée
+souffle = noise(.4, .3, .25)
+boing = sweep(300, 900, .12, .3, harm=(1, 2), vib=.3) + sweep(900, 600, .1, .2, harm=(1,))
+toc = mix(sweep(220, 120, .08, .5, harm=(1, 2)), noise(.03, .2, .6))
+clic = mix(noise(.02, .6, .95), tone(1800, .02, .1)) + silence(.06) + mix(noise(.03, .5, .9), tone(1400, .03, .1))
+envie = tone(784, .12, .3) + tone(988, .12, .3) + tone(1175, .12, .3) + tone(1568, .6, .3)
 
-for name, s in dict(pop=pop, ding=ding, non=non, frotti=frotti, pschitt=pschitt, snip=snip, gloup=gloup, bulles=bulles,
+import sys
+ONLY = set(sys.argv[1:])
+for name, s in dict(souffle=souffle, boing=boing, toc=toc, clic=clic, envie=envie, pop=pop, ding=ding, non=non, frotti=frotti, pschitt=pschitt, snip=snip, gloup=gloup, bulles=bulles,
                     blop=blop, zip=zip_, tombe=tombe, brille=brille, bisou=bisou, youpi=youpi, tourne=tourne).items():
-    write(name, s)
+    if not ONLY or name in ONLY: write(name, s)
 print("sons écrits :", ", ".join(sorted(p.name for p in OUT.glob("*.wav"))))

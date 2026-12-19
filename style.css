@@ -18,48 +18,96 @@ body { --btn: max(9vmin, 44px); --bar: calc(max(12vmin, 50px) + 2.4vmin + max(9p
   --tk-size: var(--btn); --tk-help-size: max(11vmin, 46px);
   background: linear-gradient(rgba(255, 255, 255, .7), rgba(255, 255, 255, .45)); box-shadow: 0 .4vmin 1.2vmin rgba(150, 70, 100, .12); }
 .bar .kit { display: flex; align-items: center; gap: max(1.4vmin, 4px); }
+/* l'envie du client : une bulle d'images (pas de texte), entre l'aide et le miroir */
+.envie { display: none; align-items: center; gap: max(1vmin, 4px); height: var(--btn); padding: .5vmin max(1.4vmin, 6px); min-width: 0;
+  border-radius: calc(var(--btn) / 2); background: #fff; box-shadow: 0 0 0 .5vmin #ffd6e4, 0 .5vmin 1vmin rgba(150, 70, 100, .2); }
+.envie.on { display: flex; }
+.envie .item { position: relative; height: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; flex: none; }
+.envie .item > img, .envie .item > svg { max-width: 92%; max-height: 92%; display: block; }
+.envie .etoile { position: absolute; right: -12%; top: -14%; width: 50%; height: 50%; opacity: 0; }
+.envie .item.ok .etoile { opacity: 1; }
+.envie .etoile svg { width: 100%; height: 100%; display: block; }
+/* le miroir : quand Théa a fini (toujours au même endroit, à droite de la bande) */
+.miroir-btn { margin-left: auto; flex: none; width: var(--tk-help-size); height: var(--tk-help-size); padding: .8vmin; border-radius: 50%; cursor: pointer;
+  border: .6vmin solid #ffb3cd; background: #fff; box-shadow: 0 .6vmin 0 #ffb3cd; visibility: hidden; touch-action: manipulation; }
+.miroir-btn.on { visibility: visible; }
+.miroir-btn img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
 
 /* ---------- Le salon : [client] | étagère (paysage) ; client puis étagère (portrait) ---------- */
 .salon { position: relative; display: grid; gap: var(--gap); min-height: 0; min-width: 0;
   padding: var(--pad) calc(var(--pad) + var(--sar, 0px)) calc(var(--pad) + var(--sab, 0px)) calc(var(--pad) + var(--sal, 0px)); }
 /* --case : une case d'outil, ≥ 56 px (un doigt) ; en paysage bornée par la hauteur (4 rangées), en portrait par la largeur (4 colonnes) */
+/* le rayon : les onglets (une icône chacun) à côté (paysage) ou au-dessus (portrait) de l'étagère ; --tab ≥ 44 px */
+body { --tab: max(44px, calc(var(--case) * .62)); }
 @media (orientation: landscape) {
   body { --case: max(56px, min(17vmin, calc((100dvh - var(--bar) - var(--sat, 0px) - var(--sab, 0px) - 2 * var(--pad) - 3 * var(--gap) - 4vmin) / 4))); }
   .salon { grid-template-columns: minmax(0, 1fr) auto; }
+  .rayon { flex-direction: row; }
+  .onglets { flex-direction: column; }
   .etagere { grid-template-columns: repeat(2, var(--case)); }
 }
 @media (orientation: portrait) {
   body { --case: max(56px, min(19vmin, calc((100vw - var(--sal, 0px) - var(--sar, 0px) - 2 * var(--pad) - 3 * var(--gap) - 4vmin) / 4))); }
   .salon { grid-template-rows: minmax(0, 1fr) auto; }
-  .etagere { grid-template-columns: repeat(4, var(--case)); justify-self: center; }
+  .rayon { flex-direction: column; justify-self: center; }
+  .onglets { flex-direction: row; }
+  .etagere { grid-template-columns: repeat(4, var(--case)); }
 }
+.rayon { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; gap: var(--gap); align-self: center; min-width: 0; min-height: 0; }
+.onglets { display: flex; gap: max(1.2vmin, 5px); }
+.onglets:empty { display: none; }
+.onglet { width: var(--tab); height: var(--tab); padding: 0; border: none; border-radius: 30%; cursor: pointer; touch-action: manipulation;
+  font: calc(var(--tab) * .56)/1 "Noto Color Emoji", "Apple Color Emoji", system-ui, sans-serif;
+  background: rgba(255, 255, 255, .7); box-shadow: 0 .5vmin 0 rgba(180, 90, 120, .18); transition: opacity .2s; }
+.onglet.on { background: #fff; box-shadow: 0 0 0 .6vmin #ff8fb1, 0 .5vmin 0 rgba(180, 90, 120, .25); }
+.onglet.off { opacity: .35; }
 
 /* le client : une scène aux proportions de son image (--ar posé par le moteur), la plus grande possible dans sa case */
 .zone { position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 0; min-width: 0; container-type: size; }
-.scene { --ar: .73; position: relative; flex: none; width: min(100cqw, 100cqh * var(--ar)); aspect-ratio: var(--ar); }
-.client { position: absolute; inset: 0; transform-origin: 50% 100%; }
+/* la scène garde 14 % de hauteur au-dessus de la tête et 10 % de largeur de chaque côté (--arh = --ar × 1,2 / 1,14) :
+   un chignon, une banane, des couettes y tiennent */
+.scene { --ar: .73; --arh: .64; position: relative; flex: none; width: min(100cqw, 100cqh * var(--arh)); aspect-ratio: var(--arh); }
+.client { position: absolute; left: calc(100% / 12); right: calc(100% / 12); bottom: 0; height: calc(100% / 1.14); transform-origin: 50% 100%; }
 .client .expr { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 .client .expr.on { opacity: 1; }
+/* calques de la beauté, du bas vers le haut : coiffure (toile haute), visage de l'expression, craie, boucles, maquillage, cils, bijoux */
+.client .haut { position: absolute; left: 0; top: -14%; width: 100%; height: 114%; pointer-events: none; }
+.client .coupe { z-index: 1; opacity: 0; left: -10%; width: 120%; } .client .coupe.on { opacity: 1; }
+.client .visage { position: absolute; z-index: 2; opacity: 0; pointer-events: none; } .client .visage.on { opacity: 1; }
+.client .craie { z-index: 3; }
+.client .cheveux-fx { z-index: 4; opacity: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+.client .boucle { z-index: 4; }
+.client .fard { z-index: 5; }
+.client .cils { z-index: 6; translate: -50% -100%; transform-origin: 50% 100%; }
+.client .pose { z-index: 7; pointer-events: auto; touch-action: none; cursor: grab; }
+.client .bijou-boucles { translate: -50% 0; }
+.client .bijou-collier { translate: -50% 0; }
+.client .souci { z-index: 8; }
+.client .souci.boucle { z-index: 4; } .client .souci.cils { z-index: 6; } .client .souci.pose { z-index: 7; }
 /* ce qui se pose sur le client : placé en % de son image, centré sur son point (translate, indépendant du transform de GSAP) */
 .souci { position: absolute; translate: -50% -50%; pointer-events: none; will-change: opacity; }
 .souci svg, .souci img { width: 100%; height: 100%; display: block; overflow: visible; }
 .souci.meche { translate: -50% -100%; transform-origin: 50% 100%; }
-.souci.beau-levres { mix-blend-mode: multiply; opacity: .8; } /* le rouge teinte les lèvres peintes */
 
 /* ---------- L'étagère : une console blanche, une case par outil ---------- */
-.etagere { position: relative; z-index: 3; display: grid; gap: var(--gap); align-self: center; place-content: center;
+.etagere { position: relative; z-index: 3; display: grid; gap: var(--gap); place-content: center;
   padding: 2vmin; border-radius: 4vmin; background: linear-gradient(#ffffff, #fdeef3);
   box-shadow: inset 0 0 0 .5vmin rgba(255, 255, 255, .9), inset 0 -1vmin 0 rgba(180, 90, 120, .1), 0 1vmin 2vmin rgba(150, 70, 100, .2); }
 .case { width: var(--case); height: var(--case); border-radius: 26%; background: radial-gradient(circle at 50% 40%, #ffffff, #f9e3ea); }
 .outil { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; position: relative; }
 .outil img { max-width: 84%; max-height: 84%; pointer-events: none; -webkit-user-drag: none; }
 .outil.fixe { cursor: default; }
+.vignette { background: radial-gradient(circle at 50% 40%, #fff7fb, #f4d6e2); }
+.vignette .outil img { max-width: 94%; max-height: 94%; border-radius: 22%; }
+/* la couleur prise par un pinceau, sur sa pointe */
+.teinte { position: absolute; width: 18%; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; pointer-events: none; box-shadow: 0 0 0 .35vmin #fff; }
 
 /* ---------- Effets ---------- */
 #fx { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
 .spark { position: absolute; left: 0; top: 0; }
 #fx > .spark { will-change: transform, opacity; } /* un petit calque chacune, rastérisé une fois (FRAMEWORK § 17) */
 .spark svg { width: 100%; height: 100%; display: block; }
+.flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
 /* le miroir à main de la fin : le client s'y voit (copie de son image, retournée) */
 .miroir { position: absolute; left: 50%; top: 64%; translate: -50% -50%; width: 44%; aspect-ratio: 241 / 360; z-index: 2; pointer-events: none; }
 .miroir > img { position: absolute; inset: 0; width: 100%; height: 100%; }

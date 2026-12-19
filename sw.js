@@ -1,19 +1,41 @@
 /* Mode hors ligne : garde tous les fichiers du jeu en cache.
    VERSION suit le numéro de build : écrite par jeux-thea/tools/build.py, jamais à la main. */
-const VERSION = 'salon-20261219-1031-8eed5e';
+const VERSION = 'salon-20261219-1137-f40377';
 const FILES = [
-  './', './index.html', './style.css', './content.js', './art.js', './gestes.js', './game.js', './thea-kit.js',
+  './', './index.html', './style.css', './content.js', './art.js', './gestes.js', './beaute.js', './game.js', './thea-kit.js',
   './vendor/gsap.min.js', './vendor/Draggable.min.js', './vendor/MotionPathPlugin.min.js', './vendor/howler.core.min.js',
-  './vendor/confetti.browser.js', './sounds/bisou.wav', './sounds/blop.wav', './sounds/brille.wav', './sounds/bulles.wav',
-  './sounds/ding.wav', './sounds/frotti.wav', './sounds/gloup.wav', './sounds/non.wav', './sounds/pop.wav',
-  './sounds/pschitt.wav', './sounds/snip.wav', './sounds/tombe.wav', './sounds/tourne.wav', './sounds/youpi.wav',
-  './sounds/zip.wav', './art/bg-l.webp', './art/bg-p.webp', './art/blush.webp', './art/brosse-pate.webp', './art/brosse.webp',
-  './art/ciseaux.webp', './art/fille-content.webp', './art/fille-grimace.webp', './art/fille-ravi.webp', './art/gant.webp',
-  './art/levres-rose.webp', './art/levres-rouge.webp', './art/levres-violet.webp', './art/mamie-content.webp',
-  './art/mamie-grimace.webp', './art/mamie-ravi.webp', './art/miroir.webp', './art/noeud-rose.webp', './art/noeud-rouge.webp',
-  './art/noeud-violet.webp', './art/ours-content.webp', './art/ours-grimace.webp', './art/ours-ravi.webp',
-  './art/papa-content.webp', './art/papa-grimace.webp', './art/papa-ravi.webp', './art/peigne.webp', './art/spray.webp',
-  './art/tube.webp', './art/verre.webp', './art/fille-ouvre.webp', './art/papa-ouvre.webp', './art/mamie-ouvre.webp', './art/ours-ouvre.webp', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+  './vendor/confetti.browser.js', './sounds/bisou.wav', './sounds/blop.wav', './sounds/boing.wav', './sounds/brille.wav',
+  './sounds/bulles.wav', './sounds/clic.wav', './sounds/ding.wav', './sounds/envie.wav', './sounds/frotti.wav',
+  './sounds/gloup.wav', './sounds/non.wav', './sounds/pop.wav', './sounds/pschitt.wav', './sounds/snip.wav',
+  './sounds/souffle.wav', './sounds/toc.wav', './sounds/tombe.wav', './sounds/tourne.wav', './sounds/youpi.wav',
+  './sounds/zip.wav', './art/barrette.webp', './art/bg-l.webp', './art/bg-p.webp', './art/boucle.webp', './art/boucles.webp',
+  './art/brosse-pate.webp', './art/brosse.webp', './art/ciseaux.webp', './art/collier.webp', './art/coton.webp',
+  './art/couronne.webp', './art/craie-bleu.webp', './art/craie-or.webp', './art/craie-rose.webp', './art/craie-violet.webp',
+  './art/fer.webp', './art/fille-cheveux-base.webp', './art/fille-cheveux-chignon.webp', './art/fille-cheveux-couettes.webp',
+  './art/fille-cheveux-tresse.webp', './art/fille-content-v.webp', './art/fille-content.webp', './art/fille-coupe-chignon.webp',
+  './art/fille-coupe-couettes.webp', './art/fille-coupe-tresse.webp', './art/fille-grimace-v.webp', './art/fille-grimace.webp',
+  './art/fille-ouvre-v.webp', './art/fille-ouvre.webp', './art/fille-ravi-v.webp', './art/fille-ravi.webp',
+  './art/fille-v-base.webp', './art/fille-v-chignon.webp', './art/fille-v-couettes.webp', './art/fille-v-tresse.webp',
+  './art/fleur.webp', './art/gant.webp', './art/gros-pinceau.webp', './art/levres-rose.webp', './art/levres-rouge.webp',
+  './art/levres-violet.webp', './art/lunettes.webp', './art/mamie-cheveux-base.webp', './art/mamie-cheveux-couettes.webp',
+  './art/mamie-cheveux-longs.webp', './art/mamie-cheveux-tresse.webp', './art/mamie-content-v.webp', './art/mamie-content.webp',
+  './art/mamie-coupe-couettes.webp', './art/mamie-coupe-longs.webp', './art/mamie-coupe-tresse.webp',
+  './art/mamie-grimace-v.webp', './art/mamie-grimace.webp', './art/mamie-ouvre-v.webp', './art/mamie-ouvre.webp',
+  './art/mamie-ravi-v.webp', './art/mamie-ravi.webp', './art/mamie-v-base.webp', './art/mamie-v-couettes.webp',
+  './art/mamie-v-longs.webp', './art/mamie-v-tresse.webp', './art/mascara.webp', './art/miroir.webp', './art/noeud-rose.webp',
+  './art/ours-cheveux-base.webp', './art/ours-cheveux-couettes.webp', './art/ours-cheveux-frange.webp',
+  './art/ours-cheveux-houppette.webp', './art/ours-content-v.webp', './art/ours-content.webp', './art/ours-coupe-couettes.webp',
+  './art/ours-coupe-frange.webp', './art/ours-coupe-houppette.webp', './art/ours-grimace-v.webp', './art/ours-grimace.webp',
+  './art/ours-ouvre-v.webp', './art/ours-ouvre.webp', './art/ours-ravi-v.webp', './art/ours-ravi.webp', './art/ours-v-base.webp',
+  './art/ours-v-couettes.webp', './art/ours-v-frange.webp', './art/ours-v-houppette.webp', './art/paillettes.webp',
+  './art/palette.webp', './art/papa-cheveux-banane.webp', './art/papa-cheveux-base.webp', './art/papa-cheveux-boucles.webp',
+  './art/papa-cheveux-pics.webp', './art/papa-content-v.webp', './art/papa-content.webp', './art/papa-coupe-banane.webp',
+  './art/papa-coupe-boucles.webp', './art/papa-coupe-pics.webp', './art/papa-grimace-v.webp', './art/papa-grimace.webp',
+  './art/papa-ouvre-v.webp', './art/papa-ouvre.webp', './art/papa-ravi-v.webp', './art/papa-ravi.webp',
+  './art/papa-v-banane.webp', './art/papa-v-base.webp', './art/papa-v-boucles.webp', './art/papa-v-pics.webp',
+  './art/papillon.webp', './art/peigne.webp', './art/pinceau.webp', './art/secheur.webp', './art/spray.webp',
+  './art/tampon-coeur.webp', './art/tampon-etoile.webp', './art/tampon-papillon.webp', './art/tube.webp', './art/verre.webp',
+  './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];
 
 self.addEventListener('install', e => {

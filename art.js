@@ -86,17 +86,28 @@ const MOUILLE = () => svg('0 0 100 100', `<defs><radialGradient id="mouille-g"><
   <ellipse cx="50" cy="50" rx="50" ry="50" fill="url(#mouille-g)"/>
   <g fill="#fff" opacity=".8"><circle cx="30" cy="30" r="2.5"/><circle cx="66" cy="38" r="2"/><circle cx="48" cy="62" r="2.2"/><circle cx="74" cy="64" r="1.8"/><circle cx="24" cy="58" r="1.6"/></g>`, 'preserve-none');
 
-// maquillage posé
-const BLUSH = col => svg('0 0 100 100', `<defs><radialGradient id="bl${col.slice(1)}"><stop offset="0" stop-color="${col}" stop-opacity=".55"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient></defs><circle cx="50" cy="50" r="50" fill="url(#bl${col.slice(1)})"/>`);
-// rouge à lèvres sur le grand sourire (boîte = lèvres, coins compris) : lèvre du haut (arc de Cupidon) au-dessus de la bouche,
-// lèvre du bas en croissant dessous ; teinte en « multiply » (CSS) : on voit encore le dessin des lèvres
-const LEVRES = col => svg('0 0 100 100', `<g fill="${col}">
-  <path d="M0 18 C14 8 32 -2 50 7 C68 -2 86 8 100 18 Q50 11 0 18Z"/>
-  <path d="M0 18 C8 62 30 100 50 100 C70 100 92 62 100 18 C90 52 70 83 50 83 C30 83 10 52 0 18Z"/></g>`, 'preserve-none');
-
 // petits effets
 const STAR = c => svg('-10 -10 20 20', `<path d="M0 -9 L2.4 -2.6 L9 -2.6 L3.7 1.4 L5.6 8 L0 4 L-5.6 8 L-3.7 1.4 L-9 -2.6 L-2.4 -2.6Z" fill="${c}" stroke="#fff" stroke-width="1.2"/>`);
 const HEART = c => svg('-10 -10 20 20', `<path d="M0 8 C-9 1 -9 -7 -3.5 -7 C-1 -7 0 -4.5 0 -4.5 C0 -4.5 1 -7 3.5 -7 C9 -7 9 1 0 8Z" fill="${c}" stroke="#fff" stroke-width="1.2"/>`);
 const GOUTTE = () => svg('-10 -10 20 20', `<path d="M0 -8 C4 -2 6 2 6 4 A6 6 0 0 1 -6 4 C-6 2 -4 -2 0 -8Z" fill="#9fdcff" stroke="#fff" stroke-width="1"/>`);
 const BRUME = () => svg('-10 -10 20 20', `<circle r="7" fill="#e6f6ff" opacity=".85"/><circle r="4" cx="3" cy="-2" fill="#fff"/>`);
 const BULLE_FX = () => svg('-10 -10 20 20', `<circle r="7" fill="#fff" stroke="#bfe9f3" stroke-width="1.4"/><circle r="2" cx="-2.5" cy="-2.5" fill="#e6f8ff"/>`);
+
+/* ====== Beauté ====== */
+// une boucle (fer à boucler) : petit ressort de cheveux, aux couleurs du poil
+const BOUCLE = (c, f) => svg('-12 -12 24 24', `<path d="M-1 -10 C8 -10 8 -3 0 -3 C-8 -3 -8 4 0 4 C8 4 8 11 -1 11" fill="none" stroke="${f}" stroke-width="5" stroke-linecap="round"/>
+  <path d="M-1 -10 C8 -10 8 -3 0 -3 C-8 -3 -8 4 0 4 C8 4 8 11 -1 11" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>
+  <path d="M1 -9 C5 -9 6 -6 4 -5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/>`);
+// les cils (mascara) : posés sur le haut de l'œil, ils poussent (scaleY) quand on passe la brosse
+const CILS = () => svg('0 0 100 50', `<g fill="none" stroke="#2a1a22" stroke-width="5" stroke-linecap="round">
+  <path d="M10 48 Q2 30 0 14"/><path d="M28 44 Q22 22 22 4"/><path d="M50 42 Q50 20 52 0"/><path d="M72 44 Q78 22 80 4"/><path d="M90 48 Q98 30 100 14"/></g>`, 'preserve-none');
+// formes des tampons (chemins pour le canvas, dessinés dans un carré -10..10)
+const FORMES = {
+  etoile: 'M0 -9 L2.4 -2.6 L9 -2.6 L3.7 1.4 L5.6 8 L0 4 L-5.6 8 L-3.7 1.4 L-9 -2.6 L-2.4 -2.6Z',
+  coeur: 'M0 8 C-9 1 -9 -7 -3.5 -7 C-1 -7 0 -4.5 0 -4.5 C0 -4.5 1 -7 3.5 -7 C9 -7 9 1 0 8Z',
+  papillon: 'M0 -5 C-3 -10 -10 -9 -9 -3 C-8 1 -3 1 -1 0 C-4 2 -8 6 -5 8 C-2 9 -1 5 0 2 C1 5 2 9 5 8 C8 6 4 2 1 0 C3 1 8 1 9 -3 C10 -9 3 -10 0 -5Z',
+};
+// les lèvres du grand sourire (même dessin que LEVRES, carré 0..100) : le rouge à lèvres ne sort pas de là
+const LEVRES_D = 'M0 18 C14 8 32 -2 50 7 C68 -2 86 8 100 18 Q50 11 0 18Z M0 18 C8 62 30 100 50 100 C70 100 92 62 100 18 C90 52 70 83 50 83 C30 83 10 52 0 18Z';
+// bulle d'envie : un œil fardé de la couleur voulue, un rond de couleur (craie)
+const FARD_ICONE = col => svg('0 0 40 30', `<path d="M4 18 Q20 -2 36 18" fill="${col}" opacity=".85"/><path d="M4 18 Q20 4 36 18 Q20 30 4 18Z" fill="#fff" stroke="#5a3a3a" stroke-width="1.5"/><circle cx="20" cy="18" r="5" fill="#6b4a2a"/><circle cx="21.5" cy="16.5" r="1.5" fill="#fff"/>`);

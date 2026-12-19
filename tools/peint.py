@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prépare les images peintes (Gemini, art-src/ → art/).
 
-Usage : python3 tools/peint.py [fonds] [outils] [clients] [ouvre]   (sans argument : tout)
+Usage : python3 tools/peint.py [fonds] [outils] [clients] [ouvre] [coupes] [visages] [beaute]   (sans argument : tout)
 - fonds   : art-src/bg-l.png, bg-p.png → art/bg-l.webp, bg-p.webp
 - outils  : art-src/outils.png (planche 4×4 sur blanc) → art/<outil>.webp (tools/cutout.py)
 - clients : art-src/<client>.png (planche : 3 fois le même client, 3 expressions) → art/<client>-<expr>.webp,
@@ -17,7 +17,7 @@ SRC, OUT = os.path.join(ROOT, 'art-src'), os.path.join(ROOT, 'art')
 EXPR = ['grimace', 'content', 'ravi']
 CLIENTS = ['fille', 'papa', 'mamie', 'ours']
 OUTILS = ['brosse', 'brosse-pate', 'tube', 'verre', 'spray', 'peigne', 'gant', 'ciseaux',
-          'levres-rose', 'levres-rouge', 'levres-violet', 'blush', 'noeud-rose', 'noeud-rouge', 'noeud-violet', 'miroir']
+          'levres-rose', 'levres-rouge', 'levres-violet', '-', 'noeud-rose', '-', '-', 'miroir']
 
 
 def fonds():
@@ -134,6 +134,120 @@ def ouvre():
         print(c, 'échelle %.4f décalage %d,%d écart %.1f' % (s, ox, oy, fin[0]))
 
 
+# ====== Coiffures (art-src/coupes/<client>-<coupe>-1.png = l'image « content » repeinte par Gemini, seuls les cheveux changent) ======
+# On la recale sur art/<client>-content.webp (échelle + décalage qui superposent le visage) et on l'écrit sur une toile
+# plus haute (HAUT = 14 % de la hauteur au-dessus de la tête, pour un chignon, une banane) et plus large (COTE = 10 % de la largeur
+# de chaque côté, pour des couettes) : art/<client>-coupe-<coupe>.webp. Le masque des cheveux ne garde que la largeur du client.
+# Le visage de chaque expression (ellipse floutée) se pose ensuite dessus : art/<client>-<expr>-v.webp (VISAGE).
+# Avec : le masque des cheveux (art/<client>-cheveux-<coupe>.webp, pour la craie) et la vignette (art/<client>-v-<coupe>.webp).
+HAUT = .14
+COTE = .1
+COUPES = {'fille': ['couettes', 'chignon', 'tresse'], 'mamie': ['longs', 'tresse', 'couettes'],
+          'papa': ['banane', 'pics', 'boucles'], 'ours': ['houppette', 'couettes', 'frange']}
+VISAGE = {'fille': [54.5, 27, 16.5, 12.5], 'papa': [50, 32, 15.5, 12], 'mamie': [50.5, 31, 16.5, 10.5], 'ours': [50, 39.5, 19, 10.5]}
+
+
+def _hsv(a):
+    rgb = a[..., :3].astype(np.float32) / 255
+    mx, mn = rgb.max(-1), rgb.min(-1); v = mx; s = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]; d = np.maximum(mx - mn, 1e-6)
+    h = np.where(mx == r, (g - b) / d % 6, np.where(mx == g, (b - r) / d + 2, (r - g) / d + 4)) * 60
+    return h, s, v
+
+
+def cheveux_mask(c, a):
+    """les cheveux (ou la fourrure) d'une image RGBA : par couleur, nettoyé"""
+    h, s, v = _hsv(a); al = a[..., 3] > 128
+    if c == 'fille': m = (h < 40) & (s > .3) & (v < .74) & (v > .12)
+    elif c == 'papa': m = (h < 40) & (s > .25) & (v < .42)
+    elif c == 'mamie': m = (s < .085) & (v > .55)
+    else: m = ((h > 18) & (h < 45) & (s > .42) & (v > .35))
+    m &= al
+    # pas les yeux ni les joues : le cœur du visage (VISAGE) n'est jamais « cheveux »
+    H, W = m.shape; top = H - round(H / (1 + HAUT)); cx, cy, rx, ry = VISAGE[c]; Hc = H - top
+    yy, xx = np.mgrid[0:H, 0:W]
+    m &= ((xx - cx / 100 * W) / (rx * .85 / 100 * W)) ** 2 + ((yy - top - cy / 100 * Hc) / (ry * .75 / 100 * Hc)) ** 2 > 1
+    im = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
+    return im.filter(ImageFilter.GaussianBlur(1.5))
+
+
+def _aligne(c, gen, W, H):
+    """échelle et décalage de gen (Gemini) qui superposent son visage à celui de art/<c>-content.webp"""
+    ref = Image.open(os.path.join(OUT, f'{c}-content.webp')).convert('RGBA')
+    bg = Image.new('RGBA', ref.size, 'white'); bg.alpha_composite(ref); refrgb = bg.convert('RGB')
+    cx, cy, rx, ry = VISAGE[c]
+    y0, y1, x0, x1 = (cy - ry * .8) / 100 * H, (cy + ry * .9) / 100 * H, (cx - rx * .9) / 100 * W, (cx + rx * .9) / 100 * W
+    d, best = 4, None
+    T = _gray(refrgb, W // d, H // d)[int(y0 / d):int(y1 / d), int(x0 / d):int(x1 / d)]
+    s0 = W * (1 + 2 * .1) / gen.width
+    for s in np.arange(s0 * .7, s0 * 1.5, s0 * .01):
+        G = _gray(gen, round(gen.width * s / d), round(gen.height * s / d)); r = _ssd_best(G, T)
+        if r and (best is None or r[2] < best[0]): best = (r[2], s)
+    s = best[1]; T = _gray(refrgb, W, H)[int(y0):int(y1), int(x0):int(x1)]; fin = None
+    for s2 in np.arange(s - s0 * .012, s + s0 * .012, s0 * .001):
+        G = _gray(gen, round(gen.width * s2), round(gen.height * s2)); r = _ssd_best(G, T)
+        if r and (fin is None or r[2] < fin[0]): fin = (r[2], s2, r[0] - y0, r[1] - x0)
+    return fin
+
+
+def coupes():
+    info = {}
+    for c, lst in COUPES.items():
+        ref = Image.open(os.path.join(OUT, f'{c}-content.webp')).convert('RGBA'); W, H = ref.size; top = round(H * HAUT); S = round(W * COTE)
+        info[c] = {}
+        for k in ['base'] + lst:
+            if k == 'base':
+                out = Image.new('RGBA', (W + 2 * S, H + top), (0, 0, 0, 0)); out.alpha_composite(ref, (S, top))
+            else:
+                gen = Image.open(os.path.join(SRC, 'coupes', f'{c}-{k}-1.png')).convert('RGB')
+                e, s, oy, ox = _aligne(c, gen, W, H)
+                g = gen.resize((round(gen.width * s), round(gen.height * s)), Image.LANCZOS)
+                can = Image.new('RGB', (W + 2 * S, H + top), 'white'); can.paste(g, (S - int(round(ox)), top - int(round(oy))))
+                a = np.asarray(can)
+                al = Image.fromarray((fond_mask(a) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(.8))
+                out = can.convert('RGBA'); out.putalpha(al)
+                out.save(os.path.join(OUT, f'{c}-coupe-{k}.webp'), quality=80, method=6)
+                info[c][k] = {'echelle': round(s, 4), 'ecart': round(float(e), 1)}
+                print(c, k, 'écart %.1f' % e)
+            a = np.asarray(out)[:, S:S + W]
+            m = cheveux_mask(c, a)
+            mm = m.resize((W // 3, (H + top) // 3), Image.LANCZOS)
+            ma = Image.new('LA', mm.size, (0, 0)); ma.putalpha(mm)
+            ma.convert('RGBA').save(os.path.join(OUT, f'{c}-cheveux-{k}.webp'), quality=70, method=6)
+            # vignette : la tête (carré au-dessus du menton)
+            vx, vy, vrx, vry = VISAGE[c]
+            side = W * vrx / 100 * 3.3; cxp = S + W * vx / 100; cyp = top + H * (vy - vry * .6) / 100
+            box = (int(cxp - side / 2), int(cyp - side * .55), int(cxp + side / 2), int(cyp + side * .45))
+            v = Image.new('RGBA', (box[2] - box[0], box[3] - box[1]), (0, 0, 0, 0)); v.alpha_composite(out.crop(box) if box[1] >= 0 else out.crop(box))
+            v.thumbnail((180, 180), Image.LANCZOS); v.save(os.path.join(OUT, f'{c}-v-{k}.webp'), quality=82, method=6)
+    json.dump(info, open(os.path.join(SRC, 'coupes.json'), 'w'), indent=1)
+
+
+def visages():
+    for c, (cx, cy, rx, ry) in VISAGE.items():
+        for e in EXPR + ['ouvre']:
+            im = Image.open(os.path.join(OUT, f'{c}-{e}.webp')).convert('RGBA'); W, H = im.size
+            x0, x1, y0, y1 = [round(v) for v in ((cx - rx) / 100 * W, (cx + rx) / 100 * W, (cy - ry) / 100 * H, (cy + ry) / 100 * H)]
+            m = Image.new('L', (x1 - x0, y1 - y0), 0); f = (x1 - x0) * .1
+            ImageDraw.Draw(m).ellipse((f, f, x1 - x0 - f, y1 - y0 - f), fill=255)
+            m = m.filter(ImageFilter.GaussianBlur(f * .55))
+            p = im.crop((x0, y0, x1, y1)); a = np.minimum(np.asarray(p.getchannel('A')), np.asarray(m)); p.putalpha(Image.fromarray(a))
+            p.save(os.path.join(OUT, f'{c}-{e}-v.webp'), quality=84, method=6)
+        print(c, 'visages', x1 - x0, y1 - y0)
+
+
+# outils de beauté : art-src/beaute-a.png (4×4) et beaute-b.png (4×2), planches Gemini sur blanc
+BEAUTE_A = ['secheur', 'fer', 'craie-rose', 'craie-bleu', 'craie-violet', 'craie-or', 'barrette', 'fleur',
+            'couronne', 'palette', 'pinceau', 'gros-pinceau', 'mascara', 'coton', 'boucles', 'collier']
+BEAUTE_B = ['lunettes', 'papillon', 'tampon-etoile', 'tampon-coeur', 'tampon-papillon', 'paillettes', 'boucle', 'serre-tete']
+
+
+def beaute():
+    cut = os.path.join(ROOT, 'tools', 'cutout.py')
+    subprocess.run([sys.executable, cut, os.path.join(SRC, 'beaute-a.png'), '4', '4', OUT, *BEAUTE_A, '--max', '300'], check=True)
+    subprocess.run([sys.executable, cut, os.path.join(SRC, 'beaute-b.png'), '4', '2', OUT, *BEAUTE_B, '--max', '300'], check=True)
+
+
 os.makedirs(OUT, exist_ok=True)
-todo = sys.argv[1:] or ['fonds', 'outils', 'clients', 'ouvre']
+todo = sys.argv[1:] or ['fonds', 'outils', 'clients', 'ouvre', 'coupes', 'visages', 'beaute']
 for t in todo: globals()[t]()
