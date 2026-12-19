@@ -1,6 +1,6 @@
 /* Mode hors ligne : garde tous les fichiers du jeu en cache.
    VERSION suit le numéro de build : écrite par jeux-thea/tools/build.py, jamais à la main. */
-const VERSION = 'salon-20261219-1146-cd0f7e';
+const VERSION = 'salon-20261219-1353-116cff';
 const FILES = [
   './', './index.html', './style.css', './content.js', './art.js', './gestes.js', './beaute.js', './game.js', './thea-kit.js',
   './vendor/gsap.min.js', './vendor/Draggable.min.js', './vendor/MotionPathPlugin.min.js', './vendor/howler.core.min.js',
@@ -35,6 +35,7 @@ const FILES = [
   './art/papa-v-banane.webp', './art/papa-v-base.webp', './art/papa-v-boucles.webp', './art/papa-v-pics.webp',
   './art/papillon.webp', './art/peigne.webp', './art/pinceau.webp', './art/secheur.webp', './art/spray.webp',
   './art/tampon-coeur.webp', './art/tampon-etoile.webp', './art/tampon-papillon.webp', './art/tube.webp', './art/verre.webp',
+  './art/apres.webp', './art/blaireau.webp', './art/bol.webp', './art/casquette.webp', './art/chapeau.webp', './art/cire.webp', './art/cravate.webp', './art/gel.webp', './art/lunettes-noires.webp', './art/rasoir.webp', './art/serviette.webp',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];
 

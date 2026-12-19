@@ -21,12 +21,16 @@ https://thea.montaigu.org/salon/ — pour Théa (3 ans, tablette) : on tient un 
 Un outil qui n'a rien à faire là (gant sans tache, pinceau sec) : il secoue gentiment la tête, l'outil revient. Un outil valable n'est jamais refusé « parce que ce n'est pas son tour ». Jamais de « faux ».
 Miroir avec encore de la saleté : il la montre (elle sautille, 🧼 aussi) et on revient jouer ; au miroir suivant il part quand même. Plus il est propre et beau, plus il est content.
 Aide : seulement en tapant 👆 (il bouge après 10 s sans rien) : voile et main qui montrent l'onglet, puis l'outil et le geste — une chose utile maintenant : dans 🧼 (ou sans envie) un souci restant, sinon l'envie, une idée, le miroir.
-**Pas de maquillage pour les hommes** (demande de Théa, 19/12/2026) : le papa n'a pas de rayon 💄, ni barrette, fleur, nœud rose, boucles d'oreilles, collier, tampons ni paillettes ; ses envies n'en contiennent jamais. Pour lui : propreté, coiffures, craies, couronne, lunettes, nœud papillon. Un tel outil arrivé quand même sur lui : il secoue la tête (`PAS_HOMME`, `CLIENTS.<id>.homme`).
+**Chacun ne voit que ce qui lui va** (Alban, 19/12/2026) : chaque client a un genre (`CLIENTS.<id>.genre`) et les rayons, l'étagère, l'envie et l'aide 👆 ne proposent que ce qui lui va (`ONGLETS` : outils par genre, `pour`) ; rien n'est « refusé pour le genre », ça n'apparaît pas.
+- **Femmes** (la fille, la mamie) : tout ce qui est décrit plus haut (💇 avec le fer, 🎀, 💄, 💍).
+- **Homme** (le papa) : 💇 coiffures, vaporisateur, sèche-cheveux, **gel** (frotté sur les cheveux : ils brillent), peigne ; **🪒 barbier** : blaireau trempé dans le bol (sec : il secoue la tête, le bol sautille) puis frotté sur les joues → **mousse à raser** ; **rasoir** (jouet, sans lame) qui l'enlève par bandes → rasé de près (sans mousse : le blaireau sautille) ; **serviette chaude** posée sur le visage (vapeur, elle essuie la mousse) ; **après-rasage** tapoté sur chaque joue (elles brillent) ; **cire** frottée sur la moustache (les pointes frisent) ; **🎩** 4 craies, chapeau, casquette (au sommet de la tête, un seul à la fois), couronne ; **👔** lunettes noires, lunettes cœur, cravate, nœud papillon (une chose par place). Ses envies : coupe, rasé de près, moustache frisée, chapeau ou casquette, gel, cravate ou lunettes, craie. Jamais de rayon 💄.
+- **L'ours en peluche : neutre** (ni rouge à lèvres, ni fard, ni barbe à raser) : coiffures, craies et accessoires de cheveux, lunettes, nœud papillon, tampons, paillettes.
+- Les envies sont tirées parmi ce que le client voit, jamais deux fois la même de suite pour un client ; envie exaucée : étoiles, danse, confettis, et la bulle devient dorée.
 
 ## Clients
 La petite fille (cheveux, visage, dents), le papa barbu (barbe, visage, dents), la mamie (cheveux, visage, dents), l'ours en peluche (poils, visage, dents).
 
 ## Fichiers et tests
-Voir `CLAUDE.md`. Images peintes avec Gemini (`tools/gemini-img.py`, `tools/peint.py`), sons synthétisés (`tools/make-sounds.py`).
+Voir `CLAUDE.md`. Images peintes avec Gemini (`tools/gemini-img.py`) puis, depuis le 19/12/2026, ChatGPT (`tools/gpt-img.py` : barbier et accessoires d'homme, planche `art-src/homme.txt`, `tools/peint.py homme`), sons synthétisés (`tools/make-sounds.py`).
 Coiffures : l'image « content » de chaque client repeinte par Gemini (seuls les cheveux changent, `art-src/coupes/`), recalée sur le visage ;
 le visage de l'expression du moment (`<client>-<expr>-v.webp`) se pose dessus, le masque des cheveux (`<client>-cheveux-<coupe>.webp`) guide la craie et les accessoires.

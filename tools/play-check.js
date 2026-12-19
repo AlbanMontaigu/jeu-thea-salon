@@ -144,26 +144,90 @@ const want = k => !ONLY || ONLY.includes(k);
     if ((await faits()).includes('cheveux')) ok('nouvelle coupe sur cheveux emmêlés : les nœuds partent avec'); else bad('coupe + nœuds');
   }
 
-  // pas de maquillage pour les hommes (demande de Théa) : ni rayon 💄, ni outil, ni envie, ni aide ; glissé quand même : non
+  // chaque client ne voit que ce qui lui va (Alban, 19/12/2026) : le papa a son barbier, jamais de maquillage (rayons, étagère, envies, aide) ;
+  // la fille et la mamie : pas de barbier ; l'ours (neutre) : ni maquillage ni barbier. Puis le parcours du papa en vrais gestes.
   if (want('homme')) {
-    console.log('papa : pas de maquillage');
-    await go('c=papa&s=aucun&e=rouge:rose,tampon:coeur,bijou:lunettes');
-    const PAS = await ev(() => PAS_HOMME);
-    const h = await ev(() => { const vus = []; for (const r of rayonsVus()) { ouvreRayon(r); vus.push(...$$('.outil', etagereEl).map(n => n.dataset.tool)); }
-      ouvreRayon('coiffure');
-      const envies = []; const v = game.visite; game.visite = 1;
+    console.log('homme / femme : ce qui est proposé, parcours du barbier');
+    await go('c=papa&s=dents');
+    const FEMME = await ev(() => [...ONGLETS.maquillage.outils, 'fer', 'barrette', 'fleur', 'noeud-rose', 'boucles', 'collier', 'tampon-etoile', 'tampon-coeur', 'tampon-papillon', 'paillettes']);
+    const HOMME = await ev(() => [...ONGLETS.barbier.outils, 'gel', 'chapeau', 'casquette', 'cravate', 'lunettes-noires']);
+    const revue = () => ev(() => { const vus = []; for (const r of rayonsVus()) { ouvreRayon(r); vus.push(...$$('.outil', etagereEl).map(n => n.dataset.tool)); }
+      ouvreRayon(rayonsVus()[0]);
+      const envies = [], v = game.visite; game.visite = 1;
       for (let i = 0; i < 40; i++) { tireEnvie(null); (game.envie || []).forEach(it => envies.push(outilEnvie(it))); }
-      game.visite = v; game.envie = [['bijou', 'lunettes']];
+      game.visite = v; game.envie = null;
       return { tabs: rayonsVus(), vus, envies, aide: attendu()[0] }; });
-    const mauvais = [...h.vus, ...h.envies, h.aide].filter(t => PAS.includes(t));
-    if (!h.tabs.includes('maquillage') && !mauvais.length) ok(`papa : pas de rayon 💄, ni outil, envie ou aide de maquillage (rayons ${h.tabs})`); else bad('papa maquillé : ' + JSON.stringify({ tabs: h.tabs, mauvais }));
-    const e0 = await ev(() => { tireEnvie(game.forced); return game.envie; });
-    if (JSON.stringify(e0) === '[["bijou","lunettes"]]') ok('envie forcée « rouge, tampon, lunettes » → seulement les lunettes'); else bad('envie forcée : ' + JSON.stringify(e0));
-    await ev(() => buildShelf(ONGLETS.maquillage.outils)); await p.waitForTimeout(400);   // un rouge à lèvres arrivé quand même
-    const lv = await ev(() => C().levres), q = await P(lv[0], lv[1]), home = await grab('levres-rose');
-    await geste('levres-rose', frotte(q, 20, 6)); await p.waitForTimeout(400);
-    const back = await grab('levres-rose'), r = await ev(() => ({ refus: game.refus, rouge: game.look.rouge.rose || 0 }));
-    if (r.refus >= 1 && !r.rouge && Math.abs(back.x - home.x) < 2) ok('rouge glissé sur papa : il secoue la tête, rien ne se peint, il revient'); else bad('rouge sur papa : ' + JSON.stringify(r));
+    for (const [cl, interdit, nom] of [['papa', FEMME, 'maquillage'], ['fille', HOMME, 'barbier'], ['mamie', HOMME, 'barbier'], ['ours', [...FEMME.filter(t => !/^tampon|paillettes|fer|barrette|fleur|noeud/.test(t)), ...HOMME], 'maquillage ni barbier']]) {
+      await go(`c=${cl}&s=dents`);
+      const h = await revue(), mauvais = [...new Set([...h.vus, ...h.envies, h.aide].filter(t => interdit.includes(t)))];
+      if (!mauvais.length && h.vus.length >= 20) ok(`${cl} : rayons ${h.tabs.join(' ')}, ${new Set(h.envies).size} sortes d'envies, pas de ${nom}`);
+      else bad(`${cl} : ${JSON.stringify({ tabs: h.tabs, mauvais, n: h.vus.length })}`);
+    }
+    const ic = await ev(() => $$('.onglet').map(b => b.textContent).join(''));
+    await go('c=papa&s=aucun&e=rouge:rose,tampon:coeur');
+    if (await ev(() => game.envie === null)) ok('envie forcée de maquillage pour le papa : écartée'); else bad('envie forcée : ' + JSON.stringify(await ev(() => game.envie)));
+    // le parcours du papa : envie rasé + moustache + chapeau
+    await go('c=papa&s=aucun&e=rase,moustache,chapeau:chapeau');
+    const c = await ev(() => C()), L = () => ev(() => { const L = game.look; return { savon: L.savon, mousse: L.mousse.filter(b => b.on).length, faits: [...L.faits],
+      cire: L.cire, apres: L.apres, gel: L.gelP, poses: L.poses.map(o => o.k), envie: game.envieFaite, refus: game.refus }; });
+    const tabs = await ev(() => $$('.onglet').map(b => b.dataset.r + b.textContent));
+    if (tabs.some(t => t.startsWith('barbier')) && !tabs.some(t => t.startsWith('maquillage'))) ok('papa : rayons ' + tabs.join(' ')); else bad('rayons du papa : ' + tabs);
+    await tab('barbier');
+    const j0 = await P(c.rasage[0][0], c.rasage[0][1]), j1 = await P(c.rasage[1][0], c.rasage[1][1]), jr = await ev(w => pw(w), c.rasage[0][2]);
+    const zig = (q, r, n) => { const a = []; for (let i = 0; i < n; i++) a.push({ x: q.x + (i % 2 ? r : -r), y: q.y + (i % 3 - 1) * r * .5 }); return a; };
+    await geste('blaireau', [j0, ...zig(j0, jr * .6, 4)]);
+    if ((await L()).refus === 1 && !(await L()).mousse) ok('blaireau sec sur la joue : il secoue la tête (le bol sautille)'); else bad('blaireau sec : ' + JSON.stringify(await L()));
+    const bol = await ev(() => { const r = $('img', toolEl('bol')).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await geste('blaireau', [bol, j0, ...zig(j0, jr * .8, 10), j1, ...zig(j1, jr * .8, 10)], 4);
+    const l1 = await L();
+    if (l1.savon && l1.mousse >= 10 && l1.faits.includes('mousse')) ok(`blaireau trempé dans le bol : mousse sur les joues (${l1.mousse} flocons)`); else bad('mousse : ' + JSON.stringify(l1));
+    await geste('rasoir', [j0, ...zig(j0, jr * .8, 10), j1, ...zig(j1, jr * .8, 10)], 4);
+    const l2 = await L();
+    if (!l2.mousse && l2.faits.includes('rase')) ok('rasoir : la mousse part par bandes, rasé de près'); else bad('rasoir : ' + JSON.stringify(l2));
+    await geste('rasoir', [j0, ...zig(j0, jr, 3)]);
+    if ((await L()).refus === 1) ok('rasoir sans mousse : pas de « non », le blaireau sautille'); else bad('rasoir sans mousse refusé');
+    // la serviette chaude essuie la mousse restante
+    await geste('blaireau', [bol, j1, ...zig(j1, jr * .8, 4)], 4);
+    await geste('serviette', [await P(c.visage[0], c.visage[1])]); await p.waitForTimeout(1400);
+    const l3 = await L();
+    if (l3.faits.includes('serviette') && !l3.mousse) ok('serviette chaude sur le visage : vapeur, la mousse est essuyée'); else bad('serviette : ' + JSON.stringify(l3));
+    { const g = await grab('apres'); await p.mouse.move(g.x, g.y); await p.mouse.down();
+      for (const q of [j0, j1]) for (let i = 0; i < 4; i++) { await p.mouse.move(q.x - g.dx + (i % 2 ? 10 : -10), q.y - g.dy, { steps: 3 }); await p.waitForTimeout(290); }
+      await p.mouse.up(); await p.waitForTimeout(400); }
+    const l4 = await L();
+    if (l4.faits.includes('frais') && await ev(() => $$('.glint', clientEl).length === 2)) ok(`après-rasage tapoté : les joues brillent (${l4.apres})`); else bad('après-rasage : ' + JSON.stringify(l4.apres));
+    const m0 = await P(...c.moustache[0]), m1 = await P(...c.moustache[1]), mr = await ev(w => pw(w), 3);
+    await geste('cire', [m0, ...zig(m0, mr, 10), m1, ...zig(m1, mr, 10)], 4);
+    const l5 = await L();
+    if (l5.faits.includes('moustache') && await ev(() => $$('.pointe', clientEl).length === 2)) ok('cire : la moustache frise aux deux bouts'); else bad('cire : ' + JSON.stringify(l5.cire));
+    // gel (rayon coiffure)
+    await tab('coiffure');
+    const v = c.visage, hp = await cheveuxPt(v[0], v[1] - v[3] * 1.8);
+    await geste('gel', [hp, ...zig(hp, jr * 1.2, 14)], 4);
+    if ((await L()).faits.includes('gel')) ok('gel frotté sur les cheveux : ils brillent'); else bad('gel : ' + (await L()).gel);
+    // chapeau (rayon 🎩) : lâché sur le visage, il va sur le sommet de la tête
+    await tab('deco');
+    await geste('chapeau', [await P(v[0], v[1])]); await p.waitForTimeout(600);
+    const ch = await ev(() => { const o = game.look.poses.find(o => o.k === 'chapeau'); if (!o) return null; const r = o.node.getBoundingClientRect(), t = pt(C().visage[0], sommet());
+      return { bas: r.bottom - t.y, h: r.height }; });
+    if (ch && ch.bas > 0 && ch.bas < ch.h * .5) ok('chapeau : posé sur le haut de la tête'); else bad('chapeau : ' + JSON.stringify(ch));
+    const e = await ev(() => ({ faite: game.envieFaite, ok: $$('#envie .item.ok').length, dore: $('#envie').classList.contains('faite') }));
+    if (e.faite && e.ok === 3 && e.dore) ok('envie (rasé, moustache, chapeau) exaucée : 3 étoiles, bulle dorée'); else bad('envie : ' + JSON.stringify(e));
+    await geste('casquette', [await P(v[0], v[1] - v[3])]); await p.waitForTimeout(500);
+    if (JSON.stringify((await L()).poses.filter(k => /chapeau|casquette/.test(k))) === '["casquette"]') ok('casquette : remplace le chapeau'); else bad('chapeaux : ' + (await L()).poses);
+    await tab('bijoux');
+    await geste('cravate', [await P(50, 60)]); await p.waitForTimeout(500);
+    await geste('lunettes-noires', [await P(50, 40)]); await p.waitForTimeout(500);
+    const ps = (await L()).poses;
+    if (ps.includes('cravate') && ps.includes('lunettes-noires')) ok('cravate et lunettes noires à leur place'); else bad('bijoux homme : ' + ps);
+    await geste('papillon', [await P(50, 60)]); await p.waitForTimeout(500);
+    const ps2 = (await L()).poses;
+    if (ps2.includes('papillon') && !ps2.includes('cravate')) ok('nœud papillon : remplace la cravate'); else bad('cou : ' + ps2);
+    const aide = await ev(() => attendu()[0]);
+    if (!FEMME.includes(aide)) ok('aide 👆 : ' + aide); else bad('aide de maquillage : ' + aide);
+    await p.click('#miroir-btn'); await p.waitForTimeout(500);
+    const m = await ev(() => ({ pointes: $$('.miroir .reflet .pointe').length, chap: $$('.miroir .reflet .chapeau').length }));
+    if (m.pointes === 2 && m.chap === 1) ok('miroir : il se voit moustache frisée et casquette'); else bad('miroir : ' + JSON.stringify(m));
   }
 
   // une visite complète en vrais gestes : coiffure (vignette), vaporisateur + sèche-cheveux, fer, craie, accessoire, fard, blush, rouge,

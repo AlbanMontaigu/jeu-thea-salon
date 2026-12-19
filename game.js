@@ -115,18 +115,15 @@ function fillShelf(list) {
     const k = kindOf(t), coupe = k === 'coupe' ? C().coupes[+t.split('-')[1]] : null;
     const c = el('div', 'case' + (coupe ? ' vignette' : '')), n = el('div', 'outil', `<img src="${coupe ? `art/${game.client}-v-${coupe}.webp` : `art/${t}.webp`}" alt="">`);
     n.dataset.tool = t; n.setAttribute('role', 'button'); n.setAttribute('aria-label', t);
-    if (t === 'tube' || t === 'palette') { n.classList.add('fixe'); n.addEventListener('pointerdown', () => { sound('blop'); squish($('img', n)); }); }
+    if (FIXES.includes(t)) { n.classList.add('fixe'); n.addEventListener('pointerdown', () => { sound('blop'); squish($('img', n)); }); }
     else if (coupe) { n.classList.add('fixe'); n.dataset.coupe = coupe; n.addEventListener('pointerdown', () => choisitCoupe(coupe, n)); }
-    else toolDrag(n, pasHomme(t) ? garde(ACT[k]) : ACT[k]);
+    else toolDrag(n, ACT[k]);
     c.appendChild(n); return c;
   }));
   gsap.fromTo($$('.outil', etagereEl), { scale: .5, opacity: 0 }, { scale: 1, opacity: 1, duration: .3, stagger: .05, ease: 'back.out(2)' });
   apresEtagere();
 }
 
-// pas de maquillage pour les hommes (demande de Théa, 19/12/2026) : un tel outil arrivé quand même sur lui → il secoue la tête
-const pasHomme = t => PAS_HOMME.includes(t);
-const garde = a => ({ move(...x) { if (!C().homme) return a.move(...x); }, end(n, p) { if (!C().homme) return a.end(n, p); if (enBeaute() && surClient(p)) refuse(); } });
 
 /* ====== Réactions du client ====== */
 // rien à faire avec cet outil là où on le pose : il secoue gentiment la tête ; montre l'outil qu'il faudrait avant (hint)
@@ -374,7 +371,7 @@ function fin() {
   const c = C(), m = el('div', 'miroir', `<div class="verre"><div class="reflet"></div></div><img src="art/miroir.webp" alt="">`);
   // le reflet : une copie du client tel qu'il est (coiffure, maquillage, bijoux), retournée, son visage au centre du verre
   const ref = $('.reflet', m), Z = 2.3, [ox, oy] = [c.levres[0], c.levres[1] - (game.client === 'ours' ? 9 : 10)];
-  ref.append(...[...clientEl.children].filter(x => x.classList.contains('on') || (x.classList.contains('souci') && !x.hidden) || x.tagName === 'CANVAS')
+  ref.append(...[...clientEl.children].filter(x => x.classList.contains('on') || x.classList.contains('gel') || (x.classList.contains('souci') && !x.hidden) || x.tagName === 'CANVAS')
     .map(x => { const k = x.cloneNode(true); if (x.tagName === 'CANVAS') k.getContext('2d').drawImage(x, 0, 0); return k; }));
   Object.assign(ref.style, { width: Z * 100 + '%', height: Z * 100 / c.ar + '%', left: (50 - (100 - ox) * Z) + '%', top: (50 - oy * Z / c.ar) + '%' });
   sceneEl.appendChild(m);
@@ -490,7 +487,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 // images préchargées : pas de client blanc le temps du décodage quand le fauteuil pivote
 Object.keys(CLIENTS).forEach(c => EXPR.forEach(e => { const i = new Image(); i.src = `art/${c}-${e}.webp`; }));
-['brosse-pate', 'miroir', ...Object.values(ONGLETS).flatMap(o => o.outils).filter(t => !/^coupe-/.test(t))].forEach(t => { const i = new Image(); i.src = `art/${t}.webp`; });
+[...new Set(['brosse-pate', 'miroir', 'serviette', ...Object.values(ONGLETS).flatMap(o => Array.isArray(o.outils) ? o.outils : Object.values(o.outils).flat())])].filter(t => !/^coupe-/.test(t)).forEach(t => { const i = new Image(); i.src = `art/${t}.webp`; });
 
 if (window.TheaKit) TheaKit.dock($('.bar .kit'));
 window.addEventListener('hashchange', () => { readHash(); game.visite = 0; startVisit(); });

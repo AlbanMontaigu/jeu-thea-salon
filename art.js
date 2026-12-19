@@ -111,3 +111,22 @@ const FORMES = {
 const LEVRES_D = 'M0 18 C14 8 32 -2 50 7 C68 -2 86 8 100 18 Q50 11 0 18Z M0 18 C8 62 30 100 50 100 C70 100 92 62 100 18 C90 52 70 83 50 83 C30 83 10 52 0 18Z';
 // bulle d'envie : un œil fardé de la couleur voulue, un rond de couleur (craie)
 const FARD_ICONE = col => svg('0 0 40 30', `<path d="M4 18 Q20 -2 36 18" fill="${col}" opacity=".85"/><path d="M4 18 Q20 4 36 18 Q20 30 4 18Z" fill="#fff" stroke="#5a3a3a" stroke-width="1.5"/><circle cx="20" cy="18" r="5" fill="#6b4a2a"/><circle cx="21.5" cy="16.5" r="1.5" fill="#fff"/>`);
+
+/* ---- le barbier (homme) ---- */
+// un flocon de mousse à raser (plusieurs boules blanches, un peu de gris-bleu pour le relief) ; i : variante
+function MOUSSE_RASER(i = 0) {
+  const P = [[50, 55, 26], [30, 50, 18], [70, 48, 19], [42, 32, 17], [62, 33, 15], [50, 72, 17], [26, 66, 12], [74, 66, 13]];
+  let b = '';
+  P.forEach(([x, y, r], k) => { const d = ((i * 7 + k * 3) % 5) - 2; b += `<circle cx="${x + d}" cy="${y - d}" r="${r}" fill="#f7faff" stroke="#c9d6e6" stroke-width="1.6"/>`; });
+  P.slice(0, 5).forEach(([x, y, r]) => { b += `<circle cx="${x - r * .3}" cy="${y - r * .35}" r="${r * .32}" fill="#ffffff"/>`; });
+  return svg('0 0 100 100', b);
+}
+// une pointe de moustache frisée à la cire (gauche : part du bout de la moustache vers la gauche et s'enroule vers le haut)
+const POINTE = (f, c) => svg('0 0 40 30', `<g fill="none" stroke-linecap="round">
+  <path d="M38 20 C30 25 16 26 9 19 C4 13 9 6 15 9 C19 11 17 16 13 15" stroke="${f}" stroke-width="6"/>
+  <path d="M38 20 C30 25 16 26 9 19 C4 13 9 6 15 9 C19 11 17 16 13 15" stroke="${c}" stroke-width="3"/>
+  <path d="M30 21 C24 23 18 23 13 20" stroke="#fff" stroke-opacity=".35" stroke-width="1.2"/></g>`);
+// bulle d'envie : une moustache frisée
+const MOUSTACHE_ICONE = (f, c) => svg('0 0 80 34', `<g transform="translate(2 4)">${POINTE(f, c).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>
+  <g transform="translate(78 4) scale(-1 1)">${POINTE(f, c).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>
+  <path d="M38 24 C34 18 46 18 42 24 Z" fill="${f}"/><ellipse cx="40" cy="24" rx="6" ry="4" fill="${f}"/>`);

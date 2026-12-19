@@ -12,7 +12,7 @@ const CASES = [['fille', 'cheveux,visage,dents'], ['papa', 'barbe,visage,dents']
     await p.goto(s.url + '#c=fille'); await p.evaluate(() => { gsap.globalTimeline.timeScale(20); });
     for (const [c, so] of (process.env.ALL || w === 1280 ? CASES : CASES.slice(0, 2))) {
       await p.evaluate(hh => { location.hash = hh; }, `c=${c}&s=${so}&r=${Math.random()}`);
-      await p.waitForFunction(() => game.phase === 'soin'); await p.waitForTimeout(300);
+      await p.waitForFunction(() => game.phase === 'beaute'); await p.waitForTimeout(300);
       await p.screenshot({ path: path.join(OUT, `${w}x${h}-${c}.png`) });
     }
     await p.close();

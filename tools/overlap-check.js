@@ -31,7 +31,7 @@ const fails = [];
   });
   for (const [w, h] of SIZES) {
     const p = await s.browser.newPage({ viewport: { width: w, height: h } });
-    await p.goto(s.url + '#c=fille&s=cheveux,dents,visage&e=coupe:tresse,acc:couronne,bijou:collier'); await p.waitForFunction(() => game.phase === 'soin');
+    await p.goto(s.url + '#c=fille&s=cheveux,dents,visage&e=coupe:tresse,acc:couronne,bijou:collier'); await p.waitForFunction(() => game.phase === 'beaute');
     await p.evaluate(() => { gsap.globalTimeline.timeScale(20); document.querySelectorAll('.tk-help').forEach(b => { b.style.animation = 'none'; }); });
     await p.waitForTimeout(300);
     const a = await mesure(p);
@@ -41,17 +41,25 @@ const fails = [];
       await p.evaluate(r => ouvreRayon(r), r); await p.waitForTimeout(250);
       pb.push(...(await mesure(p)).pb.map(x => r + ' : ' + x));
     }
+    // le papa : ses rayons à lui (barbier, 🎩, 👔), mousse sur les joues, envie d'homme
+    await p.evaluate(() => { location.hash = 'c=papa&s=barbe&e=rase,moustache,chapeau:casquette&r=' + Math.random(); });
+    await p.waitForFunction(() => game.phase === 'beaute' && game.client === 'papa'); await p.waitForTimeout(300);
+    await p.evaluate(() => mousses().forEach(montreMousse));
+    for (const r of await p.evaluate(() => rayonsVus())) {
+      await p.evaluate(r => ouvreRayon(r), r); await p.waitForTimeout(250);
+      pb.push(...(await mesure(p)).pb.map(x => 'papa ' + r + ' : ' + x));
+    }
     console.log(`${w}x${h} client ${a.scene}, outils ${a.outil} px ${pb.length ? '→ ' + pb.join(' ; ') : 'ok'}`);
     pb.forEach(x => fails.push(`${w}x${h} ${x}`));
     await p.close();
   }
   // rotation en pleine partie : la mise en page suit, la partie continue
   const p = await s.browser.newPage({ viewport: { width: 800, height: 1280 } });
-  await p.goto(s.url + '#c=fille&s=cheveux,visage'); await p.waitForFunction(() => game.phase === 'soin');
+  await p.goto(s.url + '#c=fille&s=cheveux,visage'); await p.waitForFunction(() => game.phase === 'beaute');
   const avant = await p.evaluate(() => game.visage.taches.length + ':' + game.client);
   await p.setViewportSize({ width: 1280, height: 800 }); await p.waitForTimeout(500);
   const r = await mesure(p), apres = await p.evaluate(() => game.visage.taches.length + ':' + game.client + ':' + game.phase);
-  if (r.pb.length || apres !== avant + ':soin') fails.push('rotation : ' + r.pb.join(' ; ') + ' ' + avant + ' → ' + apres);
+  if (r.pb.length || apres !== avant + ':beaute') fails.push('rotation : ' + r.pb.join(' ; ') + ' ' + avant + ' → ' + apres);
   else console.log('rotation portrait → paysage : ok, même partie');
   await s.close();
   fails.forEach(f => console.log('ÉCHEC', f));

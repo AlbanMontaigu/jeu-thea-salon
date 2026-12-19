@@ -19,7 +19,8 @@ const tic = {}; const toutes = (k, ms) => { const t = performance.now(); if (t -
 /* ====== Calques du client : coiffure, visages, peinture ====== */
 function nouveauLook() {
   return { coupe: 'base', mouille: 0, seche: false, boucles: [], ferD: 0, craie: {}, fard: {}, blush: {}, rouge: {}, rougeDernier: null, fardDernier: null,
-    cilsP: [0, 0], tampons: {}, paillettes: 0, poses: [], bijoux: {}, couleur: {}, faits: new Set(), mask: null, maskCv: null };
+    cilsP: [0, 0], tampons: {}, paillettes: 0, poses: [], bijoux: {}, couleur: {}, faits: new Set(), mask: null, maskCv: null,
+    gelP: 0, savon: false, mousse: [], rasees: 0, apres: [0, 0], glints: [], cire: [0, 0], pointes: [] };
 }
 function calques() {
   const c = C(), id = game.client, L = game.look = nouveauLook();
@@ -29,8 +30,8 @@ function calques() {
   const vis = EXPR.map(e => { const i = el('img', 'visage'); i.src = `art/${id}-${e}-v.webp`; i.alt = ''; i.dataset.e = e;
     Object.assign(i.style, { left: vx - vrx + '%', top: vy - vry + '%', width: 2 * vrx + '%', height: 2 * vry + '%' }); return i; });
   const cv = cls => { const n = el('canvas', 'haut ' + cls); n.width = W; n.height = Hh; return n; };
-  L.cvCraie = cv('craie'); L.cvFard = cv('fard'); L.fx = el('div', 'haut cheveux-fx');
-  clientEl.append(coupe, ...vis, L.cvCraie, L.fx, L.cvFard);
+  L.cvCraie = cv('craie'); L.cvFard = cv('fard'); L.fx = el('div', 'haut cheveux-fx'); L.gel = el('div', 'haut cheveux-fx gel');
+  clientEl.append(coupe, ...vis, L.cvCraie, L.fx, L.gel, L.cvFard);
   L.cils = c.cils.map(([x, y]) => { const n = souci('cils', CILS(), x, y, c.oeil, c.oeil * c.ar * .45); gsap.set(n, { scaleY: .01, opacity: 0 }); return n; });
   c.coupes.forEach(k => { if (k !== 'base') { const i = new Image(); i.src = `art/${id}-coupe-${k}.webp`; } });
   masque('base');
@@ -44,7 +45,7 @@ function masque(k, puis) {
     const m = document.createElement('canvas'); m.width = W; m.height = H;
     const x = m.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H);
     L.maskCv = m; L.mask = x.getImageData(0, 0, W, H);
-    L.fx.style.webkitMaskImage = L.fx.style.maskImage = `url(${src})`;
+    [L.fx, L.gel].forEach(n => { n.style.webkitMaskImage = n.style.maskImage = `url(${src})`; });
     if (puis) puis();
   };
   L.mask = null;
@@ -112,13 +113,17 @@ const doigt = (dx, dy) => Math.hypot(dx, dy) / pw(10);   // chemin du doigt en l
 /* ====== Les rayons (onglets à icône) ====== */
 const ongletsEl = $('#onglets');
 const tabEl = r => $(`.onglet[data-r="${r}"]`, ongletsEl);
-// les outils d'un rayon pour ce client (pas de maquillage pour un homme) ; les rayons visibles : 🧼 s'il a des soucis, pas de rayon vide
-const outilsDe = r => ONGLETS[r].outils.filter(t => !(C().homme && PAS_HOMME.includes(t)));
+// ce que le rayon propose à ce client (selon son genre : jamais de maquillage pour un homme, jamais de rasoir pour une femme) ;
+// les rayons visibles : ceux de son genre, 🧼 s'il a des soucis, jamais de rayon vide
+const genre = () => C().genre || 'femme';
+const parGenre = v => Array.isArray(v) || typeof v !== 'object' ? v : v[genre()] || v.femme;
+const outilsDe = r => { const o = ONGLETS[r]; return o.pour && !o.pour.includes(genre()) ? [] : parGenre(o.outils) || []; };
 const rayonsVus = () => Object.keys(ONGLETS).filter(r => (r !== 'proprete' || game.liste.length) && outilsDe(r).length);
+const proposes = () => rayonsVus().flatMap(outilsDe);
 const rayonDe = t => t === 'miroir' ? null : outilsDe(game.tab).includes(t) ? game.tab : rayonsVus().find(k => outilsDe(k).includes(t));
 function rayons(k) {
   ongletsEl.replaceChildren(...rayonsVus().map(r => {
-    const b = el('button', 'onglet', ONGLETS[r].icone); b.dataset.r = r; b.type = 'button';
+    const b = el('button', 'onglet', parGenre(ONGLETS[r].icone)); b.dataset.r = r; b.type = 'button';
     b.addEventListener('pointerdown', () => tapeOnglet(r)); return b;
   }));
   ouvreRayon(k);
@@ -137,6 +142,7 @@ function tapeOnglet(r) {
 function apresEtagere() {
   if (!game.look) return;
   for (const k of ['pinceau', 'gros-pinceau']) { const n = toolEl(k); if (n && game.look.couleur[kindOf(k)]) teinte(n, game.look.couleur[kindOf(k)]); }
+  const bl = toolEl('blaireau'); if (bl && game.look.savon) teinte(bl, 'mousse');
 }
 function teinte(n, col) {
   const img = $('img', n), go = () => {
@@ -188,7 +194,7 @@ function metCoupe(k) {
   // la craie et les boucles étaient sur l'ancienne coiffure : parties avec elle ; les accessoires se raccrochent aux nouveaux cheveux
   L.cvCraie.getContext('2d').clearRect(0, 0, L.cvCraie.width, L.cvCraie.height);
   L.boucles.forEach(b => b.node.remove()); L.boucles = [];
-  masque(k, () => L.poses.filter(p => p.acc).forEach(p => raccroche(p)));
+  masque(k, () => { L.poses.filter(p => p.acc).forEach(p => raccroche(p)); L.poses.filter(p => p.chapeau).forEach(placeChapeau); });
   gsap.fromTo(clientEl, { scaleY: .96 }, { scaleY: 1, duration: .45, ease: 'elastic.out(1, .4)', transformOrigin: '50% 100%' });
   sparkle(pt(C().visage[0], C().visage[1] - C().visage[3] * 1.4), 10); sound('brille');
   if (k !== 'base') fait('coupe');
@@ -319,6 +325,100 @@ const ACT_BEAUTE = {
     },
     end() {},
   },
+  /* gel (homme) : frotter sur les cheveux, ils brillent de plus en plus */
+  gel: {
+    move(n, p, dx, dy) {
+      if (!enBeaute() || !surCheveux(p, 5)) return;
+      const L = game.look; L.gelP += doigt(dx, dy); frotti();
+      gsap.set(L.gel, { opacity: Math.min(1, L.gelP / seuil(1.4)) });
+      if (toutes('gel', 300)) sparkle(p, 2);
+      if (L.gelP >= seuil(1.4) && !L.faits.has('gel')) { sound('brille'); sparkle(pt(C().visage[0], sommet() + 4), 10); fait('gel'); }
+    },
+    end(n, p) { if (enBeaute() && surClient(p) && !surCheveux(p, 8) && !game.look.gelP) essai(); },
+  },
+  /* barbier (homme) : le blaireau trempé dans le bol, frotté sur les joues → mousse à raser ; le rasoir (jouet) l'enlève par bandes ;
+     la serviette chaude sur le visage (vapeur, elle essuie la mousse) ; l'après-rasage tapoté sur les joues (elles brillent) ;
+     la cire sur la moustache (les pointes frisent) */
+  blaireau: {
+    move(n, p, dx, dy) {
+      if (!enBeaute()) return;
+      const L = game.look;
+      if (overFixe('bol', p)) { if (!L.savon) { L.savon = true; teinte(n, 'mousse'); sound('blop'); squish($('img', toolEl('bol'))); game.essais = 0; armHelp(); } return; }
+      if (!L.savon) return;
+      mousses().forEach(b => { if (!b.on && near(p, b.x, b.y, b.r, aimant())) montreMousse(b); });
+    },
+    end(n, p) {
+      const L = game.look; if (!enBeaute() || L.savon || overFixe('bol', p)) return;
+      if (surClient(p)) refuse(toolEl('bol'));   // blaireau sec : d'abord le tremper dans le bol
+    },
+  },
+  rasoir: {
+    move(n, p, dx, dy) {
+      if (!enBeaute()) return;
+      const L = game.look;
+      L.mousse.forEach(b => { if (b.on && near(p, b.x, b.y, b.r * .8, aimant())) rase(b); });
+      if (L.mousse.some(b => b.on) && Math.hypot(dx, dy)) frotti();
+    },
+    end(n, p) {
+      const L = game.look; if (!enBeaute() || L.mousse.some(b => b.on) || servi()) return;
+      if (C().rasage.some(([x, y, r]) => near(p, x, y, r * 1.3, aimant()))) { jig($('img', toolEl('blaireau')) || n); essai(); }   // d'abord la mousse
+    },
+  },
+  serviette: {
+    move() {},
+    end(n, p) {
+      const c = C(), [vx, vy, vrx, vry] = c.visage;
+      if (!enBeaute() || !inEllipse(p, [vx, vy + vry * .3, vrx, vry * 1.2], aimant())) return;
+      const L = game.look, e = pt(vx, vy + vry * .2);
+      let t = null;
+      gsap.timeline({ onComplete: () => { gsap.set(n, { opacity: 1 }); home(n); } })
+        .to(n, { ...toward(n, e), duration: .25, ease: 'power2.out' })
+        .add(() => {
+          if (game.look !== L) return;
+          t = souci('serviette-chaude', '<img src="art/serviette.webp" alt="">', vx, vy + vry * .25, vrx * 2.6, vrx * 2.6 * c.ar * RATIO.serviette);
+          gsap.fromTo(t, { scaleX: .3, opacity: 0 }, { scaleX: 1, opacity: 1, duration: .25, ease: 'back.out(2)' }); sound('pop');
+        })
+        .to(n, { opacity: 0, duration: .1 })
+        .add(() => { if (game.look !== L) return; sound('souffle'); [0, .4, .8].forEach(d => gsap.delayedCall(d, () => { if (game.look === L) puff(pt(vx, vy - vry), BRUME, 4, -Math.PI / 2, 5); })); }, '+=.1')
+        .add(() => {
+          if (game.look !== L || !t) return;
+          L.mousse.forEach(b => { if (b.on) { b.on = false; gsap.set(b.node, { opacity: 0 }); } });
+          gsap.to(t, { scaleX: .3, opacity: 0, duration: .25, onComplete: () => t.remove() });
+          sparkle(pt(vx, vy), 8); sound('brille'); bump(clientEl); fait('serviette');
+        }, '+=1.1')
+        .to(n, { opacity: 1, duration: .1 });
+      return 'keep';
+    },
+  },
+  apres: {
+    move(n, p) {
+      if (!enBeaute()) return;
+      const L = game.look;
+      C().rasage.forEach(([x, y, r], i) => {
+        if (!near(p, x, y, r * 1.1, aimant()) || !toutes('apres' + i, 260)) return;
+        L.apres[i]++; sound('toc'); burst(p.x, p.y, () => STAR(pick(['#bff3ff', '#ffffff', '#ffe27a'])), 3, 2.5, .5);
+        if (L.apres[i] === 3) brille(i);
+      });
+    },
+    end(n, p) { if (enBeaute() && surClient(p) && !game.look.apres.some(Boolean)) essai(); },
+  },
+  cire: {
+    move(n, p, dx, dy) {
+      if (!enBeaute()) return;
+      const L = game.look, c = C();
+      c.moustache.forEach(([x, y], i) => {
+        if (!near(p, x, y, 5, aimant())) return;
+        L.cire[i] = Math.min(1, L.cire[i] + doigt(dx, dy) / seuil(.8)); frotti();
+        const k = L.pointes[i] || (L.pointes[i] = souci('pointe pointe-' + i, POINTE(c.poilFonce, c.poil), x, y, 9, 9 * c.ar * .75));
+        gsap.set(k, { scale: .15 + .85 * L.cire[i], rotation: (i ? 1 : -1) * 20 * (1 - L.cire[i]) });
+      });
+      if (L.cire.every(v => v >= 1) && !L.faits.has('moustache')) { sound('boing'); sparkle(pt(50, c.moustache[0][1]), 8); fait('moustache'); }
+    },
+    end(n, p) { if (enBeaute() && surClient(p) && !game.look.cire.some(Boolean)) essai(); },
+  },
+  /* chapeaux (homme) : posés n'importe où sur le client, ils vont sur le sommet de la tête (un seul à la fois) */
+  chapeau: { move() {}, end: (n, p) => poseChapeau(n, p) },
+  casquette: { move() {}, end: (n, p) => poseChapeau(n, p) },
   /* accessoires de cheveux : posés n'importe où sur le client, ils s'accrochent au point des cheveux le plus proche */
   barrette: { move() {}, end: (n, p) => poseAcc(n, p) },
   fleur: { move() {}, end: (n, p) => poseAcc(n, p) },
@@ -326,6 +426,7 @@ const ACT_BEAUTE = {
   noeud: { move() {}, end: (n, p) => poseAcc(n, p) },
   /* bijoux : posés n'importe où sur le client, ils vont à leur place */
   lunettes: { move() {}, end: (n, p) => poseBijou(n, p) },
+  cravate: { move() {}, end: (n, p) => poseBijou(n, p) },
   boucles: { move() {}, end: (n, p) => poseBijou(n, p) },
   collier: { move() {}, end: (n, p) => poseBijou(n, p) },
   papillon: { move() {}, end: (n, p) => poseBijou(n, p) },
@@ -366,6 +467,57 @@ const ACT_BEAUTE = {
     end() {},
   },
 };
+
+/* --- barbier --- */
+function overFixe(t, p) { const o = toolEl(t); if (!o) return false; const r = $('img', o).getBoundingClientRect(), m = r.width * .15;
+  return p.x > r.left - m && p.x < r.right + m && p.y > r.top - m && p.y < r.bottom + m; }
+// la mousse à raser : des flocons posés sur les joues (créés une fois, montrés au blaireau, enlevés au rasoir)
+function mousses() {
+  const L = game.look, c = C();
+  if (!L.mousse.length) c.rasage.forEach(([x, y, r]) => [[0, 0], [-.55, -.45], [.55, -.45], [-.6, .35], [.6, .35], [0, .7], [0, -.8]].forEach(([a, b], i) => {
+    const bx = x + a * r, by = y + b * r * c.ar, node = souci('mousse-raser', MOUSSE_RASER(i), bx, by, r * 1.35);
+    gsap.set(node, { opacity: 0 }); L.mousse.push({ x: bx, y: by, r: r * .5, on: false, node });
+  }));
+  return L.mousse;
+}
+function montreMousse(b) {
+  b.on = true; frotti(); if (toutes('mousse', 250)) sound('bulles');
+  gsap.fromTo(b.node, { opacity: 0, scale: .3 }, { opacity: 1, scale: 1, duration: .3, ease: 'back.out(2)' });
+  const L = game.look; if (L.mousse.filter(x => x.on).length >= 6) fait('mousse');
+}
+function rase(b) {
+  const L = game.look; b.on = false; L.rasees++; if (toutes('rase', 150)) sound('zip');
+  gsap.to(b.node, { opacity: 0, scale: .6, y: '+=' + vm(1.5), duration: .3 });
+  if (!L.mousse.some(x => x.on) && L.rasees >= 4) {
+    L.rasees = 0; sound('brille'); C().rasage.forEach(([x, y]) => sparkle(pt(x, y), 6)); reussi(); fait('rase');
+  }
+}
+// l'après-rasage : la joue brille (deux petites étoiles qui scintillent, animation du navigateur)
+function brille(i) {
+  const L = game.look, c = C(), [x, y, r] = c.rasage[i];
+  if (!L.glints[i]) L.glints[i] = souci('glint', STAR('#ffffff') + STAR('#fff3a8'), x + (i ? 1 : -1) * r * .2, y - r * .4, r * .9);
+  gsap.fromTo(L.glints[i], { scale: 0 }, { scale: 1, duration: .4, ease: 'back.out(3)' }); sound('brille');
+  Scope.run(() => gsap.to(clientEl, { keyframes: { rotation: [0, i ? 2 : -2, 0] }, duration: .35, transformOrigin: '50% 100%' }));
+  if (L.apres.every(v => v >= 3)) fait('frais');
+}
+// le sommet de la tête (le premier cheveu sur la ligne du milieu du visage), en % de la hauteur du client
+function sommet() {
+  const L = game.look, v = C().visage, x = Math.round(pc(v[0], 0).x);
+  if (L.mask) for (let y = 0; y < L.mask.height; y += 2) if (cheveu(x, y)) return cvPct({ x, y })[1];
+  return v[1] - v[3] * 2.6;
+}
+// le bord du chapeau descend un peu sous le sommet des cheveux (ENFONCE, en % de la hauteur) ; h : sa hauteur en % de la hauteur du client
+function chapeauPt(k) { const c = C(), h = CHAPEAUX[k] * c.ar * (RATIO[k] || .6); return [c.visage[0] + .5, sommet() + ENFONCE[k] - h / 2]; }
+function placeChapeau(o) { const [x, y] = chapeauPt(o.k); o.x = x; o.y = y; Object.assign(o.node.style, { left: x + '%', top: y + '%' }); gsap.set(o.node, { x: 0, y: 0 }); }
+function poseChapeau(n, p) {
+  if (!enBeaute() || !surClient(p)) return;
+  const L = game.look, k = n.dataset.tool, [x, y] = chapeauPt(k);
+  L.poses.filter(o => o.chapeau).forEach(o => o.node.remove()); L.poses = L.poses.filter(o => !o.chapeau);
+  gsap.timeline({ onComplete: () => home(n) })
+    .to(n, { ...toward(n, pt(x, y)), duration: .25, ease: 'power2.out' })
+    .add(() => poseNode({ chapeau: true, k, src: k, x, y }));
+  return 'keep';
+}
 
 function boucle(x, y) {
   const c = C(), L = game.look, node = souci('boucle', BOUCLE(c.poil, c.poilFonce), x, y, 8);
@@ -420,7 +572,10 @@ function tamponne(q, k) {
 }
 
 /* --- poser : accessoires (sur les cheveux) et bijoux (à leur place) ; une fois posés on peut les déplacer, ou les enlever en les sortant du client --- */
-const RATIO = { barrette: .99, fleur: 1.01, couronne: .58, noeud: .79, lunettes: .43, boucle: 3.03, collier: 1.01, papillon: .56 };
+const RATIO = { barrette: .99, fleur: 1.01, couronne: .58, noeud: .79, lunettes: .43, boucle: 3.03, collier: 1.01, papillon: .56,
+  'lunettes-noires': .41, cravate: 2.4, chapeau: .64, casquette: .86, serviette: .94 };
+const ENFONCE = { chapeau: 11, casquette: 12 };
+const PLACE = { lunettes: 'yeux', 'lunettes-noires': 'yeux', papillon: 'cou', cravate: 'cou' };
 function poseAcc(n, p) {
   if (!enBeaute() || !surClient(p)) return;
   const L = game.look, h = presCheveu(toCv(p), R(30)); if (!h) { essai(); return; }
@@ -432,9 +587,11 @@ function poseAcc(n, p) {
 }
 function poseBijou(n, p) {
   if (!enBeaute() || !surClient(p)) return;
-  const L = game.look, k = n.dataset.tool, c = C();
-  const spots = k === 'lunettes' ? [c.lunettes] : k === 'boucles' ? c.oreilles : k === 'collier' ? [[c.cou[0], c.cou[1] - 2.5]] : [[c.cou[0], c.cou[1] - 1]];
-  L.poses.filter(o => o.k === k).forEach(o => o.node.remove()); L.poses = L.poses.filter(o => o.k !== k);
+  const L = game.look, k = n.dataset.tool, c = C(), s = PLACE[k] || k;
+  const spots = s === 'yeux' ? [c.lunettes] : k === 'boucles' ? c.oreilles : k === 'collier' ? [[c.cou[0], c.cou[1] - 2.5]] : k === 'cravate' ? [[c.cou[0], c.cou[1] - 3]] : [[c.cou[0], c.cou[1] - 1]];
+  // une seule chose par place : les lunettes noires remplacent les lunettes cœur, la cravate le nœud papillon
+  const ici = o => !o.acc && !o.chapeau && (PLACE[o.k] || o.k) === s;
+  L.poses.filter(ici).forEach(o => o.node.remove()); L.poses = L.poses.filter(o => !ici(o));
   gsap.timeline({ onComplete: () => home(n) })
     .to(n, { ...toward(n, pt(spots[0][0], spots[0][1])), duration: .25, ease: 'power2.out' })
     .add(() => spots.forEach(([x, y]) => poseNode({ k, src: k === 'boucles' ? 'boucle' : k, x, y })));
@@ -442,11 +599,11 @@ function poseBijou(n, p) {
 }
 function poseNode(o) {
   const c = C(), L = game.look;
-  const w = o.acc ? ACCS[o.k] : o.k === 'lunettes' ? c.lunettes[2] : o.k === 'boucles' ? 4 : o.k === 'collier' ? c.cou[2] : 13;
+  const w = o.acc ? ACCS[o.k] : o.chapeau ? CHAPEAUX[o.k] : PLACE[o.k] === 'yeux' ? c.lunettes[2] : o.k === 'boucles' ? 4 : o.k === 'collier' ? c.cou[2] : o.k === 'cravate' ? 10 : 13;
   const ratio = RATIO[o.src === 'noeud-rose' ? 'noeud' : o.src] || 1;
   // un accessoire posé presque au même endroit qu'un autre le remplace (pas de pile)
   if (o.acc) L.poses.filter(x => x.acc && Math.hypot(x.x - o.x, (x.y - o.y) * c.ar) < 5).forEach(x => { x.node.remove(); L.poses.splice(L.poses.indexOf(x), 1); });
-  o.node = souci('pose ' + (o.acc ? 'acc' : 'bijou bijou-' + o.k), `<img src="art/${o.src}.webp" alt="">`, o.x, o.y, w, w * c.ar * ratio);
+  o.node = souci('pose ' + (o.acc ? 'acc' : o.chapeau ? 'chapeau' : 'bijou bijou-' + o.k), `<img src="art/${o.src}.webp" alt="">`, o.x, o.y, w, w * c.ar * ratio);
   L.poses.push(o); sound('pop');
   gsap.fromTo(o.node, { scale: .3 }, { scale: 1, duration: .4, ease: 'back.out(3)' });
   sparkle(pt(o.x, o.y), 5);
@@ -454,7 +611,7 @@ function poseNode(o) {
   Scope.run(() => Draggable.create(o.node, { type: 'x,y', minimumMovement: 3,
     onPress() { gsap.to(o.node, { scale: 1.12, duration: .12 }); },
     onRelease() { repose(o, this); } }));
-  fait(o.acc ? 'acc' : 'bijou');
+  fait(o.acc ? 'acc' : o.chapeau ? 'chapeau' : 'bijou');
   if (L.poses.length > 10) { const x = L.poses.find(z => z.acc); if (x) { x.node.remove(); L.poses.splice(L.poses.indexOf(x), 1); } }
 }
 function repose(o, d) {
@@ -477,22 +634,43 @@ function raccroche(o) {
 
 /* ====== L'envie du client : une bulle d'images dans la bande du haut (jamais sur la scène) ====== */
 const envieEl = $('#envie');
-function tireEnvie(f) {
-  game.envieFaite = false; game.envie = null;
-  if (f && f.e) { const e = f.e.filter(it => !(C().homme && PAS_HOMME.includes(outilEnvie(it)))); game.envie = e.length ? e : null; return; }
-  if (game.visite > 1 && Math.random() > SETTINGS.envie) return;
-  const c = C(), id = game.client, n = game.visite === 1 ? 2 : pick([2, 3]), cols = ['rose', 'bleu', 'violet', 'or'];
-  const val = g => g === 'coupe' ? pick(c.coupes.slice(1)) : g === 'acc' ? pick(Object.keys(ACCS)) : g === 'rouge' ? pick(['rose', 'rouge', 'violet'])
-    : g === 'tampon' ? pick(Object.keys(TAMPONS)) : g === 'bijou' ? pick(BIJOUX.filter(b => !(c.homme && PAS_HOMME.includes(b)))) : pick(cols);
-  game.envie = shuffle(ENVIES[id]).slice(0, n).map(g => [g, val(g)]);
+// ce que ce client peut vouloir : seulement des choses qu'il voit dans ses rayons (son genre)
+function choixEnvie() {
+  const c = C(), vus = proposes(), a = (g, ks, outil) => ks.filter(v => vus.includes(outil(v)));
+  return {
+    coupe: c.coupes.slice(1),
+    acc: a('acc', Object.keys(ACCS), v => v === 'noeud' ? 'noeud-rose' : v),
+    rouge: a('rouge', ['rose', 'rouge', 'violet'], v => 'levres-' + v),
+    fard: vus.includes('pinceau') ? ['rose', 'bleu', 'violet', 'or'] : [],
+    tampon: a('tampon', Object.keys(TAMPONS), v => 'tampon-' + v),
+    bijou: BIJOUX.filter(v => vus.includes(v)),
+    craie: a('craie', ['rose', 'bleu', 'violet', 'or'], v => 'craie-' + v),
+    chapeau: Object.keys(CHAPEAUX).filter(v => vus.includes(v)),
+    rase: vus.includes('rasoir') ? [1] : [], moustache: vus.includes('cire') ? [1] : [], gel: vus.includes('gel') ? [1] : [],
+  };
 }
-// l'outil d'une chose de l'envie (pour écarter le maquillage d'un homme)
+const ENVIE_AVANT = {};   // la dernière envie de chaque client : jamais deux fois la même de suite
+function tireEnvie(f) {
+  game.envieFaite = false; game.envie = null; envieEl.classList.remove('faite');
+  const ch = choixEnvie(), possible = ([g, v]) => (ch[g] || []).map(String).includes(String(v));
+  if (f && f.e) { const e = f.e.map(([g, v]) => [g, v || '1']).filter(possible); game.envie = e.length ? e : null; return; }
+  if (game.visite > 1 && Math.random() > SETTINGS.envie) return;
+  const n = game.visite === 1 ? 2 : pick([2, 3]), genres = (ENVIES[genre()] || []).filter(g => (ch[g] || []).length);
+  let e, cle, k = 0;
+  do { e = shuffle(genres).slice(0, n).map(g => [g, String(pick(ch[g]))]); cle = e.map(String).sort().join('|'); }
+  while (cle === ENVIE_AVANT[game.client] && k++ < 6);
+  ENVIE_AVANT[game.client] = cle;
+  game.envie = e.length ? e : null;
+}
+// l'outil d'une chose de l'envie (aide, tests)
 const outilEnvie = ([g, v]) => g === 'rouge' ? 'levres-' + v : g === 'fard' ? 'pinceau' : g === 'tampon' ? 'tampon-' + v
-  : g === 'acc' ? (v === 'noeud' ? 'noeud-rose' : v) : g === 'craie' ? 'craie-' + v : g === 'bijou' ? v : 'coupe';
+  : g === 'acc' ? (v === 'noeud' ? 'noeud-rose' : v) : g === 'craie' ? 'craie-' + v : g === 'bijou' || g === 'chapeau' ? v
+  : g === 'rase' ? 'rasoir' : g === 'moustache' ? 'cire' : g === 'gel' ? 'gel' : 'coupe';
 function iconeEnvie([g, v]) {
   if (g === 'fard') return FARD_ICONE(COULEURS[v]);
+  if (g === 'moustache') return MOUSTACHE_ICONE(C().poilFonce, C().poil);
   const src = g === 'coupe' ? `${game.client}-v-${v}` : g === 'acc' ? (v === 'noeud' ? 'noeud-rose' : v) : g === 'rouge' ? 'levres-' + v
-    : g === 'tampon' ? 'tampon-' + v : g === 'craie' ? 'craie-' + v : v;
+    : g === 'tampon' ? 'tampon-' + v : g === 'craie' ? 'craie-' + v : g === 'rase' ? 'rasoir' : g === 'gel' ? 'gel' : v;
   return `<img src="art/${src}.webp" alt="">`;
 }
 function montreEnvie() {
@@ -515,6 +693,8 @@ function envieOk([g, v]) {
   if (g === 'tampon') return !!L.tampons[v];
   if (g === 'bijou') return L.poses.some(o => !o.acc && o.k === v);
   if (g === 'craie') return assez(L.craie[v]);
+  if (g === 'chapeau') return L.poses.some(o => o.chapeau && o.k === v);
+  if (g === 'rase' || g === 'moustache' || g === 'gel') return L.faits.has(g);
   return false;
 }
 function checkEnvie() {
@@ -527,7 +707,8 @@ function checkEnvie() {
     gsap.fromTo($('.etoile', d), { scale: 0 }, { scale: 1, duration: .4, ease: 'back.out(3)' }); bump(d);
   });
   if (!game.envieFaite && game.envie.every(it => it.ok)) {
-    game.envieFaite = true; game.look.faits.add('envie'); sound('envie');
+    game.envieFaite = true; game.look.faits.add('envie'); sound('envie'); party();
+    envieEl.classList.add('faite');   // la bulle devient dorée jusqu'au client suivant
     const v = C().visage; hearts(pt(v[0], v[1] - v[3]), 14); sparkle(pt(v[0], v[1]), 12);
     Scope.run(() => gsap.to(clientEl, { keyframes: { y: [0, -vm(4), 0, -vm(3), 0], rotation: [0, -3, 3, 0, 0] }, duration: 1.1, transformOrigin: '50% 100%' }));
     bump(envieEl);
@@ -544,20 +725,27 @@ function attenduBeaute() {
   const c = C(), L = game.look, ar = c.ar;
   const boite = (x, y, w = 12) => [x, y, w, w * ar];
   const geste = ([g, v]) => {
-    if (g === 'coupe') return ['coupe-' + c.coupes.indexOf(v), 'tape'];
+    if (g === 'coupe') return ['coupe-' + c.coupes.indexOf(v || c.coupes[1]), 'tape'];
     if (g === 'acc') return [v === 'noeud' ? 'noeud-rose' : v, spotCheveux()];
     if (g === 'rouge') return ['levres-' + v, boite(c.levres[0], c.levres[1], c.levres[2] * 1.2)];
     if (g === 'fard') return L.couleur.pinceau !== v ? ['pinceau', 'palette'] : ['pinceau', boite(c.paupieres[0][0], c.paupieres[0][1], 10)];
     if (g === 'tampon') return ['tampon-' + v, boite(c.joues[0][0], c.joues[0][1])];
-    if (g === 'bijou') { const s = v === 'lunettes' ? c.lunettes : v === 'boucles' ? c.oreilles[0] : c.cou; return [v, boite(s[0], s[1])]; }
+    if (g === 'bijou') { const s = PLACE[v] === 'yeux' ? c.lunettes : v === 'boucles' ? c.oreilles[0] : c.cou; return [v, boite(s[0], s[1])]; }
     if (g === 'craie') return ['craie-' + v, spotCheveux()];
+    if (g === 'chapeau') return [v, boite(c.visage[0], sommet() + 4, 20)];
+    if (g === 'gel') return ['gel', spotCheveux()];
+    if (g === 'moustache') { const m = c.moustache[L.cire[0] >= 1 ? 1 : 0]; return ['cire', boite(m[0], m[1], 10)]; }
+    if (g === 'rase') {
+      const b = L.mousse.find(b => b.on), z = c.rasage[0];
+      return b ? ['rasoir', boite(b.x, b.y, 10)] : L.savon ? ['blaireau', boite(z[0], z[1], z[2] * 2)] : ['blaireau', 'bol'];
+    }
   };
   const reste = (game.envie || []).find(it => !envieOk(it));
   if (reste) return geste(reste);
-  // pas d'envie (ou faite) : une idée qu'on n'a pas encore essayée, puis le miroir
-  const idees = [['coupe', c.coupes[1], L.coupe !== 'base'], ['acc', 'fleur', L.poses.some(o => o.acc)], ['rouge', 'rose', L.faits.has('rouge')],
-    ['bijou', 'lunettes', L.poses.some(o => !o.acc)]].filter(([g]) => ENVIES[game.client].includes(g));
-  const i = idees.find(x => !x[2]);
+  // pas d'envie (ou faite) : une idée qu'on n'a pas encore essayée (selon son genre, IDEES), puis le miroir
+  const faite = ([g]) => g === 'coupe' ? L.coupe !== 'base' : g === 'acc' ? L.poses.some(o => o.acc) : g === 'bijou' ? L.poses.some(o => !o.acc && !o.chapeau)
+    : g === 'chapeau' ? L.poses.some(o => o.chapeau) : g === 'tampon' ? Object.keys(L.tampons).length > 0 : L.faits.has(g);
+  const i = (IDEES[genre()] || []).find(x => !faite(x));
   if (i && !game.envieFaite) return geste(i);
   return ['miroir', 'tape'];
 }

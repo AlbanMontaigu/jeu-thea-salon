@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prépare les images peintes (Gemini, art-src/ → art/).
 
-Usage : python3 tools/peint.py [fonds] [outils] [clients] [ouvre] [coupes] [visages] [beaute]   (sans argument : tout)
+Usage : python3 tools/peint.py [fonds] [outils] [clients] [ouvre] [coupes] [visages] [beaute] [homme]   (sans argument : tout)
 - fonds   : art-src/bg-l.png, bg-p.png → art/bg-l.webp, bg-p.webp
 - outils  : art-src/outils.png (planche 4×4 sur blanc) → art/<outil>.webp (tools/cutout.py)
 - clients : art-src/<client>.png (planche : 3 fois le même client, 3 expressions) → art/<client>-<expr>.webp,
@@ -239,6 +239,8 @@ def visages():
 # outils de beauté : art-src/beaute-a.png (4×4) et beaute-b.png (4×2), planches Gemini sur blanc
 BEAUTE_A = ['secheur', 'fer', 'craie-rose', 'craie-bleu', 'craie-violet', 'craie-or', 'barrette', 'fleur',
             'couronne', 'palette', 'pinceau', 'gros-pinceau', 'mascara', 'coton', 'boucles', 'collier']
+# le barbier et les accessoires d'homme : art-src/homme.png (4×3, gpt-img.py, 19/12/2026) ; le peigne à barbe (dernière case) n'est pas utilisé
+HOMME = ['blaireau', 'bol', 'rasoir', 'serviette', 'cire', 'apres', 'gel', 'chapeau', 'casquette', 'cravate', 'lunettes-noires', '-']
 BEAUTE_B = ['lunettes', 'papillon', 'tampon-etoile', 'tampon-coeur', 'tampon-papillon', 'paillettes', 'boucle', 'serre-tete']
 
 
@@ -248,6 +250,11 @@ def beaute():
     subprocess.run([sys.executable, cut, os.path.join(SRC, 'beaute-b.png'), '4', '2', OUT, *BEAUTE_B, '--max', '300'], check=True)
 
 
+def homme():
+    cut = os.path.join(ROOT, 'tools', 'cutout.py')
+    subprocess.run([sys.executable, cut, os.path.join(SRC, 'homme.png'), '4', '3', OUT, *HOMME, '--max', '300'], check=True)
+
+
 os.makedirs(OUT, exist_ok=True)
-todo = sys.argv[1:] or ['fonds', 'outils', 'clients', 'ouvre', 'coupes', 'visages', 'beaute']
+todo = sys.argv[1:] or ['fonds', 'outils', 'clients', 'ouvre', 'coupes', 'visages', 'beaute', 'homme']
 for t in todo: globals()[t]()

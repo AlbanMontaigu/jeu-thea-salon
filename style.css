@@ -26,6 +26,8 @@ body { --btn: max(9vmin, 44px); --bar: calc(max(12vmin, 50px) + 2.4vmin + max(9p
 .envie .item > img, .envie .item > svg { max-width: 92%; max-height: 92%; display: block; }
 .envie .etoile { position: absolute; right: -12%; top: -14%; width: 50%; height: 50%; opacity: 0; }
 .envie .item.ok .etoile { opacity: 1; }
+/* envie exaucée : la bulle devient dorée jusqu'au client suivant */
+.envie.faite { background: #fff6cf; box-shadow: 0 0 0 .6vmin #ffd23f, 0 .5vmin 1vmin rgba(150, 110, 20, .3); }
 .envie .etoile svg { width: 100%; height: 100%; display: block; }
 /* le miroir : quand Théa a fini (toujours au même endroit, à droite de la bande) */
 .miroir-btn { margin-left: auto; flex: none; width: var(--tk-help-size); height: var(--tk-help-size); padding: .8vmin; border-radius: 50%; cursor: pointer;
@@ -76,6 +78,8 @@ body { --tab: max(44px, calc(var(--case) * .62)); }
 .client .craie { z-index: 3; }
 .client .cheveux-fx { z-index: 4; opacity: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .client .boucle { z-index: 4; }
+/* le gel (homme) : un lustre sur les cheveux seulement (même masque que .cheveux-fx), opacité selon ce qui est frotté */
+.client .gel { opacity: 0; background: linear-gradient(115deg, rgba(255,255,255,0) 22%, rgba(255,255,255,.55) 34%, rgba(255,255,255,0) 44%, rgba(255,255,255,0) 56%, rgba(255,255,255,.4) 66%, rgba(255,255,255,0) 76%), rgba(40, 20, 10, .22); }
 .client .fard { z-index: 5; }
 .client .cils { z-index: 6; translate: -50% -100%; transform-origin: 50% 100%; }
 .client .pose { z-index: 7; pointer-events: auto; touch-action: none; cursor: grab; }
@@ -87,6 +91,16 @@ body { --tab: max(44px, calc(var(--case) * .62)); }
 .souci { position: absolute; translate: -50% -50%; pointer-events: none; will-change: opacity; }
 .souci svg, .souci img { width: 100%; height: 100%; display: block; overflow: visible; }
 .souci.meche { translate: -50% -100%; transform-origin: 50% 100%; }
+/* barbier : pointes de moustache accrochées au bout de la moustache ; la droite est la gauche retournée */
+.client .souci.pointe-0 { translate: -95% -67%; transform-origin: 95% 67%; }
+.client .souci.pointe-1 { translate: -5% -67%; transform-origin: 5% 67%; }
+.souci.pointe-1 svg { transform: scaleX(-1); }
+.client .souci.mousse-raser { z-index: 6; }
+.client .souci.serviette-chaude { z-index: 9; }
+.client .souci.glint svg { position: absolute; width: 55%; height: 55%; animation: glint 1.6s ease-in-out infinite; }
+.client .souci.glint svg + svg { left: 50%; top: 45%; width: 35%; height: 35%; animation-delay: .8s; }
+@keyframes glint { 0%, 100% { opacity: .25; transform: scale(.7); } 50% { opacity: 1; transform: scale(1); } }
+.client .bijou-cravate { translate: -50% 0; }
 
 /* ---------- L'étagère : une console blanche, une case par outil ---------- */
 .etagere { position: relative; z-index: 3; display: grid; gap: var(--gap); place-content: center;
