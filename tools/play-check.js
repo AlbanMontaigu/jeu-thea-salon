@@ -119,6 +119,115 @@ const want = k => !ONLY || ONLY.includes(k);
     if (await ev(() => !!toolEl('brosse') && !document.querySelector('.miroir'))) ok('étagère des soins revenue, miroir rangé'); else bad('étagère ou miroir');
   }
 
+  // 6 clients d'affilée, chaque étape jouée en gestes souris d'après attendu() (ce que montrerait la main 👆).
+  // Durée d'un soin = chemin parcouru par le doigt / 60 vmin/s (un doigt d'enfant qui frotte) + le temps des pschitts.
+  // Après chaque client : outils rentrés dans leur case ET encore glissables, rien qui traîne (miroir, effets).
+  if (want('suite')) {
+    console.log('6 clients d\'affilée');
+    await go('r=1');
+    const VMIN = Math.min(W, H) / 100, SPEED = 60 * VMIN, durees = {}, cible = () => ev(() => { const a = attendu(); return a && [a[0], a[1] instanceof Element ? 'tube' : a[1]]; });
+    let chemin = 0, fixe = 0;
+    async function trace(t, pts, steps = 6, pause = 0) {
+      const g = await grab(t); let last = { x: g.x + g.dx, y: g.y + g.dy };
+      await p.mouse.move(g.x, g.y); await p.mouse.down();
+      for (const q of pts) { chemin += Math.hypot(q.x - last.x, q.y - last.y); last = q; await p.mouse.move(q.x - g.dx, q.y - g.dy, { steps }); if (pause) await p.waitForTimeout(pause); }
+      await p.mouse.up(); await p.waitForTimeout(250);
+    }
+    for (let v = 1; v <= 6; v++) {
+      const c0 = await state(), liste = await ev(() => game.liste.slice()); let soin = null, n = 0;
+      while ((await state()).phase === 'soin' && n++ < 40) {
+        const a = await cible(); if (!a) break;
+        const s = await ev(() => game.liste.find(s => !game.faits.has(s)));
+        if (s !== soin) { soin = s; chemin = 0; fixe = 0; }
+        const [t, b] = a, before = JSON.stringify(a);
+        if (b === 'tube') { await trace('brosse', [await ev(() => { const r = toolEl('tube').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })]); }
+        else {
+          const q = await P(b[0], b[1]), rw = await ev(w => pw(w), b[2]), rh = await ev(h => cRect().height * h / 100, b[3]);
+          if (t === 'verre') { await trace('verre', [q]); await p.waitForTimeout(1300); }
+          else if (t === 'spray') { const pts = []; for (let i = 0; i < 6; i++) pts.push({ x: q.x + (i % 2 ? rw : -rw) * .08, y: q.y }); await trace('spray', pts, 3, 130); fixe += 6 * .13; }
+          else {
+            // peigne, ciseaux, gant : le doigt reste posé et va d'un nœud (mèche, tache) au suivant tant que c'est le même outil
+            const g = await grab(t); let last = { x: g.x + g.dx, y: g.y + g.dy }, cur = a, k = 0;
+            await p.mouse.move(g.x, g.y); await p.mouse.down();
+            while (cur && cur[0] === t && k++ < 12) {
+              const [x, y, w, h] = cur[1], c = await P(x, y), cw = await ev(w => pw(w), w), ch = await ev(h => cRect().height * h / 100, h);
+              const pts = t === 'gant' ? [c, ...[0, 1, 2, 3, 4, 5].map(i => ({ x: c.x + (i % 2 ? cw : -cw) * .3, y: c.y + (i % 3 - 1) * ch * .15 }))]
+                : [{ x: c.x, y: c.y - ch * .45 }, { x: c.x, y: c.y + ch * .45 }];
+              const avant = JSON.stringify(cur);
+              for (const q2 of pts) {
+                chemin += Math.hypot(q2.x - last.x, q2.y - last.y); last = q2; await p.mouse.move(q2.x - g.dx, q2.y - g.dy, { steps: 5 });
+                cur = await cible(); if (JSON.stringify(cur) !== avant) break;   // fini : on passe au suivant
+              }
+            }
+            await p.mouse.up(); await p.waitForTimeout(250);
+          }
+        }
+        await p.waitForTimeout(200);
+        const after = await state();
+        if (after.faits.includes(soin) || after.phase !== 'soin') (durees[soin] = durees[soin] || []).push(+(chemin / SPEED + fixe).toFixed(1));
+        if (JSON.stringify(await cible()) === before && after.phase === 'soin') await p.waitForTimeout(100);
+      }
+      const st = await state();
+      if (!liste.every(s => st.faits.includes(s))) { bad(`client ${v} (${c0.client}) : soins pas finis ${st.faits}/${liste}`); break; }
+      await p.waitForFunction(() => game.phase === 'beau' && toolEl('blush'), null, { timeout: 5000 });
+      const c = await ev(() => C());
+      await trace('levres-rouge', [await P(c.levres[0], c.levres[1])]); await p.waitForTimeout(500);
+      await trace('blush', [await P(c.joues[0][0], c.joues[0][1])]); await p.waitForTimeout(800);
+      await trace('noeud-rose', [await P(c.noeud[0], c.noeud[1])]);
+      await p.waitForFunction(() => game.phase === 'fin', null, { timeout: 6000 }).catch(() => {});
+      const t0 = Date.now();
+      await p.waitForFunction(v => game.phase === 'soin' && game.visite === v + 1, v, { timeout: 8000 }).catch(() => {});
+      const fete = (Date.now() - t0) / 1000 * 3;   // timeScale 3
+      const chk = await ev(() => ({ phase: game.phase, client: game.client,
+        coinces: $$('.outil', etagereEl).filter(n => { const d = Draggable.get(n); return !n.classList.contains('fixe') && (!d || !d.enabled()); }).map(n => n.dataset.tool),
+        miroir: $$('.miroir').length }));
+      await p.waitForTimeout(400);
+      const loin = await ev(() => $$('.outil', etagereEl).filter(n => Math.abs(gsap.getProperty(n, 'x')) > 1 || Math.abs(gsap.getProperty(n, 'y')) > 1).map(n => n.dataset.tool));
+      if (chk.phase === 'soin' && !chk.coinces.length && !loin.length && !chk.miroir && fete < 4.5)
+        ok(`client ${v} ${c0.client} (${liste}) → suivant ${chk.client}, fête ${fete.toFixed(1)} s`);
+      else bad(`client ${v} : ${JSON.stringify({ ...chk, loin, fete })}`);
+    }
+    const pire = Math.max(...Object.values(durees).flat());
+    console.log('  durées estimées (s, doigt à 60 vmin/s) ' + JSON.stringify(durees));
+    // téléphone en long (≥ 2:1) : l'étagère est loin sous la tête, le trajet ajoute ~1,5 s (même seuils de geste)
+    const max = Math.max(W, H) / Math.min(W, H) >= 2 ? 8 : 6.5;
+    if (pire <= max) ok(`chaque soin tient en ≤ ${pire} s (max ${max})`); else bad(`soin trop long : ${pire} s (max ${max})`);
+  }
+
+  // à la marge : tapes rapides, outil lâché hors de l'écran, verre repris pendant le rinçage, rotation en plein soin, outil pendant la fête
+  if (want('robuste')) {
+    console.log('robustesse');
+    await go('c=fille&s=dents,visage');
+    for (let i = 0; i < 6; i++) { const g = await grab('gant'); await p.mouse.click(g.x, g.y); }
+    const g = await grab('gant'); await p.mouse.move(g.x, g.y); await p.mouse.down(); await p.mouse.move(W + 40, -40, { steps: 6 }); await p.mouse.up(); await p.waitForTimeout(500);
+    const back = await grab('gant');
+    if (Math.abs(back.x - g.x) < 2 && Math.abs(back.y - g.y) < 2) ok('tapes rapides et lâcher hors de l\'écran : le gant revient'); else bad('gant pas revenu');
+    const tube = await ev(() => { const r = toolEl('tube').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await geste('brosse', [tube]);
+    const q = await ev(() => pt(...boucheBox().slice(0, 2))), w = await ev(() => pw(boucheBox()[2]));
+    const g2 = await grab('brosse'); await p.mouse.move(g2.x, g2.y); await p.mouse.down();
+    await p.mouse.move(q.x - g2.dx, q.y - g2.dy, { steps: 8 });
+    const ouvert = await ev(() => ({ o: game.dents.ouvert, img: $('.expr.on', clientEl).dataset.e }));
+    for (const pt2 of frotte(q, w * .4, 16)) await p.mouse.move(pt2.x - g2.dx, pt2.y - g2.dy, { steps: 4 });
+    await p.mouse.up(); await p.waitForTimeout(300);
+    if (ouvert.o && ouvert.img === 'ouvre') ok('la brosse arrive : il ouvre grand la bouche'); else bad('bouche pas ouverte : ' + JSON.stringify(ouvert));
+    await p.setViewportSize({ width: H, height: W }); await p.waitForTimeout(500);   // rotation en plein soin
+    const q2 = await ev(() => pt(...boucheBox().slice(0, 2)));
+    await geste('verre', [q2]);
+    const r0 = (await state()).refus; await geste('verre', [q2]);       // reprendre le verre pendant le rinçage : rien
+    await p.waitForTimeout(1500);
+    const st = await ev(() => ({ refus: game.refus, faits: [...game.faits], o: game.dents.ouvert, img: $('.expr.on', clientEl).dataset.e }));
+    if (st.faits.includes('dents') && st.refus === r0 && !st.o && st.img !== 'ouvre') ok('après rotation : rincé, bouche refermée, verre repris sans « non »'); else bad('rinçage/rotation : ' + JSON.stringify(st));
+    await p.setViewportSize({ width: W, height: H }); await p.waitForTimeout(400);
+    await ev(() => { game.liste.forEach(s => game.faits.add(s)); game.phase = 'beau'; buildShelf(BEAU); game.beau = { levres: 'levres-rose', blush: 'blush', noeud: 'noeud-rose' }; fin(); });
+    await p.waitForTimeout(150);
+    const g3 = await grab('blush'); await p.mouse.move(g3.x, g3.y); await p.mouse.down(); await p.mouse.move(g3.x - 200, g3.y, { steps: 5 });
+    await p.waitForFunction(() => game.phase === 'soin' && game.visite === 2, null, { timeout: 8000 }).catch(() => {});
+    await p.mouse.up(); await p.waitForTimeout(400);
+    const ok3 = await ev(() => game.phase === 'soin' && $$('.outil', etagereEl).every(n => n.classList.contains('fixe') || (Draggable.get(n) && Draggable.get(n).enabled())));
+    if (ok3) ok('outil tenu pendant la fête : client suivant normal'); else bad('fête + outil tenu');
+  }
+
   if (want('aide')) {
     console.log('aide 👆');
     await go('c=papa&s=barbe,dents,visage');

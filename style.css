@@ -22,14 +22,14 @@ body { --btn: max(9vmin, 44px); --bar: calc(max(12vmin, 50px) + 2.4vmin + max(9p
 /* ---------- Le salon : [client] | étagère (paysage) ; client puis étagère (portrait) ---------- */
 .salon { position: relative; display: grid; gap: var(--gap); min-height: 0; min-width: 0;
   padding: var(--pad) calc(var(--pad) + var(--sar, 0px)) calc(var(--pad) + var(--sab, 0px)) calc(var(--pad) + var(--sal, 0px)); }
-/* --case : une case d'outil, ≥ 44 px ; en paysage bornée par la hauteur (4 rangées), en portrait par la largeur (4 colonnes) */
+/* --case : une case d'outil, ≥ 56 px (un doigt) ; en paysage bornée par la hauteur (4 rangées), en portrait par la largeur (4 colonnes) */
 @media (orientation: landscape) {
-  body { --case: max(44px, min(17vmin, calc((100dvh - var(--bar) - var(--sat, 0px) - var(--sab, 0px) - 2 * var(--pad) - 3 * var(--gap) - 4vmin) / 4))); }
+  body { --case: max(56px, min(17vmin, calc((100dvh - var(--bar) - var(--sat, 0px) - var(--sab, 0px) - 2 * var(--pad) - 3 * var(--gap) - 4vmin) / 4))); }
   .salon { grid-template-columns: minmax(0, 1fr) auto; }
   .etagere { grid-template-columns: repeat(2, var(--case)); }
 }
 @media (orientation: portrait) {
-  body { --case: max(44px, min(19vmin, calc((100vw - var(--sal, 0px) - var(--sar, 0px) - 2 * var(--pad) - 3 * var(--gap) - 4vmin) / 4))); }
+  body { --case: max(56px, min(19vmin, calc((100vw - var(--sal, 0px) - var(--sar, 0px) - 2 * var(--pad) - 3 * var(--gap) - 4vmin) / 4))); }
   .salon { grid-template-rows: minmax(0, 1fr) auto; }
   .etagere { grid-template-columns: repeat(4, var(--case)); justify-self: center; }
 }
@@ -44,6 +44,7 @@ body { --btn: max(9vmin, 44px); --bar: calc(max(12vmin, 50px) + 2.4vmin + max(9p
 .souci { position: absolute; translate: -50% -50%; pointer-events: none; will-change: opacity; }
 .souci svg, .souci img { width: 100%; height: 100%; display: block; overflow: visible; }
 .souci.meche { translate: -50% -100%; transform-origin: 50% 100%; }
+.souci.beau-levres { mix-blend-mode: multiply; opacity: .8; } /* le rouge teinte les lèvres peintes */
 
 /* ---------- L'étagère : une console blanche, une case par outil ---------- */
 .etagere { position: relative; z-index: 3; display: grid; gap: var(--gap); align-self: center; place-content: center;

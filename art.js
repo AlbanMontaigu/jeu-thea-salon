@@ -23,6 +23,9 @@ function TACHE(col, seed = 1) {
 
 // un nœud dans les cheveux : boucles emmêlées + mèches rebelles qui dépassent
 function NOEUD_CHEVEUX(c, f, seed = 1) {
+  // cheveux clairs (mamie) : un nœud blanc sur blanc ne se voit pas → brins gris foncé
+  const lum = parseInt(c.slice(1, 3), 16) * .3 + parseInt(c.slice(3, 5), 16) * .59 + parseInt(c.slice(5, 7), 16) * .11;
+  if (lum > 170) { c = f; f = '#3f3a36'; }
   const s = k => Math.sin(seed * 2.7 + k);
   const loops = [0, 1, 2, 3].map(k => {
     const cx = 50 + 14 * s(k), cy = 50 + 12 * s(k + 5), rx = 16 + 6 * s(k + 2), ry = 10 + 4 * s(k + 3);
@@ -34,8 +37,9 @@ function NOEUD_CHEVEUX(c, f, seed = 1) {
     return `<path d="M${x.toFixed(1)} ${y.toFixed(1)} Q${(x2 + 8 * s(k)).toFixed(1)} ${(y + 6).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}"/>`;
   }).join('');
   return svg('0 0 100 100', `<g fill="none" stroke-linecap="round">
-    <g stroke="${f}" stroke-width="10">${loops}${frisotte}</g>
-    <g stroke="${c}" stroke-width="5.5">${loops}${frisotte}</g>
+    <g stroke="#3a2a22" stroke-opacity=".55" stroke-width="15">${loops}${frisotte}</g>
+    <g stroke="${f}" stroke-width="11">${loops}${frisotte}</g>
+    <g stroke="${c}" stroke-width="6">${loops}${frisotte}</g>
     <g stroke="#fff" stroke-opacity=".22" stroke-width="1.8">${loops}</g></g>`);
 }
 
@@ -59,6 +63,14 @@ function DENTS_SALES(seed = 1) {
     <path d="M${x + 8} 6 v12" stroke="#3b8a22" stroke-width="1.2"/>`);
 }
 
+// une rangée de dents sales de la bouche ouverte (haut ou bas) : taches jaunes, le bout de salade en haut
+function DENTS_RANG(seed = 1, salade = false) {
+  const s = k => Math.sin(seed * 1.9 + k * 2.2);
+  const jaunes = [0, 1, 2].map(k => `<ellipse cx="${(18 + k * 32 + 6 * s(k)).toFixed(1)}" cy="50" rx="${(10 + 2 * s(k + 1)).toFixed(1)}" ry="34" fill="#e3c24a" opacity=".85"/>`).join('');
+  const x = 30 + 34 * Math.abs(s(9));
+  return svg('0 0 100 100', jaunes + (salade ? `<path d="M${x} 10 q9 -8 18 0 q-2 50 -9 80 q-7 -30 -9 -80z" fill="#5fbf3a" stroke="#3b8a22" stroke-width="2"/>` : ''), 'preserve-none');
+}
+
 // mousse de dentifrice : quelques bulles (le moteur en montre plus à mesure qu'on brosse)
 function MOUSSE(n = 10) {
   let b = '';
@@ -76,7 +88,11 @@ const MOUILLE = () => svg('0 0 100 100', `<defs><radialGradient id="mouille-g"><
 
 // maquillage posé
 const BLUSH = col => svg('0 0 100 100', `<defs><radialGradient id="bl${col.slice(1)}"><stop offset="0" stop-color="${col}" stop-opacity=".55"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></radialGradient></defs><circle cx="50" cy="50" r="50" fill="url(#bl${col.slice(1)})"/>`);
-const LEVRES = col => svg('0 0 100 60', `<ellipse cx="50" cy="30" rx="44" ry="24" fill="none" stroke="${col}" stroke-width="13" opacity=".62"/>`, 'preserve-none');
+// rouge à lèvres sur le grand sourire (boîte = lèvres, coins compris) : lèvre du haut (arc de Cupidon) au-dessus de la bouche,
+// lèvre du bas en croissant dessous ; teinte en « multiply » (CSS) : on voit encore le dessin des lèvres
+const LEVRES = col => svg('0 0 100 100', `<g fill="${col}">
+  <path d="M0 18 C14 8 32 -2 50 7 C68 -2 86 8 100 18 Q50 11 0 18Z"/>
+  <path d="M0 18 C8 62 30 100 50 100 C70 100 92 62 100 18 C90 52 70 83 50 83 C30 83 10 52 0 18Z"/></g>`, 'preserve-none');
 
 // petits effets
 const STAR = c => svg('-10 -10 20 20', `<path d="M0 -9 L2.4 -2.6 L9 -2.6 L3.7 1.4 L5.6 8 L0 4 L-5.6 8 L-3.7 1.4 L-9 -2.6 L-2.4 -2.6Z" fill="${c}" stroke="#fff" stroke-width="1.2"/>`);

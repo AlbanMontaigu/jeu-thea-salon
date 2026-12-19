@@ -1,6 +1,6 @@
 /* Mode hors ligne : garde tous les fichiers du jeu en cache.
    VERSION suit le numéro de build : écrite par jeux-thea/tools/build.py, jamais à la main. */
-const VERSION = 'salon-20261219-0916-fed780';
+const VERSION = 'salon-20261219-1031-8eed5e';
 const FILES = [
   './', './index.html', './style.css', './content.js', './art.js', './gestes.js', './game.js', './thea-kit.js',
   './vendor/gsap.min.js', './vendor/Draggable.min.js', './vendor/MotionPathPlugin.min.js', './vendor/howler.core.min.js',
@@ -13,7 +13,7 @@ const FILES = [
   './art/mamie-grimace.webp', './art/mamie-ravi.webp', './art/miroir.webp', './art/noeud-rose.webp', './art/noeud-rouge.webp',
   './art/noeud-violet.webp', './art/ours-content.webp', './art/ours-grimace.webp', './art/ours-ravi.webp',
   './art/papa-content.webp', './art/papa-grimace.webp', './art/papa-ravi.webp', './art/peigne.webp', './art/spray.webp',
-  './art/tube.webp', './art/verre.webp', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
+  './art/tube.webp', './art/verre.webp', './art/fille-ouvre.webp', './art/papa-ouvre.webp', './art/mamie-ouvre.webp', './art/ours-ouvre.webp', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', e => {

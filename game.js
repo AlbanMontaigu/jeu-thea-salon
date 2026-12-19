@@ -4,7 +4,7 @@
    Tout est propre : on se fait beau (rouge à lèvres, blush, nœud, au choix), il se regarde dans le miroir, fête, client suivant.
    Mauvais outil : il secoue gentiment la tête, l'outil revient. Jamais de « faux ». Briques : gestes.js. */
 
-const EXPR = ['grimace', 'content', 'ravi'];
+const EXPR = ['grimace', 'content', 'ravi', 'ouvre'];   // ouvre : « aaah », la bouche grande ouverte pour la brosse
 const game = {
   phase: 'arrive',   // arrive | soin | beau | fin | depart
   client: null, ordre: [], liste: [], faits: new Set(), visite: 0, forced: null,
@@ -28,18 +28,24 @@ function souci(cls, html, x, y, w, h = w * C().ar) {
 }
 function setFace(e) {
   e = e || (game.phase === 'beau' || game.phase === 'fin' || game.phase === 'depart' ? 'ravi'
-    : game.dents && !game.dents.fini ? 'grimace' : game.faits.size ? 'content' : 'grimace');
+    : game.dents && game.dents.ouvert ? 'ouvre' : game.dents && !game.dents.fini ? 'grimace' : game.faits.size ? 'content' : 'grimace');
   $$('.expr', clientEl).forEach(n => n.classList.toggle('on', n.dataset.e === e));
 }
 
 /* ====== Une visite ====== */
+// k points tirés au hasard, écartés d'au moins d % (en largeurs du client) : deux nœuds ne se chevauchent pas
+function espaces(pts, k, d) {
+  const ar = C().ar, out = [];
+  for (const q of shuffle(pts)) if (out.length < k && out.every(o => Math.hypot(o[0] - q[0], (o[1] - q[1]) / ar) >= d)) out.push(q);
+  return out;
+}
 function nextClient() {
   if (game.visite === 0 && game.forced && game.forced.c && CLIENTS[game.forced.c]) return game.forced.c;   // #c= : premier client seulement
   if (!game.ordre.length) game.ordre = shuffle(Object.keys(CLIENTS)).filter((c, i) => i || c !== game.client);
   return game.ordre.shift();
 }
 function startVisit() {
-  Scope.reset(); clearHelp();
+  Scope.reset(); clearHelp(); $$('.miroir', sceneEl).forEach(m => m.remove());
   if (game.finT) { game.finT.kill(); game.finT = null; }
   game.client = nextClient();
   const c = C(), f = game.visite === 0 && game.forced; game.visite++;
@@ -51,22 +57,24 @@ function startVisit() {
   clientEl.replaceChildren(...EXPR.map(e => { const i = el('img', 'expr'); i.src = `art/${game.client}-${e}.webp`; i.alt = ''; i.dataset.e = e; return i; }));
   const seed = Math.random() * 10;
   if (game.liste.includes('dents')) {
-    const [cx, cy, w, h] = c.dents;
-    game.dents = { prog: 0, mousse: false, fini: false,
+    const [cx, cy, w, h] = c.dents, b = boucheBox();
+    game.dents = { prog: 0, mousse: false, fini: false, ouvert: false,
       sales: souci('dents-sales', DENTS_SALES(seed), cx, cy, w, h),
-      bulles: souci('mousse', MOUSSE(12), cx, cy + h * .1, w * 1.15, h * 1.9) };
+      rangs: c.bouche.map(([x, y, w, h], i) => souci('dents-sales rang', DENTS_RANG(seed + i, !i), x, y, w, h)),
+      bulles: souci('mousse', MOUSSE(12), b[0], b[1], b[2] * 1.1, b[3] * 1.1) };
+    game.dents.rangs.forEach(n => { n.hidden = true; });
     gsap.set($$('.bulle', game.dents.bulles), { opacity: 0 });
   }
   if (game.liste.includes('cheveux')) {
     const z = c.cheveux.zone, k = pick(SOINS.cheveux.noeuds);
     const mouille = souci('mouille', MOUILLE(), z[0], z[1], z[2] * 2, z[3] * 2); gsap.set(mouille, { opacity: 0 });
     game.cheveux = { n: 0, mouille: false, fini: false, node: mouille, t: 0,
-      noeuds: shuffle(c.cheveux.noeuds).slice(0, k).map(([x, y], i) => ({ x, y, prog: 0, fait: false, node: souci('noeud', NOEUD_CHEVEUX(c.poil, c.poilFonce, seed + i * 1.7), x, y, 17) })) };
+      noeuds: espaces(c.cheveux.noeuds, k, 14).map(([x, y], i) => ({ x, y, prog: 0, fait: false, node: souci('noeud', NOEUD_CHEVEUX(c.poil, c.poilFonce, seed + i * 1.7), x, y, 17) })) };
   }
   if (game.liste.includes('visage')) {
     const k = pick(SOINS.visage.taches), col = game.client === 'ours' ? pick([MIEL, SALETES[1]]) : pick(SALETES);
     game.visage = { fini: false,
-      taches: shuffle(c.taches).slice(0, k).map(([x, y], i) => { const w = rand(8.5, 11); return { x, y, w, prog: 0, fait: false, node: souci('tache', TACHE(col, seed + i * 2.3), x, y, w) }; }) };
+      taches: shuffle(c.taches).slice(0, k).map(([x, y], i) => { const w = rand(8.5, 11); x += rand(-2, 2); y += rand(-1.5, 1.5); return { x, y, w, prog: 0, fait: false, node: souci('tache', TACHE(col, seed + i * 2.3), x, y, w) }; }) };
   }
   if (game.liste.includes('barbe')) {
     const k = pick(SOINS.barbe.meches), [bx, by] = c.barbe.zone;
@@ -86,7 +94,10 @@ function startVisit() {
 }
 
 /* ====== L'étagère ====== */
-function buildShelf(list) {
+// hors de la portée de la visite (ctx.ignore) : appelée depuis un rappel de la visite (leave, beau), elle y serait
+// enregistrée et le Scope.reset du client suivant tuerait aussitôt les Draggable (plus aucun outil ne se glissait au 2e client)
+function buildShelf(list) { Scope.ctx.ignore(() => fillShelf(list)); }
+function fillShelf(list) {
   $$('.outil', etagereEl).forEach(n => { const d = Draggable.get(n); if (d) d.kill(); });
   etagereEl.replaceChildren(...list.map(t => {
     const c = el('div', 'case'), n = el('div', 'outil', `<img src="art/${t}.webp" alt="">`);
@@ -117,7 +128,7 @@ function fini(soin, p) {
   sound('brille'); if (p) sparkle(p, 10);
   setFace();
   Scope.run(() => gsap.to(clientEl, { keyframes: { y: [0, -vm(1.5), 0], scale: [1, 1.03, 1] }, duration: .45, transformOrigin: '50% 100%' }));
-  if (game.liste.every(s => game.faits.has(s))) { game.phase = 'beau'; clearHelp(); later(1, beau); } else armHelp();
+  if (game.liste.every(s => game.faits.has(s))) { game.phase = 'beau'; clearHelp(); later(.35, () => hearts(pt(50, 30), 8)); later(1, beau); } else armHelp();
 }
 const reussi = () => { game.essais = 0; armHelp(); };
 
@@ -128,7 +139,9 @@ const ACT = {
     move(n, p, dx, dy) {
       const D = game.dents; if (!playing()) return;
       if (!game.pate && D && !D.mousse && overTube(p)) return chargePate(n);
-      if (!D || D.mousse || !game.pate || !inBox(p, C().dents, aimant())) return;
+      if (!D || D.mousse || !game.pate) return;
+      if (!D.ouvert && inBox(p, C().dents, aimant() * 1.8)) ouvre(true);
+      if (!inBox(p, boucheBox(), aimant())) return;
       D.prog = Math.min(1, D.prog + Math.hypot(dx, dy) / (pw(C().dents[2]) * seuil(SETTINGS.brosse)));
       frotti(); montreBrosse();
       if (D.prog >= 1) brossees(n);
@@ -136,9 +149,9 @@ const ACT = {
     end(n, p) {
       const D = game.dents; if (!playing()) return;
       if (!game.pate && D && !D.mousse && overTube(p)) return chargePate(n);
-      if (D && !D.mousse && inBox(p, C().dents, aimant() * 1.3)) {
+      if (D && !D.mousse && inBox(p, D.ouvert ? boucheBox() : C().dents, aimant() * 1.3)) {
         if (!game.pate) return refuse(toolEl('tube'));
-        if (D.prog >= seuil(SETTINGS.finit)) brossees(n); else essai();
+        if (D.prog >= seuil(SETTINGS.finit)) brossees(n); else { essai(); if (!D.prog) ouvre(false); }
         return;
       }
       if (overClient(p)) refuse();
@@ -149,7 +162,7 @@ const ACT = {
     move() {},
     end(n, p) {
       const D = game.dents; if (!playing()) return;
-      if (D && D.mousse && !D.fini && inBox(p, C().dents, aimant() * 2)) { rince(n); return 'keep'; }
+      if (D && D.mousse && !D.fini && inBox(p, boucheBox(), aimant() * 2)) { rince(n); return 'keep'; }
       if (overClient(p)) refuse(D && !D.mousse ? toolEl('brosse') : null);
     },
   },
@@ -175,7 +188,7 @@ const ACT = {
       const H = game.cheveux, B = game.barbe;
       if (H && H.mouille && !H.fini) {
         for (const k of H.noeuds) {
-          if (k.fait || !near(p, k.x, k.y, 8, aimant())) continue;
+          if (k.fait || !near(p, k.x, k.y, 10, aimant())) continue;
           k.prog = Math.min(1, k.prog + dy / (pw(13) * seuil(SETTINGS.peigne)));
           gsap.set(k.node, { scale: 1 - .35 * k.prog, rotation: 50 * k.prog });
           frotti();
@@ -257,9 +270,17 @@ function chargePate(n) {
   game.pate = true; sound('blop'); squish($('img', toolEl('tube')));
   $('img', n).src = 'art/brosse-pate.webp'; reussi();
 }
+// la bouche grande ouverte : les deux rangées de dents (cx, cy, w, h)
+function boucheBox() { const [u, l] = C().bouche, h = l[1] - u[1] + (u[3] + l[3]) / 2; return [(u[0] + l[0]) / 2, (u[1] + l[1]) / 2, Math.max(u[2], l[2]), h]; }
+// « aaah » : il ouvre grand la bouche quand la brosse arrive, la referme une fois rincé (ou si la brosse repart sans avoir frotté)
+function ouvre(o) {
+  const D = game.dents; if (!D || D.ouvert === o) return;
+  D.ouvert = o; D.sales.hidden = o; D.rangs.forEach(n => { n.hidden = !o; });
+  setFace(); if (o) sound('pop');
+}
 function montreBrosse() {
   const D = game.dents, b = $$('.bulle', D.bulles), k = Math.ceil(D.prog * b.length);
-  D.sales.style.opacity = (1 - D.prog).toFixed(2);
+  [D.sales, ...D.rangs].forEach(n => { n.style.opacity = (1 - D.prog).toFixed(2); });
   b.forEach((x, i) => { if (i < k && !x.dataset.on) { x.dataset.on = 1; gsap.fromTo(x, { opacity: 0, scale: .3, transformOrigin: '50% 50%' }, { opacity: 1, scale: 1, duration: .25 }); } });
 }
 function brossees(n) {
@@ -268,7 +289,7 @@ function brossees(n) {
   sound('bulles'); reussi();
 }
 function rince(n) {
-  const D = game.dents, [cx, cy, w, h] = C().dents, q = pt(cx + w * .1, cy + h * .4);
+  const D = game.dents, [cx, cy, w, h] = boucheBox(), q = pt(cx + w * .1, cy);
   D.fini = true; clearHelp();
   gsap.timeline({ onComplete: () => home(n) })
     .to(n, { ...toward(n, q), duration: .3, ease: 'power2.out' })
@@ -277,7 +298,7 @@ function rince(n) {
     .to($$('.bulle', D.bulles), { opacity: 0, scale: .2, duration: .6, stagger: .04 })
     .add(() => puff(pt(cx, cy), GOUTTE, 6, Math.PI / 2, 3))
     .to(n, { rotation: 0, duration: .25 })
-    .add(() => { D.sales.remove(); fini('dents', pt(cx, cy)); });
+    .add(() => { D.sales.remove(); D.rangs.forEach(n => n.remove()); ouvre(false); fini('dents', pt(cx, cy)); });
 }
 /* --- cheveux --- */
 function pschitt(n, p, vite) {
@@ -328,7 +349,7 @@ function poseBeau(n, p) {
     .to(n, { scale: .95, duration: .12, yoyo: true, repeat: 3 }));
   tl.add(() => {
     $$('.beau-' + k, clientEl).forEach(x => x.remove());
-    if (k === 'levres') { const [x, y, rx, ry] = c.levres; souci('beau-levres', LEVRES(col), x, y, rx * 2, ry * 2); sound('bisou'); }
+    if (k === 'levres') { const [x, y, w, h] = c.levres; souci('beau-levres', LEVRES(col), x, y, w, h); sound('bisou'); }
     else if (k === 'blush') { c.joues.forEach(([x, y]) => souci('beau-blush', BLUSH(col), x, y, c.joueR * 2.4)); sound('pop'); }
     else { const [x, y, w] = c.noeud; const b = souci('beau-noeud', `<img src="art/${t}.webp" alt="">`, x, y, w, w * c.ar * 283 / 360);
       gsap.fromTo(b, { scale: .3 }, { scale: 1, duration: .4, ease: 'back.out(3)' }); sound('pop'); }
@@ -353,9 +374,9 @@ function fin() {
   sceneEl.appendChild(m);
   Scope.run(() => gsap.timeline({ onComplete: Scope.bind(leave) })
     .fromTo(m, { y: vm(30), opacity: 0, rotation: -10 }, { y: 0, opacity: 1, rotation: 0, duration: .6, ease: 'back.out(1.6)' })
-    .add(() => { sound('youpi'); hearts(pt(ox, oy), 9); party(); }, '+=.4')
+    .add(() => { sound('youpi'); hearts(pt(ox, oy), 9); party(); }, '+=.2')
     .to(clientEl, { keyframes: { y: [0, -vm(3), 0, -vm(3), 0] }, duration: 1, ease: 'power1.inOut', transformOrigin: '50% 100%' }, '<')
-    .to(m, { y: vm(30), opacity: 0, duration: .4, ease: 'power2.in' }, '+=1.4')
+    .to(m, { y: vm(30), opacity: 0, duration: .35, ease: 'power2.in' }, '+=1')
     .add(() => m.remove()));
 }
 function leave() {
@@ -383,7 +404,7 @@ function attendu() {
     if (game.faits.has(s)) continue;
     if (s === 'dents') {
       const D = game.dents, [x, y, w, h] = c.dents;
-      if (D.mousse) return ['verre', [x, y, w * 1.4, h * 2.4]];
+      if (D.mousse) { const b = boucheBox(); return ['verre', [b[0], b[1], b[2] * 1.4, b[3] * 1.4]]; }
       return game.pate ? ['brosse', [x, y, w * 1.4, h * 2.4]] : ['brosse', toolEl('tube')];
     }
     if (s === 'cheveux') {

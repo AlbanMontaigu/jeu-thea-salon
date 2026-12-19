@@ -4,13 +4,14 @@
 
 // Un client : image peinte en 3 expressions (art/<id>-grimace|content|ravi.webp), ar = largeur / hauteur de l'image.
 // soins : ceux qu'il peut avoir (il en tire 2 ou 3 à chaque visite). dents : les dents de la grimace (boîte cx, cy, w, h).
-// levres : la bouche du grand sourire (cx, cy, rx, ry). joues, front… : où vont les taches. cheveux : la zone (cx, cy, rx, ry)
+// bouche : les deux rangées de dents de la bouche grande ouverte (art/<id>-ouvre.webp, « aaah » quand la brosse arrive).
+// levres : les lèvres du grand sourire, coins compris (boîte cx, cy, w, h). joues, front… : où vont les taches. cheveux : la zone (cx, cy, rx, ry)
 // et les endroits possibles des nœuds. barbe : son centre et les mèches qui dépassent. noeud : où va la barrette.
 const CLIENTS = {
   fille: {
     ar: 802 / 1100, poil: '#7a4a30', poilFonce: '#4e2a18',
     soins: ['cheveux', 'visage', 'dents'],
-    dents: [54.5, 33, 15, 4.5], levres: [54.5, 33.4, 7.6, 2.6],
+    dents: [54.5, 33, 15, 4.5], bouche: [[54, 31.7, 14, 2], [54.5, 36.8, 14, 2]], levres: [55, 33.5, 17, 6.6],
     taches: [[41, 29], [68, 29], [54, 12], [55, 38.5], [47, 20]],
     joues: [[41, 29.5], [68, 29.5]], joueR: 5,
     cheveux: { zone: [54, 30, 33, 29], noeuds: [[40, 6], [68, 7], [27, 28], [81, 28], [26, 44], [82, 44], [31, 54], [78, 54]] },
@@ -19,16 +20,16 @@ const CLIENTS = {
   papa: {
     ar: 824 / 921, poil: '#4a2c1c', poilFonce: '#2c180c',
     soins: ['barbe', 'visage', 'dents'],
-    dents: [49.5, 39, 17, 5], levres: [49.5, 39, 9, 3.4],
+    dents: [49.5, 39, 17, 5], bouche: [[49.5, 38, 13, 2], [50, 45.5, 13, 2.2]], levres: [50, 39.8, 17, 8.4],
     taches: [[37, 30], [62, 30], [50, 12], [43, 18], [58, 19]],
     joues: [[37, 31], [62, 31]], joueR: 5.5,
     barbe: { zone: [50, 43, 20, 11], meches: [[30.5, 36], [31.5, 44], [36, 50], [43, 53], [51, 54], [59, 52.5], [64.5, 47], [68.5, 39]] },
     noeud: [50, 57.5, 16],   // nœud papillon au col
   },
   mamie: {
-    ar: 739 / 1100, poil: '#d9d6d2', poilFonce: '#8f8a86',
+    ar: 739 / 1100, poil: '#d9d6d2', poilFonce: '#6f6964',
     soins: ['cheveux', 'visage', 'dents'],
-    dents: [50.5, 37, 19, 4.5], levres: [51, 36.6, 8.6, 2.8],
+    dents: [50.5, 37, 19, 4.5], bouche: [[50.4, 35.6, 15, 1.9], [50.5, 39.9, 15, 2.2]], levres: [51.6, 36.25, 18, 6.3],
     taches: [[34, 33], [68, 33], [51, 21], [51, 41.5], [42, 23]],
     joues: [[34, 33], [68, 33]], joueR: 5,
     cheveux: { zone: [51, 15, 29, 15], noeuds: [[35, 12], [65, 12], [50, 4], [27, 22], [75, 22], [43, 8], [58, 7]] },
@@ -37,7 +38,7 @@ const CLIENTS = {
   ours: {
     ar: 657 / 1100, poil: '#c98a3c', poilFonce: '#7d4f1c',
     soins: ['cheveux', 'visage', 'dents'],
-    dents: [50.5, 45.7, 19, 4], levres: [51, 46, 7, 3],
+    dents: [50.5, 45.7, 19, 4], bouche: [[51, 44.4, 17, 1.2], [51.2, 48.8, 15, 1.5]], levres: [50.5, 45.8, 18, 6.4],
     taches: [[32, 41], [70, 41], [50, 26], [38, 31], [63, 31]],
     joues: [[32, 42], [70, 42]], joueR: 5.5,
     cheveux: { zone: [50, 33, 33, 16], noeuds: [[30, 25], [67, 25], [50, 21], [22, 38], [79, 38], [40, 22], [60, 21]] },
@@ -48,7 +49,7 @@ const CLIENTS = {
 // Les soins : outils (dans l'ordre du geste) et nombre de choses à arranger
 const SOINS = {
   dents:   { outils: ['brosse', 'tube', 'verre'] },
-  cheveux: { outils: ['spray', 'peigne'], noeuds: [3, 4] },
+  cheveux: { outils: ['spray', 'peigne'], noeuds: [2, 3] },
   visage:  { outils: ['gant'], taches: [2, 3] },
   barbe:   { outils: ['ciseaux', 'peigne'], meches: [4, 6] },
 };
@@ -69,11 +70,11 @@ const MIEL = { c: '#e9a521', c2: '#c27d0c' };
 
 const SETTINGS = {
   aideS: 10,          // s sans rien faire avant que le bouton 👆 bouge
-  frotte: 2.2,        // frotter une tache : distance parcourue dessus, en diamètres de tache
+  frotte: 1.0,        // frotter une tache : distance parcourue dessus, en diamètres de tache
   brosse: 7,          // brosser les dents : distance parcourue sur la bouche, en largeurs de bouche
-  peigne: 1.1,        // un nœud se défait après ce chemin vers le bas dessus, en hauteurs de zone de cheveux / 4
-  pschitt: 3,         // pschitts pour mouiller les cheveux
+  peigne: .55,        // un nœud se défait après ce chemin vers le bas dessus (× 13 % de la largeur du client : un passage)
+  pschitt: 2,         // pschitts pour mouiller les cheveux
   aimant: 1.6,        // les cibles prennent le doigt de plus loin (× leur rayon)
   finit: .6,          // lâché à 60 % : le geste finit tout seul
-  beauFin: 3,         // s après le dernier « beau » posé avant le miroir
+  beauFin: 2,         // s après le dernier « beau » posé avant le miroir (le temps de changer de couleur)
 };

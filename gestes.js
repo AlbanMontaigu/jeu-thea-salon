@@ -94,7 +94,9 @@ const TIP = { brosse: [.13, .38], verre: [.5, .12], spray: [.28, .12], peigne: [
   levres: [.5, .06], blush: [.75, .8], noeud: [.5, .5], tube: [.5, .1] };
 const kindOf = t => t.split('-')[0];
 function tipOf(n) { const r = $('img', n).getBoundingClientRect(), f = TIP[kindOf(n.dataset.tool)] || [.5, .5]; return { x: r.left + r.width * f[0], y: r.top + r.height * f[1] }; }
-const home = n => gsap.to(n, { x: 0, y: 0, rotation: 0, scale: 1, duration: .35, ease: 'back.out(1.6)' });
+// retour dans sa case ; un outil parti faire son geste tout seul ('keep') ne se reprend qu'une fois revenu
+const home = n => gsap.to(n, { x: 0, y: 0, rotation: 0, scale: 1, duration: .35, ease: 'back.out(1.6)',
+  onComplete: () => { const d = Draggable.get(n); if (d && !d.enabled()) d.enable(); } });
 function toolDrag(n, act) {
   let last = null, moved = false;
   return Draggable.create(n, {
@@ -107,7 +109,7 @@ function toolDrag(n, act) {
     },
     onRelease() {
       if (!moved) { sound('pop'); home(n); jig($('img', n)); return; }
-      if (act.end(n, last || tipOf(n)) !== 'keep') home(n);
+      if (act.end(n, last || tipOf(n)) !== 'keep') home(n); else this.disable();
     },
   })[0];
 }
