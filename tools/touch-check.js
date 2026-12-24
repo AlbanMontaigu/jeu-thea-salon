@@ -1,0 +1,48 @@
+// node tools/touch-check.js : doigt Chrome, y compris interruption par le système.
+const { start } = require('./serve');
+(async () => {
+  const s = await start();
+  try {
+    const p = await s.browser.newPage({ viewport: { width: 1024, height: 768 }, hasTouch: true });
+    const errors = [];
+    p.on('pageerror', e => errors.push(e.message));
+    const cdp = await p.context().newCDPSession(p);
+    const touch = (type, q) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: q ? [q] : [] });
+    const poses = () => p.evaluate(() => game.look.poses.map(o => o.k));
+    const check = async (label, expected) => {
+      const actual = (await poses()).join(',');
+      console.log(label, actual || 'vide');
+      if (actual !== expected) errors.push(`${label}: ${actual} au lieu de ${expected}`);
+    };
+    async function drag(sel, target, cancel = false) {
+      const b = await p.locator(sel).boundingBox();
+      const x = b.x + b.width / 2, y = b.y + b.height / 2;
+      await touch('touchStart', { x, y });
+      for (let i = 1; i <= 8; i++) await touch('touchMove', { x: x + (target.x - x) * i / 8, y: y + (target.y - y) * i / 8 });
+      await p.waitForTimeout(100);
+      await touch(cancel ? 'touchCancel' : 'touchEnd');
+      await p.waitForTimeout(850);
+    }
+    await p.goto(s.url + '#c=fille&s=aucun&e=aucune');
+    await p.waitForFunction(() => game.phase === 'beaute' && game.look.mask);
+    await p.tap('.onglet[data-r="deco"]');
+    await p.waitForTimeout(600);
+    const [a, b] = await p.evaluate(() => [35, 65].map(x => cvEcran(presCheveu(pc(x, 15), R(35)))));
+    const bow = '.outil[data-tool="noeud-rose"]';
+    await drag(bow, a, true);
+    await check('pose interrompue', '');
+    await drag(bow, a);
+    await check('ruban posé', 'noeud');
+    await drag('.pose.acc', { x: 25, y: 350 }, true);
+    await check('retrait interrompu', 'noeud');
+    if (!(await poses()).length) await drag(bow, a);
+    await drag('.outil[data-tool="fleur"]', b);
+    await check('deux accessoires', 'noeud,fleur');
+    await drag('.pose.acc:has(img[src$="noeud-rose.webp"])', b);
+    await check('pas de pile après déplacement', 'noeud');
+    await drag('.pose.acc:has(img[src$="noeud-rose.webp"])', { x: 25, y: 350 });
+    await check('retrait volontaire', '');
+    if (errors.length) throw Error(errors.join('; '));
+    console.log('VERDICT: OK');
+  } finally { await s.close(); }
+})().catch(e => { console.error(e); process.exitCode = 1; });

@@ -597,12 +597,23 @@ function poseBijou(n, p) {
     .add(() => spots.forEach(([x, y]) => poseNode({ k, src: k === 'boucles' ? 'boucle' : k, x, y })));
   return 'keep';
 }
+// Même règle à la pose et au déplacement : le dernier accessoire gagne.
+function liberePlace(o) {
+  const poses = game.look.poses;
+  for (let i = poses.length - 1; i >= 0; i--) {
+    const x = poses[i];
+    if (x !== o && x.acc && Math.hypot(x.x - o.x, (x.y - o.y) * C().ar) < 5) {
+      poses.splice(i, 1);
+      x.node.remove();
+    }
+  }
+}
 function poseNode(o) {
   const c = C(), L = game.look;
   const w = o.acc ? ACCS[o.k] : o.chapeau ? CHAPEAUX[o.k] : PLACE[o.k] === 'yeux' ? c.lunettes[2] : o.k === 'boucles' ? 4 : o.k === 'collier' ? c.cou[2] : o.k === 'cravate' ? 10 : 13;
   const ratio = RATIO[o.src === 'noeud-rose' ? 'noeud' : o.src] || 1;
   // un accessoire posé presque au même endroit qu'un autre le remplace (pas de pile)
-  if (o.acc) L.poses.filter(x => x.acc && Math.hypot(x.x - o.x, (x.y - o.y) * c.ar) < 5).forEach(x => { x.node.remove(); L.poses.splice(L.poses.indexOf(x), 1); });
+  if (o.acc) liberePlace(o);
   o.node = souci('pose ' + (o.acc ? 'acc' : o.chapeau ? 'chapeau' : 'bijou bijou-' + o.k), `<img src="art/${o.src}.webp" alt="">`, o.x, o.y, w, w * c.ar * ratio);
   L.poses.push(o); sound('pop');
   gsap.fromTo(o.node, { scale: .3 }, { scale: 1, duration: .4, ease: 'back.out(3)' });
@@ -610,7 +621,11 @@ function poseNode(o) {
   o.node.addEventListener('pointerdown', e => e.stopPropagation());
   Scope.run(() => Draggable.create(o.node, { type: 'x,y', minimumMovement: 3,
     onPress() { gsap.to(o.node, { scale: 1.12, duration: .12 }); },
-    onRelease() { repose(o, this); } }));
+    onRelease(e) {
+      if (!game.look || !game.look.poses.includes(o)) return;
+      if (gesteAnnule(e)) gsap.to(o.node, { x: 0, y: 0, scale: 1, duration: .25 });
+      else repose(o, this);
+    } }));
   fait(o.acc ? 'acc' : o.chapeau ? 'chapeau' : 'bijou');
   if (L.poses.length > 10) { const x = L.poses.find(z => z.acc); if (x) { x.node.remove(); L.poses.splice(L.poses.indexOf(x), 1); } }
 }
@@ -623,7 +638,7 @@ function repose(o, d) {
   }
   if (enBeaute() && o.acc) {
     const h = presCheveu(toCv(p), R(30));
-    if (h) { const [x, y] = cvPct(h); o.x = x; o.y = y; Object.assign(o.node.style, { left: x + '%', top: y + '%' }); gsap.set(o.node, { x: 0, y: 0 }); gsap.to(o.node, { scale: 1, duration: .25 }); sound('pop'); checkEnvie(); return; }
+    if (h) { const [x, y] = cvPct(h); o.x = x; o.y = y; liberePlace(o); Object.assign(o.node.style, { left: x + '%', top: y + '%' }); gsap.set(o.node, { x: 0, y: 0 }); gsap.to(o.node, { scale: 1, duration: .25 }); sound('pop'); checkEnvie(); return; }
   }
   gsap.to(o.node, { x: 0, y: 0, scale: 1, duration: .3, ease: 'back.out(1.6)' });
 }
