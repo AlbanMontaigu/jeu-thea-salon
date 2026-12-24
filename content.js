@@ -5,8 +5,8 @@
 // Un client : image peinte en 3 expressions (art/<id>-grimace|content|ravi.webp), ar = largeur / hauteur de l'image.
 // soins : ceux qu'il peut avoir (il en tire 2 ou 3 à chaque visite). dents : les dents de la grimace (boîte cx, cy, w, h).
 // bouche : les deux rangées de dents de la bouche grande ouverte (art/<id>-ouvre.webp, « aaah » quand la brosse arrive).
-// levres : les lèvres du grand sourire, coins compris (boîte cx, cy, w, h). joues, front… : où vont les taches. cheveux : la zone (cx, cy, rx, ry)
-// et les endroits possibles des nœuds. barbe : son centre et les mèches qui dépassent.
+// levres : les lèvres du grand sourire, coins compris (boîte cx, cy, w, h). joues, front… : où vont les taches. cheveux : la zone (cx, cy, rx, ry),
+// les endroits possibles des nœuds (là où art/<id>-emmele.webp a ses touffes peintes) et la taille de leur fenêtre (% de la largeur). barbe : son centre et les mèches qui dépassent.
 const CLIENTS = {
   fille: {
     ar: 802 / 1100, genre: 'femme', poil: '#7a4a30', poilFonce: '#4e2a18',
@@ -14,7 +14,7 @@ const CLIENTS = {
     dents: [54.5, 33, 15, 4.5], bouche: [[54, 31.7, 14, 2], [54.5, 36.8, 14, 2]], levres: [55, 33.5, 17, 6.6],
     taches: [[41, 29], [68, 29], [54, 12], [55, 38.5], [47, 20]],
     joues: [[41, 29.5], [68, 29.5]], joueR: 5,
-    cheveux: { zone: [54, 30, 33, 29], noeuds: [[40, 6], [68, 7], [27, 28], [81, 28], [26, 44], [82, 44], [31, 54], [78, 54]] },
+    cheveux: { zone: [54, 30, 33, 29], taille: 20, noeuds: [[44, -1], [64, 1], [23, 27], [84, 32], [27, 49], [79, 49], [26, 12], [82, 13]] },
     coupes: ['base', 'couettes', 'chignon', 'tresse'], visage: [54.5, 27, 16.5, 12.5],
     paupieres: [[45.5, 21, 5, 2.2], [63.5, 21, 5, 2.2]], cils: [[45.5, 21.3], [63.5, 21.3]], oeil: 9,
     oreilles: [[32, 30.5], [77, 30.5]], cou: [54, 45, 24], lunettes: [54.5, 23.5, 30],
@@ -38,7 +38,7 @@ const CLIENTS = {
     dents: [50.5, 37, 19, 4.5], bouche: [[50.4, 35.6, 15, 1.9], [50.5, 39.9, 15, 2.2]], levres: [51.6, 36.25, 18, 6.3],
     taches: [[34, 33], [68, 33], [51, 21], [51, 41.5], [42, 23]],
     joues: [[34, 33], [68, 33]], joueR: 5,
-    cheveux: { zone: [51, 15, 29, 15], noeuds: [[35, 12], [65, 12], [50, 4], [27, 22], [75, 22], [43, 8], [58, 7]] },
+    cheveux: { zone: [50, 12, 31, 16], taille: 24, noeuds: [[50, 2], [28, 9], [71, 10], [21, 22], [77, 22]] },
     coupes: ['base', 'longs', 'tresse', 'couettes'], visage: [50.5, 31, 16.5, 10.5],
     paupieres: [[42.5, 27.2, 4, 1.7], [58.5, 27.2, 4, 1.7]], cils: [[42.5, 28], [58.5, 28]], oeil: 6,
     oreilles: [[25.5, 34], [74.5, 34]], cou: [50, 46.5, 24], lunettes: [50.5, 28.5, 29],
@@ -49,7 +49,7 @@ const CLIENTS = {
     dents: [50.5, 45.7, 19, 4], bouche: [[51, 44.4, 17, 1.2], [51.2, 48.8, 15, 1.5]], levres: [50.5, 45.8, 18, 6.4],
     taches: [[32, 41], [70, 41], [50, 26], [38, 31], [63, 31]],
     joues: [[32, 42], [70, 42]], joueR: 5.5,
-    cheveux: { zone: [50, 33, 33, 16], noeuds: [[30, 25], [67, 25], [50, 21], [22, 38], [79, 38], [40, 22], [60, 21]] },
+    cheveux: { zone: [50, 30, 33, 16], taille: 20, noeuds: [[48, 24], [22, 32], [79, 33]] },
     coupes: ['base', 'houppette', 'couettes', 'frange'], visage: [50, 39.5, 19, 10.5],
     paupieres: [[39.5, 35.3, 4, 1.7], [61, 35.3, 4, 1.7]], cils: [[39.5, 36], [61, 36]], oeil: 6,
     oreilles: [[22, 31.5], [79, 31.5]], cou: [50, 53.5, 30], lunettes: [50.2, 36.5, 34],

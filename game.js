@@ -80,7 +80,7 @@ function startVisit() {
     const z = c.cheveux.zone, k = pick(SOINS.cheveux.noeuds);
     const mouille = souci('mouille', MOUILLE(), z[0], z[1], z[2] * 2, z[3] * 2); gsap.set(mouille, { opacity: 0 });
     game.cheveux = { n: 0, mouille: false, fini: false, node: mouille, t: 0,
-      noeuds: espaces(c.cheveux.noeuds, k, 14).map(([x, y], i) => ({ x, y, prog: 0, fait: false, node: souci('noeud', NOEUD_CHEVEUX(c.poil, c.poilFonce, seed + i * 1.7), x, y, 17) })) };
+      noeuds: espaces(c.cheveux.noeuds, k, 14).map(([x, y], i) => ({ x, y, prog: 0, fait: false, node: souci('noeud', NOEUD_CHEVEUX(game.client, x, y, c.cheveux.taille, c.ar), x, y, c.cheveux.taille) })) };
   }
   if (game.liste.includes('visage')) {
     const k = pick(SOINS.visage.taches), col = game.client === 'ours' ? pick([MIEL, SALETES[1]]) : pick(SALETES);
@@ -217,7 +217,7 @@ const ACT = {
         for (const k of H.noeuds) {
           if (k.fait || !near(p, k.x, k.y, 10, aimant())) continue;
           k.prog = Math.min(1, k.prog + dy / (pw(13) * seuil(SETTINGS.peigne)) * (H.mouille ? 1 : .5));
-          gsap.set(k.node, { scale: 1 - .35 * k.prog, rotation: 50 * k.prog });
+          gsap.set(k.node, { opacity: 1 - .7 * k.prog });   // la touffe se lisse : la coiffure propre réapparaît dessous
           frotti();
           if (k.prog >= 1) defait(k);
         }
@@ -335,7 +335,7 @@ function pschitt(n, p, vite) {
 }
 function defait(k) {
   const H = game.cheveux; k.fait = true; k.prog = 1; sound('zip');
-  gsap.to(k.node, { scale: 0, rotation: 200, opacity: 0, duration: .5, ease: 'back.in(1.5)' });
+  gsap.to(k.node, { opacity: 0, duration: .45, ease: 'power1.in', onComplete: () => k.node.remove() });
   sparkle(pt(k.x, k.y), 5);
   if (H.noeuds.every(x => x.fait)) { H.fini = true; gsap.to(H.node, { opacity: 0, duration: .8 }); fini('cheveux', pt(C().cheveux.zone[0], C().cheveux.zone[1])); }
   else reussi();

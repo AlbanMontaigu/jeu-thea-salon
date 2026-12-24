@@ -21,26 +21,12 @@ function TACHE(col, seed = 1) {
     <ellipse cx="38" cy="34" rx="10" ry="5" fill="#fff" opacity=".3" transform="rotate(-25 38 34)"/>`);
 }
 
-// un nœud dans les cheveux : boucles emmêlées + mèches rebelles qui dépassent
-function NOEUD_CHEVEUX(c, f, seed = 1) {
-  // cheveux clairs (mamie) : un nœud blanc sur blanc ne se voit pas → brins gris foncé
-  const lum = parseInt(c.slice(1, 3), 16) * .3 + parseInt(c.slice(3, 5), 16) * .59 + parseInt(c.slice(5, 7), 16) * .11;
-  if (lum > 170) { c = f; f = '#3f3a36'; }
-  const s = k => Math.sin(seed * 2.7 + k);
-  const loops = [0, 1, 2, 3].map(k => {
-    const cx = 50 + 14 * s(k), cy = 50 + 12 * s(k + 5), rx = 16 + 6 * s(k + 2), ry = 10 + 4 * s(k + 3);
-    return `<ellipse cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" transform="rotate(${(40 * k + 20 * s(k)).toFixed(0)} ${cx.toFixed(1)} ${cy.toFixed(1)})"/>`;
-  }).join('');
-  const frisotte = [0, 1, 2, 3, 4].map(k => {
-    const a = k / 5 * Math.PI * 2 + seed, x = 50 + Math.cos(a) * 30, y = 50 + Math.sin(a) * 26;
-    const x2 = 50 + Math.cos(a) * 48, y2 = 50 + Math.sin(a) * 44;
-    return `<path d="M${x.toFixed(1)} ${y.toFixed(1)} Q${(x2 + 8 * s(k)).toFixed(1)} ${(y + 6).toFixed(1)} ${x2.toFixed(1)} ${y2.toFixed(1)}"/>`;
-  }).join('');
-  return svg('0 0 100 100', `<g fill="none" stroke-linecap="round">
-    <g stroke="#3a2a22" stroke-opacity=".55" stroke-width="15">${loops}${frisotte}</g>
-    <g stroke="${f}" stroke-width="11">${loops}${frisotte}</g>
-    <g stroke="${c}" stroke-width="6">${loops}${frisotte}</g>
-    <g stroke="#fff" stroke-opacity=".22" stroke-width="1.8">${loops}</g></g>`);
+// un nœud dans les cheveux : une fenêtre ronde à bords doux sur la peinture emmêlée du client (art/<id>-emmele.webp,
+// tools/peint.py emmele), calée au pixel sur son image : la peinture posée exactement en place, aucun trait ni raccord.
+// x, y : centre du nœud, w : largeur de la fenêtre (en % du client, carrée à l'écran) ; la peinture couvre le client + HAUT % au-dessus.
+function NOEUD_CHEVEUX(id, x, y, w, ar) {
+  const h = w * ar, pct = v => v.toFixed(2) + '%';
+  return `<img src="art/${id}-emmele.webp" alt="" style="left:${pct(-(x - w / 2) / w * 100)};top:${pct(-(y - h / 2 + HAUT) / h * 100)};width:${pct(100 / w * 100)};height:${pct((100 + HAUT) / h * 100)}">`;
 }
 
 // une mèche de barbe qui dépasse (pointe vers le haut du viewBox ; le moteur la tourne vers l'extérieur) : touffe de brins dodus

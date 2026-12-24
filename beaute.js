@@ -576,13 +576,47 @@ const RATIO = { barrette: .99, fleur: 1.01, couronne: .58, noeud: .79, lunettes:
   'lunettes-noires': .41, cravate: 2.4, chapeau: .64, casquette: .86, serviette: .94 };
 const ENFONCE = { chapeau: 11, casquette: 12 };
 const PLACE = { lunettes: 'yeux', 'lunettes-noires': 'yeux', papillon: 'cou', cravate: 'cou' };
+// où tient un accessoire lâché près de q (toile) : pris dans la chevelure, pas posé sur son bord (sinon il déborde sur le front,
+// la joue ou le décor), la couronne au sommet de la tête ; incliné selon l'endroit de la tête (à plat en haut, penché sur les côtés).
+// null s'il n'y a pas de cheveux près de là.
+function accroche(q, k) {
+  const v = C().visage, L = game.look;
+  let h;
+  if (k === 'couronne') {   // au sommet : premier cheveu de la colonne, près du milieu de la tête, la couronne un peu enfoncée
+    const x = Math.max(pc(v[0] - v[2] * .55, 0).x, Math.min(pc(v[0] + v[2] * .55, 0).x, q.x)) | 0;
+    if (L.mask) for (let y = 0; y < L.mask.height; y += 2) if (cheveu(x, y)) { h = { x, y: y + R(ACCS.couronne * .12) }; break; }
+    h = h || presCheveu(q, R(30));
+  } else {
+    // sur la tête : pas plus bas que les oreilles (jamais sur la joue, l'épaule ni la fourrure des joues de l'ours)
+    const bas = pc(0, C().oreilles[0][1]).y, h0 = presCheveu({ x: q.x, y: Math.min(q.y, bas) }, R(30));
+    // tout près de là, l'endroit où l'accessoire est le mieux pris dans les cheveux : part de cheveux sous lui, moins ce qui mord sur le visage
+    const r = R(ACCS[k] * .5), st = Math.max(1, r / 5), cover = c => {
+      let n = 0, m = 0;
+      for (let dy = -r; dy <= r; dy += st) for (let dx = -r; dx <= r; dx += st) if (dx * dx + dy * dy <= r * r) {
+        m++; const z = { x: c.x + dx, y: c.y + dy }; if (cheveu(z.x, z.y)) n++; else if (dansVisage(z, 1.1)) n -= 2;
+      }
+      return n / m;
+    };
+    let best = -9;
+    if (h0) for (let dy = -R(14); dy <= R(14); dy += R(2)) for (let dx = -R(14); dx <= R(14); dx += R(2)) {
+      const c = { x: h0.x + dx, y: h0.y + dy };
+      if (c.y > bas || !cheveu(c.x, c.y) || dansVisage(c, 1.3)) continue;
+      const sc = cover(c) - Math.hypot(dx, dy) / R(12) * .3;
+      if (sc > best) { best = sc; h = c; }
+    }
+    h = h || h0;
+  }
+  if (!h) return null;
+  const o = pc(v[0], v[1] - v[3] * .4), a = Math.atan2(h.x - o.x, -(h.y - o.y)) * 180 / Math.PI;
+  return { h, rot: Math.max(-60, Math.min(60, a * (k === 'couronne' ? .8 : .65))) };
+}
 function poseAcc(n, p) {
   if (!enBeaute() || !surClient(p)) return;
-  const L = game.look, h = presCheveu(toCv(p), R(30)); if (!h) { essai(); return; }
-  const t = n.dataset.tool, k = kindOf(t), e = cvEcran(h);
+  const t = n.dataset.tool, k = kindOf(t), a = accroche(toCv(p), k); if (!a) { essai(); return; }
+  const e = cvEcran(a.h);
   gsap.timeline({ onComplete: () => home(n) })
     .to(n, { ...toward(n, e), duration: .25, ease: 'power2.out' })
-    .add(() => { const [x, y] = cvPct(h); poseNode({ acc: true, k, src: t, x, y }); });
+    .add(() => { const [x, y] = cvPct(a.h); poseNode({ acc: true, k, src: t, x, y, rot: a.rot }); });
   return 'keep';
 }
 function poseBijou(n, p) {
@@ -599,11 +633,12 @@ function poseBijou(n, p) {
 }
 function poseNode(o) {
   const c = C(), L = game.look;
-  const w = o.acc ? ACCS[o.k] : o.chapeau ? CHAPEAUX[o.k] : PLACE[o.k] === 'yeux' ? c.lunettes[2] : o.k === 'boucles' ? 4 : o.k === 'collier' ? c.cou[2] : o.k === 'cravate' ? 10 : 13;
+  const w = o.acc ? ACCS[o.k] * c.visage[2] / 16.5 : o.chapeau ? CHAPEAUX[o.k] : PLACE[o.k] === 'yeux' ? c.lunettes[2] : o.k === 'boucles' ? 4 : o.k === 'collier' ? c.cou[2] : o.k === 'cravate' ? 10 : 13;
   const ratio = RATIO[o.src === 'noeud-rose' ? 'noeud' : o.src] || 1;
   // un accessoire posé presque au même endroit qu'un autre le remplace (pas de pile)
   if (o.acc) L.poses.filter(x => x.acc && Math.hypot(x.x - o.x, (x.y - o.y) * c.ar) < 5).forEach(x => { x.node.remove(); L.poses.splice(L.poses.indexOf(x), 1); });
-  o.node = souci('pose ' + (o.acc ? 'acc' : o.chapeau ? 'chapeau' : 'bijou bijou-' + o.k), `<img src="art/${o.src}.webp" alt="">`, o.x, o.y, w, w * c.ar * ratio);
+  o.node = souci('pose ' + (o.acc ? 'acc acc-' + o.k : o.chapeau ? 'chapeau' : 'bijou bijou-' + o.k), `<img src="art/${o.src}.webp" alt="">`, o.x, o.y, w, w * c.ar * ratio);
+  if (o.acc) $('img', o.node).style.rotate = (o.rot || 0).toFixed(1) + 'deg';   // l'image penche, l'ombre (sur le nœud) reste en bas
   L.poses.push(o); sound('pop');
   gsap.fromTo(o.node, { scale: .3 }, { scale: 1, duration: .4, ease: 'back.out(3)' });
   sparkle(pt(o.x, o.y), 5);
@@ -622,15 +657,16 @@ function repose(o, d) {
     return;
   }
   if (enBeaute() && o.acc) {
-    const h = presCheveu(toCv(p), R(30));
-    if (h) { const [x, y] = cvPct(h); o.x = x; o.y = y; Object.assign(o.node.style, { left: x + '%', top: y + '%' }); gsap.set(o.node, { x: 0, y: 0 }); gsap.to(o.node, { scale: 1, duration: .25 }); sound('pop'); checkEnvie(); return; }
+    const a = accroche(toCv(p), o.k);
+    if (a) { placeAcc(o, a); gsap.to(o.node, { scale: 1, duration: .25 }); sound('pop'); checkEnvie(); return; }
   }
   gsap.to(o.node, { x: 0, y: 0, scale: 1, duration: .3, ease: 'back.out(1.6)' });
 }
-function raccroche(o) {
-  const h = presCheveu(pc(o.x, o.y), R(30)); if (!h) return;
-  const [x, y] = cvPct(h); o.x = x; o.y = y; Object.assign(o.node.style, { left: x + '%', top: y + '%' }); gsap.set(o.node, { x: 0, y: 0 });
+function placeAcc(o, a) {
+  const [x, y] = cvPct(a.h); o.x = x; o.y = y; o.rot = a.rot;
+  Object.assign(o.node.style, { left: x + '%', top: y + '%' }); $('img', o.node).style.rotate = a.rot.toFixed(1) + 'deg'; gsap.set(o.node, { x: 0, y: 0 });
 }
+function raccroche(o) { const a = accroche(pc(o.x, o.y), o.k); if (a) placeAcc(o, a); }
 
 /* ====== L'envie du client : une bulle d'images dans la bande du haut (jamais sur la scène) ====== */
 const envieEl = $('#envie');

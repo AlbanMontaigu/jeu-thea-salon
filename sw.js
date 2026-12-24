@@ -22,7 +22,7 @@ const FILES = [
   './art/mamie-coupe-couettes.webp', './art/mamie-coupe-longs.webp', './art/mamie-coupe-tresse.webp',
   './art/mamie-grimace-v.webp', './art/mamie-grimace.webp', './art/mamie-ouvre-v.webp', './art/mamie-ouvre.webp',
   './art/mamie-ravi-v.webp', './art/mamie-ravi.webp', './art/mamie-v-base.webp', './art/mamie-v-couettes.webp',
-  './art/mamie-v-longs.webp', './art/mamie-v-tresse.webp', './art/mascara.webp', './art/miroir.webp', './art/noeud-rose.webp',
+  './art/fille-emmele.webp', './art/mamie-emmele.webp', './art/ours-emmele.webp', './art/mamie-v-longs.webp', './art/mamie-v-tresse.webp', './art/mascara.webp', './art/miroir.webp', './art/noeud-rose.webp',
   './art/ours-cheveux-base.webp', './art/ours-cheveux-couettes.webp', './art/ours-cheveux-frange.webp',
   './art/ours-cheveux-houppette.webp', './art/ours-content-v.webp', './art/ours-content.webp', './art/ours-coupe-couettes.webp',
   './art/ours-coupe-frange.webp', './art/ours-coupe-houppette.webp', './art/ours-grimace-v.webp', './art/ours-grimace.webp',

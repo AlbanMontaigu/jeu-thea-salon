@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prépare les images peintes (Gemini, art-src/ → art/).
 
-Usage : python3 tools/peint.py [fonds] [outils] [clients] [ouvre] [coupes] [visages] [beaute] [homme]   (sans argument : tout)
+Usage : python3 tools/peint.py [fonds] [outils] [clients] [ouvre] [coupes] [visages] [beaute] [homme] [emmele]   (sans argument : tout)
 - fonds   : art-src/bg-l.png, bg-p.png → art/bg-l.webp, bg-p.webp
 - outils  : art-src/outils.png (planche 4×4 sur blanc) → art/<outil>.webp (tools/cutout.py)
 - clients : art-src/<client>.png (planche : 3 fois le même client, 3 expressions) → art/<client>-<expr>.webp,
@@ -244,6 +244,38 @@ HOMME = ['blaireau', 'bol', 'rasoir', 'serviette', 'cire', 'apres', 'gel', 'chap
 BEAUTE_B = ['lunettes', 'papillon', 'tampon-etoile', 'tampon-coeur', 'tampon-papillon', 'paillettes', 'boucle', 'serre-tete']
 
 
+# cheveux emmêlés (19/12/2026 → 24/12/2026) : art-src/emmele/<client>-1.png = l'image « content » repeinte par gpt-img.py,
+# seuls les cheveux sont ébouriffés et noués. Recalée sur le visage comme une coiffure, détourée, ne garde que les cheveux
+# (cheveux_mask, jamais le visage, le fauteuil ni le décor) et prend la teinte des cheveux d'origine : art/<client>-emmele.webp,
+# posée comme la toile haute (+14 % en haut). Le moteur en montre une fenêtre ronde à bords doux par nœud (game.js, NOEUDS).
+EMMELE = ['fille', 'mamie', 'ours']
+
+
+def emmele():
+    src = os.path.join(SRC, 'emmele') if os.path.isdir(os.path.join(SRC, 'emmele')) else os.path.expanduser('~/thea-jeux/jeu-thea-salon/art-src/emmele')
+    for c in EMMELE:
+        ref = Image.open(os.path.join(OUT, f'{c}-content.webp')).convert('RGBA'); W, H = ref.size; top = round(H * HAUT)
+        gen = Image.open(os.path.join(src, f'{c}-1.png')).convert('RGB')
+        e, s, oy, ox = _aligne(c, gen, W, H)
+        g = gen.resize((round(gen.width * s), round(gen.height * s)), Image.LANCZOS)
+        can = Image.new('RGB', (W, H + top), 'white'); can.paste(g, (-int(round(ox)), top - int(round(oy))))
+        a = np.asarray(can)
+        fond = np.asarray(Image.fromarray((fond_mask(a) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(.8)))
+        rgba = np.dstack([a, fond])
+        m = np.asarray(cheveux_mask(c, rgba)).astype(np.float32)
+        # teinte : moyenne et écart des cheveux d'origine (par canal)
+        r0 = np.zeros((H + top, W, 4), np.uint8); r0[top:] = np.asarray(ref)
+        m0 = np.asarray(cheveux_mask(c, r0)) > 128; m1 = m > 128
+        f = a.astype(np.float32)
+        for k in range(3):
+            mu0, sd0, mu1, sd1 = r0[..., k][m0].mean(), r0[..., k][m0].std(), f[..., k][m1].mean(), f[..., k][m1].std()
+            f[..., k] = (f[..., k] - mu1) * min(1.15, max(.85, sd0 / max(sd1, 1))) + mu0   # le relief des touffes reste
+        al = np.minimum(fond, m).astype(np.uint8)
+        out = Image.fromarray(np.dstack([np.clip(f, 0, 255).astype(np.uint8), al]), 'RGBA')
+        out.save(os.path.join(OUT, f'{c}-emmele.webp'), quality=82, method=6)
+        print(c, 'emmêlé : écart %.1f' % e, out.size, os.path.getsize(os.path.join(OUT, f'{c}-emmele.webp')) // 1024, 'Ko')
+
+
 def beaute():
     cut = os.path.join(ROOT, 'tools', 'cutout.py')
     subprocess.run([sys.executable, cut, os.path.join(SRC, 'beaute-a.png'), '4', '4', OUT, *BEAUTE_A, '--max', '300'], check=True)
@@ -256,5 +288,5 @@ def homme():
 
 
 os.makedirs(OUT, exist_ok=True)
-todo = sys.argv[1:] or ['fonds', 'outils', 'clients', 'ouvre', 'coupes', 'visages', 'beaute', 'homme']
+todo = sys.argv[1:] or ['fonds', 'outils', 'clients', 'ouvre', 'coupes', 'visages', 'beaute', 'homme', 'emmele']
 for t in todo: globals()[t]()
