@@ -66,6 +66,7 @@ function guideMaj(bravo = true) {
   const o = objCourant(), k = objCle(o), v = k + '/' + etape(o);
   if (!o) { guideCache(); if (objectifs().length) toutFini(); return; }   // aucun objectif (liens de test s=aucun&e=aucune) : on joue librement
   if (v === guideEl.dataset.v) return;
+  gsap.killTweensOf(gObjEl);   // le passage précédent, s'il n'est pas fini, effacerait la nouvelle bulle
   const avant = guideEl.dataset.k; guideEl.dataset.k = k; guideEl.dataset.v = v;
   if (avant === k) bravo = false;   // même objectif, autre étape : seulement l'outil change
   const montre = () => {
@@ -93,6 +94,7 @@ function toutFini() {
   game.fetes = (game.fetes || 0) + 1; game.dernier = { client: game.client, faits: [...game.faits], envie: (game.envie || []).map(String) };   // (tests)
   guideEl.classList.add('joie', 'fete');
   gObjEl.replaceChildren(el('div', 'item bravo', STAR('#ffd23f'))); guideEl.classList.add('montre');
+  gsap.killTweensOf(gObjEl); gsap.set(gObjEl, { opacity: 1 });   // idem : l'étoile reste visible
   gsap.fromTo(gObjEl, { scale: .3 }, { scale: 1, duration: .5, ease: 'back.out(3)', transformOrigin: '100% 50%' });
   const v = C().visage, tete = pt(v[0], v[1] - v[3]);
   sound('envie'); party(); hearts(tete, 14); sparkle(centre(gObjEl), 12);

@@ -357,6 +357,13 @@ const want = k => !ONLY || ONLY.includes(k);
   // la fête et le client suivant viennent tout seuls. Durée d'un soin = chemin parcouru par le doigt / 60 vmin/s (un doigt d'enfant
   // qui frotte) + le temps des pschitts. Après chaque client : outils rentrés dans leur case ET encore glissables.
   if (want('suite')) {
+    // une tape valide les deux derniers objectifs d'un coup : l'étoile du bravo reste visible (vitesse réelle)
+    await go('c=fille&s=cheveux&e=coupe:couettes'); await ev(() => { gsap.globalTimeline.timeScale(1); }); await tab('coiffure');
+    await p.click('.outil[data-tool="coupe-1"]');
+    await p.waitForFunction(() => game.phase === 'fin', null, { timeout: 8000 }).catch(() => {});
+    await p.waitForTimeout(1600);
+    const et = await ev(() => ({ phase: game.phase, star: !!$('.bravo', gObjEl), op: +getComputedStyle(gObjEl).opacity }));
+    if (et.phase === 'fin' && et.star && et.op > .9) ok('deux objectifs d\'un coup : étoile du bravo visible'); else bad('étoile du bravo : ' + JSON.stringify(et));
     console.log('4 clients d\'affilée');
     await go('r=1');
     const VMIN = Math.min(W, H) / 100, SPEED = 60 * VMIN, durees = {}, cible = () => ev(() => { const a = attendu(); return a && [a[0], a[1] instanceof Element ? 'tube' : a[1]]; });
