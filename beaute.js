@@ -123,16 +123,33 @@ const doigt = (dx, dy) => Math.hypot(dx, dy) / pw(10);   // chemin du doigt en l
 const ongletsEl = $('#onglets');
 const tabEl = r => $(`.onglet[data-r="${r}"]`, ongletsEl);
 // ce que le rayon propose à ce client (selon son genre : jamais de maquillage pour un homme, jamais de rasoir pour une femme) ;
-// les rayons visibles : ceux de son genre, 🧼 s'il a des soucis, jamais de rayon vide
+// les rayons visibles : ceux de son genre, « laver » s'il a un souci des dents ou du visage (ONGLETS.si), jamais de rayon vide
 const genre = () => C().genre || 'femme';
 const parGenre = v => Array.isArray(v) || typeof v !== 'object' ? v : v[genre()] || v.femme;
 const outilsDe = r => { const o = ONGLETS[r]; return o.pour && !o.pour.includes(genre()) ? [] : parGenre(o.outils) || []; };
-const rayonsVus = () => Object.keys(ONGLETS).filter(r => (r !== 'proprete' || game.liste.length) && outilsDe(r).length);
+const rayonsVus = () => Object.keys(ONGLETS).filter(r => (!ONGLETS[r].si || ONGLETS[r].si.some(s => game.liste.includes(s))) && outilsDe(r).length);
 const proposes = () => rayonsVus().flatMap(outilsDe);
 const rayonDe = t => outilsDe(game.tab).includes(t) ? game.tab : rayonsVus().find(k => outilsDe(k).includes(t));
+// le rayon du but : celui de l'outil du premier objectif du chaton (attendu), sinon le premier rayon
+function rayonDuBut() {
+  const v = rayonsVus(); let a = null;
+  try { a = attendu(); } catch (e) { /* client pas encore prêt : premier rayon */ }
+  return (a && v.find(k => outilsDe(k).includes(a[0]))) || v[0];
+}
+// les onglets ont changé (un souci retiré) : on les refait, le rayon ouvert reste s'il est encore là (rien ne bascule sous le doigt)
+function majRayons() {
+  const v = rayonsVus();
+  if (v.join() !== $$('.onglet', ongletsEl).map(b => b.dataset.r).join()) rayons(v.includes(game.tab) ? game.tab : rayonDuBut());
+}
+// une icône peinte (art/rayon-*.webp) ; si elle ne charge pas, l'emoji du rayon : jamais d'onglet vide
+function iconeRayon(b, r) {
+  const o = ONGLETS[r], img = document.createElement('img'); img.alt = ''; img.draggable = false;
+  img.addEventListener('error', () => { b.classList.add('emoji'); b.textContent = parGenre(o.emoji); }, { once: true });
+  img.src = `art/${parGenre(o.icone)}.webp`; b.appendChild(img);
+}
 function rayons(k) {
   ongletsEl.replaceChildren(...rayonsVus().map(r => {
-    const b = el('button', 'onglet', parGenre(ONGLETS[r].icone)); b.dataset.r = r; b.type = 'button';
+    const b = el('button', 'onglet'); iconeRayon(b, r); b.dataset.r = r; b.type = 'button';
     b.addEventListener('pointerdown', () => tapeOnglet(r)); return b;
   }));
   ouvreRayon(k);
@@ -373,7 +390,7 @@ const ACT_BEAUTE = {
     },
     end(n, p) {
       const L = game.look; if (!enBeaute() || L.mousse.some(b => b.on) || servi()) return;
-      if (C().rasage.some(([x, y, r]) => near(p, x, y, r * 1.3, aimant()))) { jig($('img', toolEl('blaireau')) || n); essai(); }   // d'abord la mousse
+      if (C().rasage.some(([x, y, r]) => near(p, x, y, r * 1.3, aimant()))) { sautille('blaireau', n); essai(); }   // d'abord la mousse
     },
   },
   serviette: {

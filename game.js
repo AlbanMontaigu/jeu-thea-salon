@@ -16,7 +16,7 @@ const game = {
   dents: null, cheveux: null, visage: null, barbe: null,   // état de chaque souci de la visite (null : pas ce souci)
   look: null,        // ce qu'on a fait pendant la beauté (beaute.js nouveauLook)
   envie: null,       // l'envie du client : [[genre, valeur], …] ou null
-  tab: 'proprete',   // le rayon ouvert
+  tab: '',   // le rayon ouvert
   essais: 0, aid: 0, // essais manqués, assistance (0 → 2 : seuils plus doux, aimants plus larges)
   refus: 0,          // outils refusés (pour les tests)
 };
@@ -26,6 +26,11 @@ const propre = () => !restants().length;
 const aimant = () => SETTINGS.aimant * (1 + .35 * game.aid);
 const seuil = x => x / (1 + .5 * game.aid);
 const toolEl = t => $(`.outil[data-tool="${t}"]`, etagereEl);
+// l'outil qu'il faut d'abord sautille ; s'il est dans un autre rayon, c'est l'onglet de ce rayon (réponse au geste, pas une aide seule)
+function sautille(t, n) {
+  const o = toolEl(t), r = !o && rayonDe(t), b = r && tabEl(r);
+  jig(o ? $('img', o) : b || n);
+}
 
 /* ====== Ce qui se pose sur le client (en % de son image) ====== */
 // w : largeur en % de la largeur ; h : hauteur en % de la hauteur (défaut : un carré)
@@ -103,8 +108,8 @@ function startVisit() {
   }
   game.phase = 'arrive'; setFace();
   tireEnvie(f);
-  rayons(game.liste.length ? 'proprete' : 'coiffure');
-  // il arrive : le fauteuil pivote vers nous ; le chaton montre le premier objectif ; tout est ouvert (le rayon 🧼 d'abord s'il y a des soucis)
+  rayons(rayonDuBut());
+  // il arrive : le fauteuil pivote vers nous ; le chaton montre le premier objectif ; tout est ouvert (le rayon de ce premier objectif d'abord)
   sound('tourne');
   Scope.run(() => gsap.fromTo(clientEl, { scaleX: 0, rotation: 0 }, { scaleX: 1, duration: .55, ease: 'back.out(1.5)',
     onComplete: Scope.bind(() => { beaute(); checkEnvie(); guideArrive(); }) }));
@@ -191,7 +196,7 @@ const ACT = {
       const D = game.dents; if (!playing()) return;
       if (D && D.mousse && !D.fini && inBox(p, boucheBox(), aimant() * 2)) { rince(n); return 'keep'; }
       // pas encore brossé : il boit une gorgée, la brosse sautille (rincer, c'est après) ; jamais de refus pour l'ordre
-      if (D && !D.fini && inBox(p, boucheBox(), aimant() * 2)) { sound('gloup'); jig($('img', toolEl('brosse')) || n); return; }
+      if (D && !D.fini && inBox(p, boucheBox(), aimant() * 2)) { sound('gloup'); sautille('brosse', n); return; }
       if (overClient(p)) refuse();
     },
   },
@@ -237,13 +242,13 @@ const ACT = {
       if (!playing()) return;
       const H = game.cheveux, B = game.barbe;
       if (H && !H.fini && inEllipse(p, C().cheveux.zone, 1.3)) {
-        if (!H.mouille && !H.noeuds.some(k => k.prog)) jig($('img', toolEl('spray')) || n);   // le spray aide (sans refus)
+        if (!H.mouille && !H.noeuds.some(k => k.prog)) sautille('spray', n);   // le spray aide (sans refus)
         const presque = H.noeuds.filter(k => !k.fait && k.prog >= seuil(SETTINGS.finit));
         if (presque.length) presque.forEach(defait); else essai();
         return;
       }
       if (B && !B.fini && inEllipse(p, C().barbe.zone, 1.4)) {
-        if (!B.coupee) { frotti(); jig($('img', toolEl('ciseaux')) || n); return; }   // d'abord les mèches : les ciseaux sautillent
+        if (!B.coupee) { frotti(); sautille('ciseaux', n); return; }   // d'abord les mèches : les ciseaux sautillent
         if (B.prog >= seuil(SETTINGS.finit)) barbeFinie(); else essai();
       }
       // ailleurs (les cheveux) : on coiffe, jamais de refus

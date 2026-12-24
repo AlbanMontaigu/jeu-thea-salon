@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prépare les images peintes (Gemini, art-src/ → art/).
 
-Usage : python3 tools/peint.py [fonds] [outils] [clients] [ouvre] [coupes] [visages] [beaute] [homme] [emmele]   (sans argument : tout)
+Usage : python3 tools/peint.py [fonds] [outils] [clients] [ouvre] [coupes] [visages] [beaute] [homme] [emmele] [rayons]   (sans argument : tout)
 - fonds   : art-src/bg-l.png, bg-p.png → art/bg-l.webp, bg-p.webp
 - outils  : art-src/outils.png (planche 4×4 sur blanc) → art/<outil>.webp (tools/cutout.py)
 - clients : art-src/<client>.png (planche : 3 fois le même client, 3 expressions) → art/<client>-<expr>.webp,
@@ -324,6 +324,16 @@ def guide():
         im.save(os.path.join(OUT, n + '.webp'), quality=86, method=6); print(n, im.size)
 
 
+
+# les icônes des rayons (24/12/2026) : art-src/rayons/planche-2.png (3×3, gpt-img.py ; consigne planche-2.txt) → art/rayon-*.webp
+# (le nœud papillon, 8e case, n'est pas utilisé). Les sources vivent dans le dépôt principal (art-src est gitignoré).
+RAYONS = ['rayon-laver', 'rayon-coiffer', 'rayon-teinture', 'rayon-maquillage', 'rayon-barbier', 'rayon-parures', 'rayon-tampons', '-', 'rayon-parures-h']
+
+
+def rayons():
+    src = os.path.join(SRC, 'rayons') if os.path.isdir(os.path.join(SRC, 'rayons')) else os.path.expanduser('~/thea-jeux/jeu-thea-salon/art-src/rayons')
+    subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'cutout.py'), os.path.join(src, 'planche-2.png'), '3', '3', OUT, *RAYONS, '--max', '160'], check=True)
+
 os.makedirs(OUT, exist_ok=True)
-todo = sys.argv[1:] or ['fonds', 'outils', 'clients', 'ouvre', 'coupes', 'visages', 'beaute', 'homme', 'emmele']
+todo = sys.argv[1:] or ['fonds', 'outils', 'clients', 'ouvre', 'coupes', 'visages', 'beaute', 'homme', 'emmele', 'rayons']
 for t in todo: globals()[t]()

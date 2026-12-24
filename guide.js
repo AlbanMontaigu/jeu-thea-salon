@@ -118,7 +118,7 @@ function sansCheveux() {
   const H = game.cheveux; if (!H) return;
   H.noeuds.forEach(k => k.node.remove()); H.node.remove();
   game.cheveux = null; game.liste = game.liste.filter(s => s !== 'cheveux'); game.faits.delete('cheveux');
-  if (!game.liste.length && tabEl('proprete')) rayons(game.tab === 'proprete' ? 'coiffure' : game.tab);
+  majRayons();
   assureObjectif(); setFace(); guideMaj(false);
 }
 // le masque des cheveux (art/<id>-cheveux-<coupe>.webp) : sans lui, ni accessoire, ni craie, ni gel ne prennent
