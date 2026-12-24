@@ -76,7 +76,7 @@ body { --tab: max(44px, calc(var(--case) * .62)); }
   background: rgba(255, 255, 255, .7); box-shadow: 0 .5vmin 0 rgba(180, 90, 120, .18); transition: opacity .2s; }
 .onglet.on { background: #fff; box-shadow: 0 0 0 .6vmin #ff8fb1, 0 .5vmin 0 rgba(180, 90, 120, .25); }
 /* l'icône peinte du rayon (art/rayon-*.webp) ; repli : l'emoji (.emoji) si elle ne charge pas */
-.onglet { display: grid; place-items: center; }
+.onglet { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: hidden; }
 .onglet img { width: 80%; height: 80%; object-fit: contain; display: block; pointer-events: none; -webkit-user-drag: none; }
 .onglet:not(.on) img { opacity: .82; }
 

@@ -193,7 +193,7 @@ const want = k => !ONLY || ONLY.includes(k);
         sortes.forEach(g => (ch[g] || []).forEach(v => { const a = attenduBeaute([g, String(v)]); if (!a) { manque.push(`envie ${g}:${v} sans geste`); return; }
           [a[0], typeof a[1] === 'string' && a[1] !== 'tape' ? a[1] : null].filter(Boolean).forEach(t => { if (!outils.includes(t)) manque.push(`envie ${g}:${v} → ${t}`); }); }));
         const a = attendu(), but = a && rayonDe(a[0]);
-        const icones = $$('.onglet', ongletsEl).map(b => { const i = $('img', b); return !!(i && i.complete && i.naturalWidth) || (b.classList.contains('emoji') && !!b.textContent); });
+        const icones = $$('.onglet', ongletsEl).map(b => { const i = $('img', b); const o = b.getBoundingClientRect(), q = i && i.getBoundingClientRect(); return !!(i && i.complete && i.naturalWidth && q.top >= o.top - 1 && q.bottom <= o.bottom + 1 && q.left >= o.left - 1 && q.right <= o.right + 1) || (b.classList.contains('emoji') && !!b.textContent); });
         return { vus, pb, manque, tab: game.tab, but, a: a && a[0], icones: icones.every(Boolean), emoji: $$('.onglet.emoji', ongletsEl).length };
       });
       if (!r.pb.length && !r.manque.length && r.tab === r.but && r.icones && !r.emoji) ok(`${cl} (${soins}) : ${r.vus.join(' ')} ; ouvert ${r.tab} (${r.a})`);
