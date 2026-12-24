@@ -42,11 +42,11 @@ const fails = [];
     const a = await mesure(p);
     await p.evaluate(() => { game.liste.forEach(s => game.faits.add(s)); beaute(); }); await p.waitForTimeout(300);
     const pb = [...a.pb.map(x => 'soins : ' + x)];
-    for (const r of ['coiffure', 'deco', 'maquillage', 'bijoux']) {
+    for (const r of await p.evaluate(() => rayonsVus())) {
       await p.evaluate(r => ouvreRayon(r), r); await p.waitForTimeout(250);
       pb.push(...(await mesure(p)).pb.map(x => r + ' : ' + x));
     }
-    // le papa : ses rayons à lui (barbier, 🎩, 👔), mousse sur les joues, envie d'homme
+    // le papa : ses rayons à lui (barbier, parures d'homme), mousse sur les joues, envie d'homme
     await p.evaluate(() => { location.hash = 'c=papa&s=barbe&e=rase,moustache,chapeau:casquette&r=' + Math.random(); });
     await p.waitForFunction(() => game.phase === 'beaute' && game.client === 'papa'); await p.waitForTimeout(300);
     await p.evaluate(() => mousses().forEach(montreMousse));

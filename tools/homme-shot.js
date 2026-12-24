@@ -20,7 +20,7 @@ const SIZES = (process.argv[3] || '1280x800,800x1280,390x844').split(',').map(s 
       L.apres = [3, 3]; brille(0); brille(1);
       const [x, y] = chapeauPt('chapeau'); poseNode({ chapeau: true, k: 'chapeau', src: 'chapeau', x, y });
       poseNode({ k: 'cravate', src: 'cravate', x: c.cou[0], y: c.cou[1] - 3 }); poseNode({ k: 'lunettes-noires', src: 'lunettes-noires', x: c.lunettes[0], y: c.lunettes[1] });
-      ouvreRayon('deco');
+      ouvreRayon('parures');
     });
     await p.waitForTimeout(800); await p.screenshot({ path: path.join(OUT, `${w}x${h}-papa-fini.png`) });
     await p.close();

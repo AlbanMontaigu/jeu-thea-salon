@@ -25,7 +25,7 @@ const { start } = require('./serve');
     }
     await p.goto(s.url + '#c=fille&s=aucun&e=aucune');
     await p.waitForFunction(() => game.phase === 'beaute' && game.look.mask);
-    await p.tap('.onglet[data-r="deco"]');
+    await p.tap('.onglet[data-r="parures"]');
     await p.waitForTimeout(600);
     const [a, b] = await p.evaluate(() => [35, 65].map(x => cvEcran(presCheveu(pc(x, 15), R(35)))));
     const bow = '.outil[data-tool="noeud-rose"]';
@@ -48,7 +48,7 @@ const { start } = require('./serve');
       await p.evaluate(c => { location.hash = `c=${c}&s=aucun&e=aucune&r=${Math.random()}`; }, c);
       await p.waitForFunction(c => game.client === c && game.phase === 'beaute' && game.look.mask, c);
       await p.evaluate(k => metCoupe(k), coupe); await p.waitForTimeout(900);
-      await p.tap('.onglet[data-r="deco"]'); await p.waitForTimeout(600);
+      await p.tap('.onglet[data-r="parures"]'); await p.waitForTimeout(600);
       const [vx, vy, rx, ry] = await p.evaluate(() => C().visage);
       await drag('.outil[data-tool="fleur"]', await au(50, 83));
       await check(`${c} : fleur lâchée sur le ventre`, '');
@@ -68,7 +68,7 @@ const { start } = require('./serve');
       await p.waitForTimeout(450);
       if (!await p.evaluate(propre)) errors.push(`${tool} : état résiduel après annulation`);
     }
-    await p.tap('.onglet[data-r="coiffure"]');
+    await p.tap('.onglet[data-r="coiffer"]');
     await p.waitForTimeout(500);
     await interrompre('fer', () => { game.look.ferD = .4; }, () => game.look.ferD === 0);
     await p.evaluate(() => { location.hash = 'c=fille&s=dents&e=aucune'; });

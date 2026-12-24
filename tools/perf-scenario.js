@@ -41,12 +41,12 @@ module.exports = {
         for (let i = 0; i < 12; i++) await page.mouse.move(q.x - d.x + (i % 2 ? r : -r), q.y - d.y + i * 2, { steps: 4 });
         await page.mouse.up(); await h.wait(400);
       };
-      await h.tapEl('.onglet[data-r="deco"]'); await h.wait(500);
+      await h.tapEl('.onglet[data-r="teinture"]'); await h.wait(500);
       const hl = await where(page, () => { const v = C().visage, q = presCheveu(pc(v[0] - v[2] * 1.2, v[1]), R(30)); return cvEcran(q); });
       await frotter('craie-rose', hl, 15);
       await h.tapEl('.onglet[data-r="maquillage"]'); await h.wait(500);
       await frotter('levres-rouge', await where(page, () => pt(C().levres[0], C().levres[1])), 20);
-      await h.tapEl('.onglet[data-r="bijoux"]'); await h.wait(500);
+      await h.tapEl('.onglet[data-r="parures"]'); await h.wait(500);
       { const g = await centre(page, 'lunettes'), q = await where(page, () => pt(50, 30)); await h.drag(g.x, g.y, q.x, q.y); await h.wait(1200); }
       await h.wait(6000);
     } },
