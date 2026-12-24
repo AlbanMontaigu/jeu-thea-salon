@@ -42,6 +42,22 @@ const { start } = require('./serve');
     await check('pas de pile après déplacement', 'noeud');
     await drag('.pose.acc:has(img[src$="noeud-rose.webp"])', { x: 25, y: 350 });
     await check('retrait volontaire', '');
+    // Isoler la fin du geste : état juste avant l'interruption, sans dépendre du débit de move.
+    async function interrompre(tool, prepare, propre) {
+      const b = await p.locator(`.outil[data-tool="${tool}"]`).boundingBox();
+      await touch('touchStart', { x: b.x + b.width / 2, y: b.y + b.height / 2 });
+      await p.evaluate(prepare);
+      await touch('touchCancel');
+      await p.waitForTimeout(450);
+      if (!await p.evaluate(propre)) errors.push(`${tool} : état résiduel après annulation`);
+    }
+    await p.tap('.onglet[data-r="coiffure"]');
+    await p.waitForTimeout(500);
+    await interrompre('fer', () => { game.look.ferD = .4; }, () => game.look.ferD === 0);
+    await p.evaluate(() => { location.hash = 'c=fille&s=dents&e=aucune'; });
+    await p.waitForFunction(() => game.phase === 'beaute' && game.dents && toolEl('brosse'));
+    await p.waitForTimeout(500);
+    await interrompre('brosse', () => { ouvre(true); }, () => !game.dents.ouvert);
     if (errors.length) throw Error(errors.join('; '));
     console.log('VERDICT: OK');
   } finally { await s.close(); }

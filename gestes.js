@@ -113,7 +113,12 @@ function toolDrag(n, act) {
       last = p; moved = true;
     },
     onRelease(e) {
-      if (gesteAnnule(e)) { home(n); return; }
+      if (gesteAnnule(e)) {
+        // Garder les soins acquis, sans valider la cible sous le doigt.
+        if (n.dataset.tool === 'fer' && game.look) game.look.ferD = 0;
+        if (n.dataset.tool === 'brosse' && playing() && game.dents?.ouvert && !game.dents.prog && !game.dents.mousse) ouvre(false);
+        home(n); return;
+      }
       if (!moved) { sound('pop'); home(n); jig($('img', n)); return; }
       if (act.end(n, last || tipOf(n)) !== 'keep') home(n); else this.disable();
     },
