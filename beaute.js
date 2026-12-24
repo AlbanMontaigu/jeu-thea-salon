@@ -579,8 +579,12 @@ const PLACE = { lunettes: 'yeux', 'lunettes-noires': 'yeux', papillon: 'cou', cr
 // où tient un accessoire lâché près de q (toile) : pris dans la chevelure, pas posé sur son bord (sinon il déborde sur le front,
 // la joue ou le décor), la couronne au sommet de la tête ; incliné selon l'endroit de la tête (à plat en haut, penché sur les côtés).
 // null s'il n'y a pas de cheveux près de là.
-function accroche(q, k) {
+// moi : l'accessoire déplacé. Lâché sur un autre, il le remplace (liberePlace) ; lâché ailleurs, il se range à côté sans l'effacer.
+function accroche(q, k, moi) {
   const v = C().visage, L = game.look;
+  if (!presCheveu(q, R(30))) return null;   // lâché loin des cheveux (le ventre) : l'outil rentre dans sa case
+  const ecart = (a, x) => { const b = pc(x.x, x.y); return Math.hypot(a.x - b.x, a.y - b.y); };
+  const voisins = L.poses.filter(x => x !== moi && x.acc && ecart(q, x) > R(10));
   let h;
   if (k === 'couronne') {   // au sommet : premier cheveu de la colonne, près du milieu de la tête, la couronne un peu enfoncée
     const x = Math.max(pc(v[0] - v[2] * .55, 0).x, Math.min(pc(v[0] + v[2] * .55, 0).x, q.x)) | 0;
@@ -600,7 +604,7 @@ function accroche(q, k) {
     let best = -9;
     if (h0) for (let dy = -R(14); dy <= R(14); dy += R(2)) for (let dx = -R(14); dx <= R(14); dx += R(2)) {
       const c = { x: h0.x + dx, y: h0.y + dy };
-      if (c.y > bas || !cheveu(c.x, c.y) || dansVisage(c, 1.3)) continue;
+      if (c.y > bas || !cheveu(c.x, c.y) || dansVisage(c, 1.3) || voisins.some(x => ecart(c, x) < R(6))) continue;
       const sc = cover(c) - Math.hypot(dx, dy) / R(12) * .3;
       if (sc > best) { best = sc; h = c; }
     }
@@ -631,12 +635,23 @@ function poseBijou(n, p) {
     .add(() => spots.forEach(([x, y]) => poseNode({ k, src: k === 'boucles' ? 'boucle' : k, x, y })));
   return 'keep';
 }
+// Même règle à la pose et au déplacement : le dernier accessoire gagne.
+function liberePlace(o) {
+  const poses = game.look.poses;
+  for (let i = poses.length - 1; i >= 0; i--) {
+    const x = poses[i];
+    if (x !== o && x.acc && Math.hypot(x.x - o.x, (x.y - o.y) / C().ar) < 5) {
+      poses.splice(i, 1);
+      x.node.remove();
+    }
+  }
+}
 function poseNode(o) {
   const c = C(), L = game.look;
   const w = o.acc ? ACCS[o.k] * c.visage[2] / 16.5 : o.chapeau ? CHAPEAUX[o.k] : PLACE[o.k] === 'yeux' ? c.lunettes[2] : o.k === 'boucles' ? 4 : o.k === 'collier' ? c.cou[2] : o.k === 'cravate' ? 10 : 13;
   const ratio = RATIO[o.src === 'noeud-rose' ? 'noeud' : o.src] || 1;
   // un accessoire posé presque au même endroit qu'un autre le remplace (pas de pile)
-  if (o.acc) L.poses.filter(x => x.acc && Math.hypot(x.x - o.x, (x.y - o.y) * c.ar) < 5).forEach(x => { x.node.remove(); L.poses.splice(L.poses.indexOf(x), 1); });
+  if (o.acc) liberePlace(o);
   o.node = souci('pose ' + (o.acc ? 'acc acc-' + o.k : o.chapeau ? 'chapeau' : 'bijou bijou-' + o.k), `<img src="art/${o.src}.webp" alt="">`, o.x, o.y, w, w * c.ar * ratio);
   if (o.acc) $('img', o.node).style.rotate = (o.rot || 0).toFixed(1) + 'deg';   // l'image penche, l'ombre (sur le nœud) reste en bas
   L.poses.push(o); sound('pop');
@@ -645,7 +660,11 @@ function poseNode(o) {
   o.node.addEventListener('pointerdown', e => e.stopPropagation());
   Scope.run(() => Draggable.create(o.node, { type: 'x,y', minimumMovement: 3,
     onPress() { gsap.to(o.node, { scale: 1.12, duration: .12 }); },
-    onRelease() { repose(o, this); } }));
+    onRelease(e) {
+      if (!game.look || !game.look.poses.includes(o)) return;
+      if (gesteAnnule(e)) gsap.to(o.node, { x: 0, y: 0, scale: 1, duration: .25 });
+      else repose(o, this);
+    } }));
   fait(o.acc ? 'acc' : o.chapeau ? 'chapeau' : 'bijou');
   if (L.poses.length > 10) { const x = L.poses.find(z => z.acc); if (x) { x.node.remove(); L.poses.splice(L.poses.indexOf(x), 1); } }
 }
@@ -657,8 +676,8 @@ function repose(o, d) {
     return;
   }
   if (enBeaute() && o.acc) {
-    const a = accroche(toCv(p), o.k);
-    if (a) { placeAcc(o, a); gsap.to(o.node, { scale: 1, duration: .25 }); sound('pop'); checkEnvie(); return; }
+    const a = accroche(toCv(p), o.k, o);
+    if (a) { placeAcc(o, a); liberePlace(o); gsap.to(o.node, { scale: 1, duration: .25 }); sound('pop'); checkEnvie(); return; }
   }
   gsap.to(o.node, { x: 0, y: 0, scale: 1, duration: .3, ease: 'back.out(1.6)' });
 }
@@ -666,7 +685,7 @@ function placeAcc(o, a) {
   const [x, y] = cvPct(a.h); o.x = x; o.y = y; o.rot = a.rot;
   Object.assign(o.node.style, { left: x + '%', top: y + '%' }); $('img', o.node).style.rotate = a.rot.toFixed(1) + 'deg'; gsap.set(o.node, { x: 0, y: 0 });
 }
-function raccroche(o) { const a = accroche(pc(o.x, o.y), o.k); if (a) placeAcc(o, a); }
+function raccroche(o) { const a = accroche(pc(o.x, o.y), o.k, o); if (a) placeAcc(o, a); }
 
 /* ====== L'envie du client : une bulle d'images dans la bande du haut (jamais sur la scène) ====== */
 const envieEl = $('#envie');

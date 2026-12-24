@@ -14,7 +14,7 @@ const [W, H] = (process.argv[3] || '1280x800').split('x').map(Number);
     await p.waitForFunction(c => game.client === c && game.phase === 'beaute', c); await p.evaluate(() => { gsap.globalTimeline.timeScale(20); }); await p.waitForTimeout(300);
     for (const k of await p.evaluate(() => C().coupes)) {
       await p.evaluate(k => metCoupe(k), k); await p.waitForTimeout(500);
-      await p.evaluate(() => {
+      await p.evaluate(async () => {
         const c = C(), v = c.visage, L = game.look;
         L.poses.forEach(o => o.node.remove()); L.poses = [];
         // lâchés : au sommet, en haut à gauche, sur le côté droit, plus bas à gauche
@@ -23,11 +23,12 @@ const [W, H] = (process.argv[3] || '1280x800').split('x').map(Number);
         for (const [t, x, y] of lache) {
           const n = document.createElement('div'); n.dataset.tool = t; n.innerHTML = '<img>'; document.body.appendChild(n);   // un outil fictif : poseAcc ne lit que son nom
           const r = clientEl.getBoundingClientRect(), q = { x: r.left + x / 100 * r.width, y: r.top + y / 100 * r.height };
-          window.home = () => {}; poseAcc(n, q);
+          window.home = () => {}; poseAcc(n, q); await new Promise(r => setTimeout(r, 250));   // l'un après l'autre, comme un doigt
         }
       });
       await p.waitForTimeout(600);
       const clip = await p.evaluate(() => { const r = clientEl.getBoundingClientRect(), t = r.height * .2; return { x: r.left - r.width * .1, y: Math.max(0, r.top - t), width: r.width * 1.2, height: r.height * .7 + t }; });
+      console.log(c, k, await p.evaluate(() => game.look.poses.map(o => `${o.k} ${o.x.toFixed(0)},${o.y.toFixed(0)}`).join(' | ')));
       await p.screenshot({ path: path.join(OUT, `${W}x${H}-${c}-${k}.png`), clip });
     }
   }

@@ -100,6 +100,8 @@ function tipOf(n) { const r = $('img', n).getBoundingClientRect(), f = TIP[kindO
 // retour dans sa case ; un outil parti faire son geste tout seul ('keep') ne se reprend qu'une fois revenu
 const home = n => gsap.to(n, { x: 0, y: 0, rotation: 0, scale: 1, duration: .35, ease: 'back.out(1.6)',
   onComplete: () => { const d = Draggable.get(n); if (d && !d.enabled()) d.enable(); } });
+// Un geste interrompu par le système n'est pas un lâcher volontaire.
+const gesteAnnule = e => e && (e.type === 'touchcancel' || e.type === 'pointercancel');
 function toolDrag(n, act) {
   let last = null, moved = false;
   return Draggable.create(n, {
@@ -110,7 +112,13 @@ function toolDrag(n, act) {
       if (last) act.move(n, p, p.x - last.x, p.y - last.y);
       last = p; moved = true;
     },
-    onRelease() {
+    onRelease(e) {
+      if (gesteAnnule(e)) {
+        // Garder les soins acquis, sans valider la cible sous le doigt.
+        if (n.dataset.tool === 'fer' && game.look) game.look.ferD = 0;
+        if (n.dataset.tool === 'brosse' && playing() && game.dents?.ouvert && !game.dents.prog && !game.dents.mousse) ouvre(false);
+        home(n); return;
+      }
       if (!moved) { sound('pop'); home(n); jig($('img', n)); return; }
       if (act.end(n, last || tipOf(n)) !== 'keep') home(n); else this.disable();
     },
