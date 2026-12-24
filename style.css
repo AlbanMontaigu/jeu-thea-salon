@@ -130,6 +130,15 @@ body { --tab: max(44px, calc(var(--case) * .62)); }
   padding: 2vmin; border-radius: 4vmin; background: linear-gradient(#ffffff, #fdeef3);
   box-shadow: inset 0 0 0 .5vmin rgba(255, 255, 255, .9), inset 0 -1vmin 0 rgba(180, 90, 120, .1), 0 1vmin 2vmin rgba(150, 70, 100, .2); }
 .case { width: var(--case); height: var(--case); border-radius: 26%; background: radial-gradient(circle at 50% 40%, #ffffff, #f9e3ea); }
+/* Un godet = une cible de doigt ; aucune modification des autres rayons. */
+.case:has([data-tool="bac-teinture"]) {
+  grid-column: span 2; grid-row: span 2;
+  width: calc(2 * var(--case) + var(--gap)); height: calc(2 * var(--case) + var(--gap));
+}
+.case:has([data-tool="pinceau-teinture"]) { place-self: center; grid-row: span 2; }
+@media (orientation: landscape) {
+  .case:has([data-tool="pinceau-teinture"]) { grid-row: span 1; grid-column: span 2; }
+}
 .outil { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; position: relative; }
 .outil img { max-width: 84%; max-height: 84%; pointer-events: none; -webkit-user-drag: none; }
 .outil[data-tool="bac-teinture"] img { max-width: 100%; max-height: 100%; }

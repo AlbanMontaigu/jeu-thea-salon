@@ -350,8 +350,26 @@ const want = k => !ONLY || ONLY.includes(k);
     if (Object.keys((await L()).teinture).length) bad('teinture à sec');
     await geste('pinceau-teinture', [await ev(() => centreBac('bleu'))]);
     await geste('pinceau-teinture', fr, 4);
-    const ca = await ev(() => { const x = game.look.cvTeinture.getContext('2d').getImageData(0, 0, TOILE, game.look.cvTeinture.height).data; let n = 0; for (let i = 3; i < x.length; i += 4) if (x[i]) { if (!game.look.mask.data[i]) throw Error("hors masque"); n++; } return n; });
+    const ca = await ev(() => { const x = game.look.cvTeinture.getContext('2d').getImageData(0, 0, TOILE, game.look.cvTeinture.height).data; let n = 0; for (let i = 3; i < x.length; i += 4) if (x[i]) { if (!game.look.maskTeinture.data[i]) throw Error("hors masque"); n++; } return n; });
     if ((await L()).teinture.bleu === true && ca > 50) ok(`teinture bleue : la mèche se colore (${ca} px peints, rien hors des cheveux)`); else bad('teinture : ' + JSON.stringify((await L()).teinture) + ' ' + ca);
+    // Le coton efface la mèche jusque dans la mémoire du calque. Une autre
+    // teinture ne doit pas la ressusciter, la même doit pouvoir reprendre.
+    const reprise = await ev(() => {
+      const L = game.look, { groupes, image } = L.meches;
+      const point = g => {
+        const coeur = g.pixels.filter(p => p.a > 230);
+        const i = coeur[Math.floor(coeur.length / 2)].j / 4;
+        return { x: i % image.width, y: Math.floor(i / image.width) };
+      };
+      const gs = Object.values(groupes).filter(g => g.pixels.some(p => p.a > 230));
+      const a = gs.find(g => g.col === 'bleu'), b = gs.find(g => g !== a);
+      if (!a || !b) return false;
+      const q = point(a), alpha = () => L.cvTeinture.getContext('2d').getImageData(q.x, q.y, 1, 1).data[3];
+      ACT_BEAUTE.coton.move(null, cvEcran({ x: q.x + .5, y: q.y + .5 }), 1, 0);
+      if (alpha() || !teindre(point(b), 'rose') || alpha()) return false;
+      return teindre(q, 'bleu') && alpha() > 0;
+    });
+    if (reprise) ok('coton : aucun retour fantôme, recoloration possible'); else bad('coton puis recoloration');
     await tab('parures');
     const tete = await P(v[0] + 4, v[1] - v[3] * 2.2);
     await geste('fleur', [tete]); await p.waitForTimeout(600);
