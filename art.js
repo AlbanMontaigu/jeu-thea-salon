@@ -80,13 +80,19 @@ const BRUME = () => svg('-10 -10 20 20', `<circle r="7" fill="#e6f6ff" opacity="
 const BULLE_FX = () => svg('-10 -10 20 20', `<circle r="7" fill="#fff" stroke="#bfe9f3" stroke-width="1.4"/><circle r="2" cx="-2.5" cy="-2.5" fill="#e6f8ff"/>`);
 
 /* ====== Beauté ====== */
-// une boucle (fer à boucler) : petit ressort de cheveux, aux couleurs du poil
-const BOUCLE = (c, f) => svg('-12 -12 24 24', `<path d="M-1 -10 C8 -10 8 -3 0 -3 C-8 -3 -8 4 0 4 C8 4 8 11 -1 11" fill="none" stroke="${f}" stroke-width="5" stroke-linecap="round"/>
-  <path d="M-1 -10 C8 -10 8 -3 0 -3 C-8 -3 -8 4 0 4 C8 4 8 11 -1 11" fill="none" stroke="${c}" stroke-width="3" stroke-linecap="round"/>
-  <path d="M1 -9 C5 -9 6 -6 4 -5" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.2" stroke-linecap="round"/>`);
-// les cils (mascara) : posés sur le haut de l'œil, ils poussent (scaleY) quand on passe la brosse
-const CILS = () => svg('0 0 100 50', `<g fill="none" stroke="#2a1a22" stroke-width="5" stroke-linecap="round">
-  <path d="M10 48 Q2 30 0 14"/><path d="M28 44 Q22 22 22 4"/><path d="M50 42 Q50 20 52 0"/><path d="M72 44 Q78 22 80 4"/><path d="M90 48 Q98 30 100 14"/></g>`, 'preserve-none');
+// Localisateur commun : sommet de la paupière à y=20, coin externe à gauche.
+const CILS = () => svg('0 0 100 48', `<g fill="#391e22">
+  <path d="M0 47 C6 13 72 4 100 44 C74 15 18 19 0 47Z"/>
+  <path d="M13 34 Q0 32 -5 16 Q4 27 20 28Z M24 28 Q11 23 10 7 Q15 19 31 24Z
+    M36 24 Q25 16 28 3 Q30 16 42 22Z M49 22 Q42 13 46 5 Q46 16 54 22Z"/>
+</g>`, 'preserve-none');
+// Dégradé en arc, transparent de chaque côté ; pas de teinte sur le blanc de l’œil.
+function OMBRE(i) {
+  const id = 'poudre-' + i;
+  return svg('0 0 100 48', `<defs><radialGradient id="${id}" cx="50%" cy="98%" r="51%" gradientTransform="translate(0 -.98) scale(1 2)">
+    <stop offset=".48" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient></defs>
+    <path d="M0 47 C6 13 72 4 100 44 Q98 0 50 0 Q0 0 0 47" fill="url(#${id})"/>`, 'preserve-none');
+}
 // formes des tampons (chemins pour le canvas, dessinés dans un carré -10..10)
 const FORMES = {
   etoile: 'M0 -9 L2.4 -2.6 L9 -2.6 L3.7 1.4 L5.6 8 L0 4 L-5.6 8 L-3.7 1.4 L-9 -2.6 L-2.4 -2.6Z',
