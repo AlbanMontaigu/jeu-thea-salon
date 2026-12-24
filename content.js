@@ -83,10 +83,11 @@ const ONGLETS = {
     homme:  ['coupe-0', 'coupe-1', 'coupe-2', 'coupe-3', 'spray', 'secheur', 'gel', 'peigne'] } },
   // le barbier (homme) : blaireau trempé dans le bol → mousse sur les joues → rasoir (jouet) → serviette chaude, après-rasage, cire à moustache
   barbier:    { icone: '🪒', pour: ['homme'], outils: ['blaireau', 'bol', 'rasoir', 'serviette', 'apres', 'cire'] },
+  teinture:   { icone: '🎨', outils: ['pinceau-teinture', 'bac-teinture'] },
   deco:       { icone: { femme: '🎀', neutre: '🎀', homme: '🎩' }, outils: {
-    femme:  ['craie-rose', 'craie-bleu', 'craie-violet', 'craie-or', 'barrette', 'fleur', 'couronne', 'noeud-rose'],
-    neutre: ['craie-rose', 'craie-bleu', 'craie-violet', 'craie-or', 'barrette', 'fleur', 'couronne', 'noeud-rose'],
-    homme:  ['craie-bleu', 'craie-or', 'craie-violet', 'craie-rose', 'chapeau', 'casquette', 'couronne'] } },
+    femme:  ['barrette', 'fleur', 'couronne', 'noeud-rose'],
+    neutre: ['barrette', 'fleur', 'couronne', 'noeud-rose'],
+    homme:  ['chapeau', 'casquette', 'couronne'] } },
   maquillage: { icone: '💄', pour: ['femme'], outils: ['palette', 'pinceau', 'gros-pinceau', 'levres-rose', 'levres-rouge', 'levres-violet', 'mascara', 'coton'] },
   bijoux:     { icone: { femme: '💍', neutre: '💍', homme: '👔' }, outils: {
     femme:  ['lunettes', 'boucles', 'collier', 'papillon', 'tampon-etoile', 'tampon-coeur', 'tampon-papillon', 'paillettes'],
@@ -94,7 +95,8 @@ const ONGLETS = {
     homme:  ['lunettes-noires', 'lunettes', 'cravate', 'papillon'] } },
 };
 // les outils fixes (une tape les fait juste rebondir) : on y trempe un autre outil
-const FIXES = ['tube', 'palette', 'bol'];
+const FIXES = ['tube', 'palette', 'bol', 'bac-teinture'];
+const BAC = [['rose', .28, .275], ['bleu', .72, .275], ['violet', .28, .67], ['or', .72, .67]];
 const COULEURS = { rose: '#ff6fae', rouge: '#e8304a', violet: '#9a5cf0', bleu: '#4fb8ee', or: '#f2c230', peche: '#ff9a7a', mousse: '#f2f7ff' };
 // la palette (art/palette.webp) : ses godets (x, y en fraction de l'image) ; le pinceau prend la couleur du plus proche
 const GODETS = [['rose', .21, .38], ['bleu', .45, .38], ['violet', .21, .74], ['or', .45, .74], ['peche', .74, .56]];
@@ -108,9 +110,9 @@ const TAMPONS = { etoile: '#ffd23f', coeur: '#ff5c93', papillon: '#9a5cf0' };
 // Les valeurs viennent des rayons qu'il voit (jamais une envie qu'on ne peut pas faire) ; jamais deux fois la même envie de suite.
 // rase : rasé de près (mousse puis rasoir) ; moustache : frisée à la cire ; gel : cheveux brillants ; chapeau : chapeau ou casquette.
 const ENVIES = {
-  femme:  ['coupe', 'acc', 'rouge', 'fard', 'tampon', 'bijou', 'craie'],
-  neutre: ['coupe', 'acc', 'tampon', 'bijou', 'craie'],
-  homme:  ['coupe', 'rase', 'moustache', 'chapeau', 'bijou', 'gel', 'craie'],
+  femme:  ['coupe', 'acc', 'rouge', 'fard', 'tampon', 'bijou', 'teinture'],
+  neutre: ['coupe', 'acc', 'tampon', 'bijou', 'teinture'],
+  homme:  ['coupe', 'rase', 'moustache', 'chapeau', 'bijou', 'gel', 'teinture'],
 };
 // sans objectif (liens de test) : les idées que montre la main 👆, dans l'ordre
 const IDEES = {
@@ -137,5 +139,5 @@ const SETTINGS = {
   finit: .6,          // lâché à 60 % : le geste finit tout seul
   suite: 3,           // tout est fait : s de fête avant le client suivant (il arrive tout seul)
   attente: 8,         // … après avoir attendu qu'elle lâche l'outil qu'elle tient (au plus, en s)
-  frottis: .5,        // maquillage, craie : assez frotté pour compter (en largeurs de 10 % du client)
+  frottis: .5,        // maquillage : assez frotté pour compter (en largeurs de 10 % du client)
 };

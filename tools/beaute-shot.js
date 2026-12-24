@@ -1,5 +1,5 @@
 // Captures « client fini » (coiffure, maquillage, bijoux, envie ; une chose de l'envie reste à faire : pas de fête ni de client suivant) : node tools/beaute-shot.js [dossier] [LxH,…]
-// Chaque client reçoit une coiffure, de la craie, des boucles, un accessoire, du fard, du blush, du rouge, des cils, un tampon et des bijoux
+// Chaque client reçoit une coiffure, de la teinture, des boucles, un accessoire, du fard, du blush, du rouge, des cils, un tampon et des bijoux
 // (posés par les fonctions du jeu, pas en gestes : ce sont des captures de relecture ; les gestes sont dans play-check.js).
 const path = require('path'), fs = require('fs');
 const { start } = require('./serve');
@@ -24,7 +24,7 @@ const SIZES = (process.argv[3] || '1280x800,800x1280,390x844').split(',').map(s 
       await p.evaluate(() => {
         const c = C(), L = game.look;
         const v = c.visage, h = presCheveu(pc(v[0] - v[2] * .9, v[1] - v[3] * .6), R(30));
-        if (h) for (let i = 0; i < 25; i++) dabCheveux({ x: h.x + (i % 5) * 3, y: h.y + i * 2 }, R(4.5), COULEURS.rose, .3);
+        if (h) teindre(h, 'rose');
         const h2 = presCheveu(pc(v[0] + v[2], v[1] - v[3] * .3), R(30)); if (h2) boucle(...cvPct(h2));
         poseNode({ acc: true, k: 'fleur', src: 'fleur', x: cvPct(presCheveu(pc(v[0] + v[2] * .6, v[1] - v[3] * 1.6), R(30)) || pc(60, 5))[0], y: cvPct(presCheveu(pc(v[0] + v[2] * .6, v[1] - v[3] * 1.6), R(30)) || pc(60, 5))[1] });
         c.paupieres.forEach(z => { const P = ellipseCv(z), q = pc(z[0], z[1]); for (let i = -3; i <= 3; i++) dabDans(P, { x: q.x + i * 2, y: q.y }, R(z[2] * .75), COULEURS.violet, .25); });

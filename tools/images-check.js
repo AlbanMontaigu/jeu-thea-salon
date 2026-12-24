@@ -1,7 +1,7 @@
 // Images dont un objectif dépend, bloquées : le jeu ne propose jamais un objectif impossible, et n'en garde aucun qui le deviendrait.
 // - cheveux emmêlés (art/<id>-emmele.webp) : jamais de nœuds invisibles, le soin n'est pas proposé ; s'il ne charge qu'en cours de
 //   visite (erreur tardive), le soin est retiré proprement et le chaton passe à la suite ;
-// - masques des cheveux (art/<id>-cheveux-<coupe>.webp) : ni accessoire, ni craie, ni gel dans l'envie (rien ne s'y accrocherait) ;
+// - masques des cheveux (art/<id>-cheveux-<coupe>.webp) : ni accessoire, ni teinture, ni gel dans l'envie (rien ne s'y accrocherait) ;
 // - il reste toujours un objectif, et la fin vient toute seule.
 // node tools/images-check.js 2>&1 | tail -12 → dernière ligne VERDICT: OK|FAIL
 const { start } = require('./serve');
@@ -52,11 +52,11 @@ const fails = [], ok = m => console.log('  ok', m), bad = m => { fails.push(m); 
 
   console.log('masques des cheveux indisponibles');
   p = await page('**/*-cheveux-*.webp');
-  await p.goto(s.url + '#c=fille&s=aucun&e=acc:fleur,craie:rose,bijou:lunettes'); await p.waitForFunction(() => game.phase === 'beaute'); await p.waitForTimeout(500);
+  await p.goto(s.url + '#c=fille&s=aucun&e=acc:fleur,teinture:rose,bijou:lunettes'); await p.waitForFunction(() => game.phase === 'beaute'); await p.waitForTimeout(500);
   e = await etat(p);
-  if (e.envie.join() === 'bijou' && e.k === 'envie:bijou:lunettes') ok('fleur et craie écartées de l\'envie, il reste les lunettes'); else bad('masque : ' + JSON.stringify(e));
+  if (e.envie.join() === 'bijou' && e.k === 'envie:bijou:lunettes') ok('fleur et teinture écartées de l\'envie, il reste les lunettes'); else bad('masque : ' + JSON.stringify(e));
   const envies = await p.evaluate(() => { const a = []; for (let i = 0; i < 30; i++) a.push(...choses(3).map(it => it[0])); return [...new Set(a)]; });
-  if (!envies.some(g => ['acc', 'craie', 'gel'].includes(g))) ok('envies tirées : ' + envies.join(' ') + ' (rien qui s\'accroche aux cheveux)'); else bad('envies : ' + envies);
+  if (!envies.some(g => ['acc', 'teinture', 'gel'].includes(g))) ok('envies tirées : ' + envies.join(' ') + ' (rien qui s\'accroche aux cheveux)'); else bad('envies : ' + envies);
   await p.close();
 
   await s.close();

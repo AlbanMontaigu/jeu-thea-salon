@@ -39,6 +39,7 @@ function bulleSoin(s) {
 function bulleDe(o) {
   if (o[0] === 'soin') return bulleSoin(o[1]);
   const it = o[1], d = el('div', 'item' + (it[0] === 'coupe' ? ' vign' : ''), iconeEnvie(it));
+  if (it[0] === 'teinture') return [d, icone('pinceau-teinture', 'outil-g')];
   return it[0] === 'fard' ? [d, icone('pinceau', 'outil-g')] : [d];
 }
 
@@ -121,8 +122,13 @@ function sansCheveux() {
   if (!game.liste.length && tabEl('proprete')) rayons(game.tab === 'proprete' ? 'coiffure' : game.tab);
   assureObjectif(); setFace(); guideMaj(false);
 }
-// le masque des cheveux (art/<id>-cheveux-<coupe>.webp) : sans lui, ni accessoire, ni craie, ni gel ne prennent
-const SUR_MASQUE = ['acc', 'craie', 'gel'];
+// le masque des cheveux (art/<id>-cheveux-<coupe>.webp) : sans lui, ni accessoire, ni teinture, ni gel ne prennent
+const SUR_MASQUE = ['acc', 'teinture', 'gel'];
+function sansTeinture() {
+  if (!game.envie?.some(it => it[0] === 'teinture' && !it.ok)) return;
+  game.envie = game.envie.filter(it => it.ok || it[0] !== 'teinture');
+  assureObjectif(); guideMaj(false);
+}
 function sansMasque() {
   if (!game.envie) return;
   game.envie = game.envie.filter(it => it.ok || !SUR_MASQUE.includes(it[0]));

@@ -83,11 +83,11 @@ body { --tab: max(44px, calc(var(--case) * .62)); }
 .client { position: absolute; left: calc(100% / 12); right: calc(100% / 12); bottom: 0; height: calc(100% / 1.14); transform-origin: 50% 100%; }
 .client .expr { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; }
 .client .expr.on { opacity: 1; }
-/* calques de la beauté, du bas vers le haut : coiffure (toile haute), visage de l'expression, craie, boucles, maquillage, cils, bijoux */
+/* calques de la beauté, du bas vers le haut : coiffure (toile haute), visage de l'expression, teinture-cheveux, boucles, maquillage, cils, bijoux */
 .client .haut { position: absolute; left: 0; top: -14%; width: 100%; height: 114%; pointer-events: none; }
 .client .coupe { z-index: 1; opacity: 0; left: -10%; width: 120%; } .client .coupe.on { opacity: 1; }
 .client .visage { position: absolute; z-index: 2; opacity: 0; pointer-events: none; } .client .visage.on { opacity: 1; }
-.client .craie { z-index: 3; }
+.client .teinture-cheveux { z-index: 3; }
 .client .cheveux-fx { z-index: 4; opacity: 0; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
 .client .boucle { z-index: 4; }
 /* le gel (homme) : un lustre sur les cheveux seulement (même masque que .cheveux-fx), opacité selon ce qui est frotté */
@@ -127,6 +127,11 @@ body { --tab: max(44px, calc(var(--case) * .62)); }
 .case { width: var(--case); height: var(--case); border-radius: 26%; background: radial-gradient(circle at 50% 40%, #ffffff, #f9e3ea); }
 .outil { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; position: relative; }
 .outil img { max-width: 84%; max-height: 84%; pointer-events: none; -webkit-user-drag: none; }
+.outil[data-tool="bac-teinture"] img { max-width: 100%; max-height: 100%; }
+.outil[data-tool="pinceau-teinture"] .teinte {
+  width: 35%; aspect-ratio: 3.8; border-radius: 35%; rotate: -45deg;
+  box-shadow: inset 0 .25vmin .3vmin #fffb, inset 0 -.22vmin .3vmin #38113766;
+}
 .outil.fixe { cursor: default; }
 .vignette { background: radial-gradient(circle at 50% 40%, #fff7fb, #f4d6e2); }
 .vignette .outil img { max-width: 94%; max-height: 94%; border-radius: 22%; }

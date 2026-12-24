@@ -1,9 +1,9 @@
 /* ====== Le salon : la beauté (après les soins) — coiffer, maquiller, bijoux ======
    Tout est libre et réversible, jamais de « faux » : coiffure au choix (vignettes), vaporisateur puis sèche-cheveux, fer à boucler
-   (mèche par mèche), craies de couleur (frotter : la mèche se colore), accessoires posés sur les cheveux (au point le plus proche,
+   (mèche par mèche), teinture au pinceau, accessoires posés sur les cheveux (au point le plus proche,
    on peut les déplacer ou les enlever), fard (pinceau trempé dans la palette, sur les paupières), blush (gros pinceau, sur les joues),
    rouge à lèvres (frotter), mascara (les cils poussent), coton (efface), tampons, paillettes, bijoux.
-   Peinture (craie, maquillage) : deux canvas locaux au client (.haut), jamais de repeint plein écran.
+   Peinture (teinture, maquillage) : deux canvas locaux au client (.haut), jamais de repeint plein écran.
    Chargé avant game.js : ACT_BEAUTE rejoint ACT, BEAUTE.spray / BEAUTE.peigne prennent le relais des soins pendant la beauté. */
 
 const HAUT = 14;           // la toile des coiffures dépasse de 14 % (de la hauteur du client) au-dessus de sa tête (tools/peint.py)
@@ -18,7 +18,7 @@ const tic = {}; const toutes = (k, ms) => { const t = performance.now(); if (t -
 
 /* ====== Calques du client : coiffure, visages, peinture ====== */
 function nouveauLook() {
-  return { coupe: 'base', mouille: 0, seche: false, boucles: [], ferD: 0, craie: {}, fard: {}, blush: {}, rouge: {}, rougeDernier: null, fardDernier: null,
+  return { coupe: 'base', mouille: 0, seche: false, boucles: [], ferD: 0, teinture: {}, fard: {}, blush: {}, rouge: {}, rougeDernier: null, fardDernier: null,
     cilsP: [0, 0], tampons: {}, paillettes: 0, poses: [], bijoux: {}, couleur: {}, faits: new Set(), mask: null, maskCv: null,
     gelP: 0, savon: false, mousse: [], rasees: 0, apres: [0, 0], glints: [], cire: [0, 0], pointes: [] };
 }
@@ -30,10 +30,10 @@ function calques() {
   const vis = EXPR.map(e => { const i = el('img', 'visage'); i.src = `art/${id}-${e}-v.webp`; i.alt = ''; i.dataset.e = e;
     Object.assign(i.style, { left: vx - vrx + '%', top: vy - vry + '%', width: 2 * vrx + '%', height: 2 * vry + '%' }); return i; });
   const cv = cls => { const n = el('canvas', 'haut ' + cls); n.width = W; n.height = Hh; return n; };
-  L.cvCraie = cv('craie'); L.cvFard = cv('fard'); L.fx = el('div', 'haut cheveux-fx'); L.gel = el('div', 'haut cheveux-fx gel');
+  L.cvTeinture = cv('teinture-cheveux'); L.cvFard = cv('fard'); L.fx = el('div', 'haut cheveux-fx'); L.gel = el('div', 'haut cheveux-fx gel');
   L.frisures = el('div', 'haut cheveux-fx frisures');
   L.frisures.style.opacity = '1';
-  clientEl.append(coupe, ...vis, L.frisures, L.cvCraie, L.fx, L.gel, L.cvFard);
+  clientEl.append(coupe, ...vis, L.frisures, L.cvTeinture, L.fx, L.gel, L.cvFard);
   const paupiere = (cls, dessin, [x, y], i) => {
     const n = souci(cls, dessin(i), x, y, c.oeil, c.oeil * c.ar * .48);
     gsap.set(n, { scaleX: i ? -1 : 1, opacity: 0 });
@@ -44,7 +44,7 @@ function calques() {
   c.coupes.forEach(k => { if (k !== 'base') { const i = new Image(); i.src = `art/${id}-coupe-${k}.webp`; } });
   masque('base');
 }
-// le masque des cheveux de la coiffure (art/<client>-cheveux-<coupe>.webp) : où la craie prend, où s'accrochent les accessoires
+// le masque des cheveux de la coiffure (art/<client>-cheveux-<coupe>.webp) : où la teinture prend, où s'accrochent les accessoires
 const MASQUES = {};
 function masque(k, puis) {
   const L = game.look, src = `art/${game.client}-cheveux-${k}.webp`, W = L.cvFard.width, H = L.cvFard.height;
@@ -56,7 +56,7 @@ function masque(k, puis) {
     [L.fx, L.gel, L.frisures].forEach(n => { n.style.webkitMaskImage = n.style.maskImage = `url(${src})`; });
     if (puis) puis();
   };
-  L.mask = null;
+  L.mask = null; L.meches = null; L.teinture = {};
   const img = MASQUES[src] || (MASQUES[src] = Object.assign(new Image(), { src }));
   if (img.complete && img.naturalWidth) fini(img); else img.addEventListener('load', () => fini(img), { once: true });
   // le masque ne charge pas : l'envie ne garde rien qui en dépend (guide.js sansMasque)
@@ -93,14 +93,111 @@ function dab(x, q, r, col, a) {
   g.addColorStop(0, hexA(col, a)); g.addColorStop(1, hexA(col, 0));
   x.fillStyle = g; x.beginPath(); x.arc(q.x, q.y, r, 0, 7); x.fill();
 }
-// craie : la touche est découpée par le masque des cheveux (petit canvas de passage), puis posée sur la toile .craie
-const scr = document.createElement('canvas'); scr.width = scr.height = 64;
-function dabCheveux(q, r, col, a) {
-  const L = game.look; if (!L.maskCv) return;
-  const x = scr.getContext('2d');
-  x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, 64, 64); dab(x, { x: 32, y: 32 }, Math.min(r, 30), col, a);
-  x.globalCompositeOperation = 'destination-in'; x.drawImage(L.maskCv, q.x - 32, q.y - 32, 64, 64, 0, 0, 64, 64);
-  L.cvCraie.getContext('2d').drawImage(scr, q.x - 32, q.y - 32);
+// Repères sur les 16 silhouettes ramenées à 200 × 210. Une couette, une tresse,
+// un chignon ou un pan de frange se teignent en entier. Écarter les petites
+// traces du masque sous le menton, sur les sourcils et dans la barbe.
+function meche(id, k, x, y) {
+  const cote = x < 100 ? 1 : 2, d = Math.abs(x - 100);
+  if (id === 'papa') {
+    if (y > (k === 'boucles' && d > 36 ? 88 : 54 + Math.max(0, d - 24))) return 0;
+    return k === 'banane' ? 1 : d > 21 ? cote + 2 : cote;
+  }
+  if (id === 'ours') return y < 70 ? (k === 'couettes' ? cote + 2 : 3) : cote;
+  const fille = id === 'fille', axe = fille ? 108 : 100, ecart = Math.abs(x - axe);
+  if (k === 'couettes' && (d > (fille ? 47 : 48) || y > 80)) return cote + 2;
+  if (k === 'chignon' && y < 30 + .006 * (x - 110) ** 2 && d < 31) return 3;
+  if (fille && ((ecart - 43) / 9) ** 2 + ((y - 77) / 9) ** 2 < 1) return 0;
+  if (y > 79) {
+    if (k === 'tresse') return x > 119 ? 4 : 0;
+    if (k === 'longs' || (fille && k === 'base')) return ecart > 16 ? cote + 2 : 0;
+    return 0;
+  }
+  if (y > (fille ? 55 : 65) + Math.max(0, ecart - 22) * .55 && ecart < 35) return 0;
+  return x < axe ? 1 : 2;
+}
+// Préparer une seule fois les pixels de chaque mèche et la lumière du dessin
+// original. On ne rééchantillonne jamais une teinture précédente.
+function prepareTeinture(L) {
+  const base = L.coupe === 'base', img = base ? $('.expr.on', clientEl) : L.coupeImg;
+  if (!img?.naturalWidth || !L.mask) return;
+  const { width: w, height: h, data } = L.mask, cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d'), top = base ? h * HAUT / (100 + HAUT) : 0;
+  ctx.drawImage(img, base ? 0 : -.1 * w, top, base ? w : 1.2 * w, h - top);
+  const src = ctx.getImageData(0, 0, w, h).data, ids = new Uint8Array(w * h), groupes = {};
+  for (let i = 0; i < ids.length; i++) {
+    const j = i * 4, a = Math.min(data[j + 3], src[j + 3]);
+    if (a <= 90) continue;
+    const x = i % w, y = Math.floor(i / w), k = meche(game.client, L.coupe, x * 200 / w, y * 210 / h);
+    if (!k) continue;
+    ids[i] = k;
+    const g = groupes[k] ||= { pixels: [], somme: 0 };
+    const l = .3 * src[j] + .59 * src[j + 1] + .11 * src[j + 2];
+    g.somme += l; g.pixels.push({ j, l, a });
+  }
+  // Dégrader les lisières vers l’intérieur uniquement : même après plusieurs
+  // passages, aucun pigment dans un pixel exclu par le masque.
+  for (const g of Object.values(groupes)) for (const p of g.pixels) {
+    const i = p.j / 4;
+    let voisins = 0, bord = false;
+    for (let dy = -6; dy <= 6; dy += 2) for (let dx = -4; dx <= 4; dx += 2) {
+      const autre = ids[i + dy * w + dx];
+      if (autre) voisins++;
+      if (autre && autre !== ids[i]) bord = true;
+    }
+    if (bord) p.bord = true;
+    p.a *= .18 + .82 * (voisins / 35) ** 2;
+  }
+  L.meches = { ids, groupes, image: ctx.createImageData(w, h) };
+}
+function teindre(q, col) {
+  const L = game.look;
+  if (!L.mask || q.x < 0 || q.y < 0 || !cheveu(q.x, q.y)) return false;
+  if (!L.meches && col) prepareTeinture(L);
+  if (!L.meches) return false;
+  const { ids, groupes, image } = L.meches, g = groupes[ids[Math.floor(q.y) * image.width + Math.floor(q.x)]];
+  if (!g) return false;
+  if (g.col === col || (!g.col && !col)) return true;
+  g.col = col;
+  if (col) coloreMeche(g, image, col);
+  else for (const { j } of g.pixels) image.data[j + 3] = 0;
+  // Deux mèches de même couleur se rejoignent sans raie délavée.
+  for (const m of Object.values(groupes)) if (m.col) for (const { j, a, bord } of m.pixels) {
+    if (!bord) continue;
+    let autres = 0;
+    for (const pas of [-4, -2, 2, 4, -3 * image.width, 3 * image.width]) {
+      const voisin = groupes[ids[j / 4 + pas]];
+      if (voisin && voisin.col !== m.col) autres++;
+    }
+    image.data[j + 3] = a * .78 * (1 - autres * .15);
+  }
+  L.cvTeinture.getContext('2d').putImageData(image, 0, 0);
+  return true;
+}
+function coloreMeche(g, image, col) {
+  const rgb = COULEURS[col].slice(1).match(/../g).map(v => parseInt(v, 16)), moyen = g.somme / g.pixels.length;
+  for (const { j, l, a } of g.pixels) {
+    // Ombres et reflets autour du ton moyen propre à cette mèche (brune ou blanche).
+    const relief = (l - moyen) * 1.22;
+    for (let c = 0; c < 3; c++) image.data[j + c] = rgb[c] * (.6 + moyen / 720) + relief;
+    image.data[j + 3] = a * .78;
+  }
+}
+function centreBac(col) {
+  const r = $('img', toolEl('bac-teinture')).getBoundingClientRect(), [, x, y] = BAC.find(g => g[0] === col);
+  return { x: r.left + r.width * x, y: r.top + r.height * y };
+}
+function trempeTeinture(n, p, lache = false) {
+  const col = godet(p, 'bac-teinture', BAC); if (!col) return false;
+  const L = game.look;
+  // Sur le trajet du retour, ne pas reprendre le godet voisin en le traversant.
+  const q = centreBac(col), distance = Math.hypot(p.x - q.x, p.y - q.y);
+  if (!lache && distance >= n.distanceBac) return true;
+  n.distanceBac = distance;
+  if (L.couleur.teinture !== col) {
+    L.couleur.teinture = col; teinte(n, col); sound('blop'); game.essais = 0; armHelp();
+  }
+  return true;
 }
 // maquillage : la touche ne sort pas de sa zone (paupière, joue, lèvres)
 function dabDans(forme, q, r, col, a) {
@@ -150,7 +247,7 @@ function tapeOnglet(r) {
 // après chaque étagère : la couleur prise par les pinceaux se voit sur leur pointe
 function apresEtagere() {
   if (!game.look) return;
-  for (const k of ['pinceau', 'gros-pinceau']) { const n = toolEl(k); if (n && game.look.couleur[kindOf(k)]) teinte(n, game.look.couleur[kindOf(k)]); }
+  for (const k of ['pinceau', 'gros-pinceau', 'pinceau-teinture']) { const n = toolEl(k); if (n && game.look.couleur[kindOf(k)]) teinte(n, game.look.couleur[kindOf(k)]); }
   const bl = toolEl('blaireau'); if (bl && game.look.savon) teinte(bl, 'mousse');
 }
 function teinte(n, col) {
@@ -197,8 +294,8 @@ function metCoupe(k) {
   setFace();
   // cheveux emmêlés : la nouvelle coupe les arrange (les nœuds partent avec l'ancienne coiffure)
   if (game.cheveux && !game.cheveux.fini) game.cheveux.noeuds.filter(n => !n.fait).forEach(defait);
-  // la craie et les boucles étaient sur l'ancienne coiffure : parties avec elle ; les accessoires se raccrochent aux nouveaux cheveux
-  L.cvCraie.getContext('2d').clearRect(0, 0, L.cvCraie.width, L.cvCraie.height);
+  // la teinture et les boucles étaient sur l'ancienne coiffure : parties avec elle ; les accessoires se raccrochent aux nouveaux cheveux
+  L.cvTeinture.getContext('2d').clearRect(0, 0, L.cvTeinture.width, L.cvTeinture.height);
   L.boucles.forEach(b => b.node.remove()); L.boucles = [];
   masque(k, () => { L.poses.filter(p => p.acc).forEach(p => raccroche(p)); L.poses.filter(p => p.chapeau).forEach(placeChapeau); });
   gsap.fromTo(clientEl, { scaleY: .96 }, { scaleY: 1, duration: .45, ease: 'elastic.out(1, .4)', transformOrigin: '50% 100%' });
@@ -273,17 +370,19 @@ const ACT_BEAUTE = {
     },
     end() { game.look.ferD = 0; },
   },
-  /* craie de couleur : frotter sur les cheveux, ils prennent la couleur (seulement les cheveux : masque) */
-  craie: {
+  teinture: {
     move(n, p, dx, dy) {
-      if (!enBeaute()) return;
-      const L = game.look, col = n.dataset.tool.split('-')[1]; let touche = false;
-      trait(p, dx, dy, q => { const h = presCheveu(q, R(2.5) * aimant()); if (h) { dabCheveux(q, R(4.5), COULEURS[col], .3); touche = true; } });
-      if (!touche) return;
-      L.craie[col] = (L.craie[col] || 0) + doigt(dx, dy); frotti();
-      if (assez(L.craie[col] / (1 + game.aid))) fait('craie');
+      if (!enBeaute() || trempeTeinture(n, p)) return;
+      const L = game.look, col = L.couleur.teinture;
+      if (!col || !teindre(toCv(p), col)) return;
+      // Une mèche entière a pris : pas de frottage supplémentaire à réclamer.
+      L.teinture[col] = true; frotti(); fait('teinture');
     },
-    end(n, p) { if (enBeaute() && surClient(p) && !surCheveux(p, 6)) essai(); },
+    end(n, p) {
+      if (!enBeaute() || trempeTeinture(n, p, true) || !surClient(p)) return;
+      if (!game.look.couleur.teinture) refuse(toolEl('bac-teinture'));
+      else if (!surCheveux(p, 6)) essai();
+    },
   },
   /* pinceau fin : le tremper dans un godet de la palette, puis frotter sur les paupières */
   pinceau: {
@@ -320,12 +419,15 @@ const ACT_BEAUTE = {
     },
     end() {},
   },
-  /* coton : frotter efface (maquillage, craie, tampons, paillettes ; les cils redeviennent courts) */
+  /* coton : frotter efface (maquillage, teinture, tampons, paillettes ; les cils redeviennent courts) */
   coton: {
     move(n, p, dx, dy) {
       if (!enBeaute() || !surClient(p)) return;
-      const L = game.look, xs = [L.cvFard.getContext('2d'), L.cvCraie.getContext('2d')];
-      trait(p, dx, dy, q => xs.forEach(x => { x.save(); x.globalCompositeOperation = 'destination-out'; dab(x, q, R(5.5), '#000000', .55); x.restore(); }));
+      const L = game.look, x = L.cvFard.getContext('2d');
+      trait(p, dx, dy, q => {
+        teindre(q, null);
+        x.save(); x.globalCompositeOperation = 'destination-out'; dab(x, q, R(5.5), '#000000', .55); x.restore();
+      });
       C().cils.forEach(([x, y], i) => {
         if (!near(p, x, y, C().oeil, 1.2)) return;
         const d = doigt(dx, dy), ombre = L.ombres[i];
@@ -580,12 +682,12 @@ function boucle(x, y) {
   if (L.boucles.length >= 2) fait('boucles');
 }
 // pinceaux : la palette (godet le plus proche) donne la couleur ; puis paupières (fin) ou joues (gros)
-function godet(p) {
-  const pal = toolEl('palette'); if (!pal) return null;
+function godet(p, outil = 'palette', godets = GODETS) {
+  const pal = toolEl(outil); if (!pal) return null;
   const r = $('img', pal).getBoundingClientRect(), m = r.width * .12;
   if (p.x < r.left - m || p.x > r.right + m || p.y < r.top - m || p.y > r.bottom + m) return null;
   const fx = (p.x - r.left) / r.width, fy = (p.y - r.top) / r.height;
-  return GODETS.slice().sort((a, b) => Math.hypot(a[1] - fx, a[2] - fy) - Math.hypot(b[1] - fx, b[2] - fy))[0][0];
+  return godets.slice().sort((a, b) => Math.hypot(a[1] - fx, a[2] - fy) - Math.hypot(b[1] - fx, b[2] - fy))[0][0];
 }
 function pinceau(n, p, dx, dy, k) {
   if (!enBeaute()) return;
@@ -755,7 +857,7 @@ function choixEnvie() {
     fard: vus.includes('pinceau') ? ['rose', 'bleu', 'violet', 'or'] : [],
     tampon: a('tampon', Object.keys(TAMPONS), v => 'tampon-' + v),
     bijou: BIJOUX.filter(v => vus.includes(v)),
-    craie: a('craie', ['rose', 'bleu', 'violet', 'or'], v => 'craie-' + v),
+    teinture: ['bac-teinture', 'pinceau-teinture'].every(t => vus.includes(t) && !imgKo(`art/${t}.webp`)) ? BAC.map(g => g[0]) : [],
     chapeau: Object.keys(CHAPEAUX).filter(v => vus.includes(v)),
     rase: vus.includes('rasoir') ? [1] : [], moustache: vus.includes('cire') ? [1] : [], gel: vus.includes('gel') ? [1] : [],
   };
@@ -788,13 +890,14 @@ function tireEnvie(f) {
 }
 // l'outil d'une chose de l'envie (aide, tests)
 const outilEnvie = ([g, v]) => g === 'rouge' ? 'levres-' + v : g === 'fard' ? 'pinceau' : g === 'tampon' ? 'tampon-' + v
-  : g === 'acc' ? (v === 'noeud' ? 'noeud-rose' : v) : g === 'craie' ? 'craie-' + v : g === 'bijou' || g === 'chapeau' ? v
+  : g === 'acc' ? (v === 'noeud' ? 'noeud-rose' : v) : g === 'teinture' ? 'pinceau-teinture' : g === 'bijou' || g === 'chapeau' ? v
   : g === 'rase' ? 'rasoir' : g === 'moustache' ? 'cire' : g === 'gel' ? 'gel' : 'coupe';
 function iconeEnvie([g, v]) {
+  if (g === 'teinture') return MECHE_ICONE(COULEURS[v]);
   if (g === 'fard') return FARD_ICONE(COULEURS[v]);
   if (g === 'moustache') return MOUSTACHE_ICONE(C().poilFonce, C().poil);
   const src = g === 'coupe' ? `${game.client}-v-${v}` : g === 'acc' ? (v === 'noeud' ? 'noeud-rose' : v) : g === 'rouge' ? 'levres-' + v
-    : g === 'tampon' ? 'tampon-' + v : g === 'craie' ? 'craie-' + v : g === 'rase' ? 'rasoir' : g === 'gel' ? 'gel' : v;
+    : g === 'tampon' ? 'tampon-' + v : g === 'rase' ? 'rasoir' : g === 'gel' ? 'gel' : v;
   return `<img src="art/${src}.webp" alt="">`;
 }
 function envieOk([g, v]) {
@@ -805,7 +908,7 @@ function envieOk([g, v]) {
   if (g === 'fard') return L.fardDernier === v && assez(L.fard[v]);
   if (g === 'tampon') return !!L.tampons[v];
   if (g === 'bijou') return L.poses.some(o => !o.acc && o.k === v);
-  if (g === 'craie') return assez(L.craie[v]);
+  if (g === 'teinture') return !!L.teinture[v];
   if (g === 'chapeau') return L.poses.some(o => o.chapeau && o.k === v);
   if (g === 'rase' || g === 'moustache' || g === 'gel') return L.faits.has(g);
   return false;
@@ -835,7 +938,7 @@ function attenduBeaute(it) {
     if (g === 'fard') return L.couleur.pinceau !== v ? ['pinceau', 'palette'] : ['pinceau', boite(c.paupieres[0][0], c.paupieres[0][1], 10)];
     if (g === 'tampon') return ['tampon-' + v, boite(c.joues[0][0], c.joues[0][1])];
     if (g === 'bijou') { const s = PLACE[v] === 'yeux' ? c.lunettes : v === 'boucles' ? c.oreilles[0] : c.cou; return [v, boite(s[0], s[1])]; }
-    if (g === 'craie') return ['craie-' + v, spotCheveux()];
+    if (g === 'teinture') return L.couleur.teinture === v ? ['pinceau-teinture', spotCheveux()] : ['pinceau-teinture', 'bac-teinture', v];
     if (g === 'chapeau') return [v, boite(c.visage[0], sommet() + 4, 20)];
     if (g === 'gel') return ['gel', spotCheveux()];
     if (g === 'moustache') { const m = c.moustache[L.cire[0] >= 1 ? 1 : 0]; return ['cire', boite(m[0], m[1], 10)]; }

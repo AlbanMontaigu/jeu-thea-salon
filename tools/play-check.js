@@ -121,7 +121,7 @@ const want = k => !ONLY || ONLY.includes(k);
     console.log('ordre libre (fille) : visage → dents → cheveux, aller-retour coiffure');
     await go('c=fille&s=dents,cheveux,visage&e=aucune');
     const t0 = await ev(() => ({ tabs: $$('.onglet', ongletsEl).map(b => b.dataset.r), tab: game.tab, k: guideEl.dataset.k, on: guideEl.classList.contains('montre'), miroir: !!$('#miroir-btn') }));
-    if (t0.tabs.length === 5 && t0.tab === 'proprete' && t0.k === 'soin:dents' && t0.on && !t0.miroir) ok('dès l\'arrivée : 5 rayons ouverts, le chaton montre les dents, pas de miroir'); else bad('arrivée : ' + JSON.stringify(t0));
+    if (t0.tabs.length === 6 && t0.tab === 'proprete' && t0.k === 'soin:dents' && t0.on && !t0.miroir) ok('dès l\'arrivée : 6 rayons ouverts, le chaton montre les dents, pas de miroir'); else bad('arrivée : ' + JSON.stringify(t0));
     await tache(0);
     await tab('coiffure'); await mouille();                         // en plein visage : le spray du rayon coiffure mouille les nœuds
     await tab('proprete');
@@ -258,12 +258,12 @@ const want = k => !ONLY || ONLY.includes(k);
     if (await ev(() => game.fetes === 1 && game.dernier.client === 'papa')) ok('papa : dents rincées, tout est fait → fête'); else bad('papa fin : ' + await ev(() => game.fetes));
   }
 
-  // une visite complète en vrais gestes : coiffure (vignette), vaporisateur + sèche-cheveux, fer, craie, accessoire, fard, blush, rouge,
+  // une visite complète en vrais gestes : coiffure (vignette), vaporisateur + sèche-cheveux, fer, teinture, accessoire, fard, blush, rouge,
   // mascara, coton, tampon, bijou, paillettes ; l'envie reproduite ; le miroir ; le client suivant
   if (want('beaute')) {
     console.log('beauté : coiffure, maquillage, bijoux, envie, fin automatique'); await go('c=fille&s=aucun&e=coupe:couettes,acc:fleur,rouge:rose,bijou:collier');
     const c = await ev(() => C()), v = c.visage, L = () => ev(() => { const L = game.look; return { coupe: L.coupe, mouille: L.mouille, seche: L.seche,
-      boucles: L.boucles.length, craie: L.craie, fard: L.fard, blush: L.blush, rouge: L.rouge, cils: L.cilsP, tampons: L.tampons, pail: L.paillettes,
+      boucles: L.boucles.length, teinture: L.teinture, fard: L.fard, blush: L.blush, rouge: L.rouge, cils: L.cilsP, tampons: L.tampons, pail: L.paillettes,
       poses: L.poses.map(o => o.k), faits: [...L.faits], envie: game.envieFaite }; });
     if ((await state()).phase === 'beaute' && await ev(() => !document.querySelector('.onglet[data-r="proprete"]') && game.tab === 'coiffure' && guideEl.dataset.k === 'envie:coupe:couettes'))
       ok('sans soin : beauté tout de suite (rayon coiffure, pas de 🧼), le chaton montre la coiffure voulue'); else bad('début de la beauté : ' + await ev(() => guideEl.dataset.k));
@@ -291,12 +291,16 @@ const want = k => !ONLY || ONLY.includes(k);
     const b0 = await ev(() => { const b = game.look.boucles[0]; return pt(b.x, b.y); });
     await geste('peigne', [{ x: b0.x, y: b0.y - 20 }, b0, { x: b0.x, y: b0.y + 20 }]);
     if ((await L()).boucles === nb - 1) ok('peigne : la boucle touchée est défaite'); else bad('peigne : ' + (await L()).boucles);
-    // craie + accessoire
-    await tab('deco');
+    // teinture + accessoire
+    await tab('teinture');
     const fr = []; for (let i = 0; i < 12; i++) fr.push({ x: hl.x + (i % 2 ? 15 : -15), y: hl.y + i * 4 });
-    await geste('craie-bleu', fr, 4);
-    const ca = await ev(() => { const x = game.look.cvCraie.getContext('2d').getImageData(0, 0, TOILE, game.look.cvCraie.height).data; let n = 0; for (let i = 3; i < x.length; i += 4) if (x[i] > 20) n++; return n; });
-    if ((await L()).craie.bleu >= .5 && ca > 50) ok(`craie bleue : la mèche se colore (${ca} px peints, rien hors des cheveux)`); else bad('craie : ' + JSON.stringify((await L()).craie) + ' ' + ca);
+    await geste('pinceau-teinture', fr.slice(0, 3));
+    if (Object.keys((await L()).teinture).length) bad('teinture à sec');
+    await geste('pinceau-teinture', [await ev(() => centreBac('bleu'))]);
+    await geste('pinceau-teinture', fr, 4);
+    const ca = await ev(() => { const x = game.look.cvTeinture.getContext('2d').getImageData(0, 0, TOILE, game.look.cvTeinture.height).data; let n = 0; for (let i = 3; i < x.length; i += 4) if (x[i]) { if (!game.look.mask.data[i]) throw Error("hors masque"); n++; } return n; });
+    if ((await L()).teinture.bleu === true && ca > 50) ok(`teinture bleue : la mèche se colore (${ca} px peints, rien hors des cheveux)`); else bad('teinture : ' + JSON.stringify((await L()).teinture) + ' ' + ca);
+    await tab('deco');
     const tete = await P(v[0] + 4, v[1] - v[3] * 2.2);
     await geste('fleur', [tete]); await p.waitForTimeout(600);
     const fl = await ev(() => { const o = game.look.poses.find(o => o.k === 'fleur'); if (!o) return null; const q = pc(o.x, o.y); return cheveu(q.x, q.y); });
@@ -305,8 +309,9 @@ const want = k => !ONLY || ONLY.includes(k);
     await tab('maquillage');
     const godet = col => ev(col => { const r = $('img', toolEl('palette')).getBoundingClientRect(), g = GODETS.find(g => g[0] === col); return { x: r.left + r.width * g[1], y: r.top + r.height * g[2] }; }, col);
     const lid = await P(c.paupieres[0][0], c.paupieres[0][1]), lw = await ev(w => pw(w), c.paupieres[0][2]);
+    const avantPinceau = (await state()).refus;
     await geste('pinceau', [lid, { x: lid.x + lw, y: lid.y }]);
-    if ((await state()).refus === 1) ok('pinceau sec sur les yeux : il secoue la tête'); else bad('pinceau sec accepté');
+    if ((await state()).refus === avantPinceau + 1) ok('pinceau sec sur les yeux : il secoue la tête'); else bad('pinceau sec accepté');
     const pal = await godet('violet');
     const zig = (q, r, n) => { const a = []; for (let i = 0; i < n; i++) a.push({ x: q.x + (i % 2 ? r : -r), y: q.y }); return a; };
     await geste('pinceau', [pal, lid, ...zig(lid, lw * .7, 10)], 4);
@@ -414,6 +419,7 @@ const want = k => !ONLY || ONLY.includes(k);
       // l'envie : on suit la main 👆 (onglet, puis outil vers sa cible ; une vignette : une tape)
       for (let n = 0; n < 30 && await ev(() => game.phase === 'beaute'); n++) {
         const a = await ev(() => { const a = attendu(); if (!a) return null; const r = rayonDe(a[0]);
+          if (a[1] === 'bac-teinture') return { t: a[0], r, godet: toolEl(a[1]) && centreBac(a[2]) };
           if (a[1] === 'palette') { const it = game.envie.find(it => !it.ok), g = GODETS.find(g => g[0] === it[1]), b = toolEl('palette') && $('img', toolEl('palette')).getBoundingClientRect();
             return { t: a[0], r, godet: b ? { x: b.left + b.width * g[1], y: b.top + b.height * g[2] } : null }; }
           if (typeof a[1] === 'string' && a[1] !== 'tape') { const b = toolEl(a[1]) && $('img', toolEl(a[1])).getBoundingClientRect(); return { t: a[0], r, godet: b ? { x: b.left + b.width / 2, y: b.top + b.height / 2 } : null }; }

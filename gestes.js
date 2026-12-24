@@ -92,10 +92,10 @@ const rectSpot = (x, y, w, h) => { const r = cRect(); return { x: r.left + r.wid
    end renvoie 'keep' si l'outil part faire son geste (il revient tout seul ensuite), sinon il revient dans sa case. ====== */
 const TIP = { brosse: [.13, .38], verre: [.5, .12], spray: [.28, .12], peigne: [.5, .82], gant: [.5, .45], ciseaux: [.5, .1],
   levres: [.5, .06], noeud: [.5, .5], tube: [.5, .1],
-  secheur: [.04, .27], fer: [.07, .08], craie: [.86, .08], pinceau: [.07, .07], gros: [.6, .2], mascara: [.13, .13], coton: [.5, .5],
+  secheur: [.04, .27], fer: [.07, .08], teinture: [.18, .18], pinceau: [.07, .07], gros: [.6, .2], mascara: [.13, .13], coton: [.5, .5],
   tampon: [.36, .62], paillettes: [.05, .1],
   blaireau: [.22, .2], rasoir: [.2, .22], serviette: [.5, .6], apres: [.5, .6], cire: [.5, .45], gel: [.5, .4] };
-const kindOf = t => t.split('-')[0];
+const kindOf = t => t === 'pinceau-teinture' ? 'teinture' : t.split('-')[0];
 function tipOf(n) { const r = $('img', n).getBoundingClientRect(), f = TIP[kindOf(n.dataset.tool)] || [.5, .5]; return { x: r.left + r.width * f[0], y: r.top + r.height * f[1] }; }
 // retour dans sa case ; un outil parti faire son geste tout seul ('keep') ne se reprend qu'une fois revenu
 const home = n => gsap.to(n, { x: 0, y: 0, rotation: 0, scale: 1, duration: .35, ease: 'back.out(1.6)',
@@ -106,7 +106,7 @@ function toolDrag(n, act) {
   let last = null, moved = false;
   return Draggable.create(n, {
     type: 'x,y', zIndexBoost: true, minimumMovement: 3,
-    onPress() { last = null; moved = false; toolDrag.t = performance.now(); gsap.to(n, { scale: 1.12, duration: .12 }); },
+    onPress() { n.distanceBac = Infinity; last = null; moved = false; toolDrag.t = performance.now(); gsap.to(n, { scale: 1.12, duration: .12 }); },
     onDrag() {
       const p = tipOf(n);
       if (last) act.move(n, p, p.x - last.x, p.y - last.y);

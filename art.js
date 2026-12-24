@@ -101,7 +101,8 @@ const FORMES = {
 };
 // les lèvres du grand sourire (même dessin que LEVRES, carré 0..100) : le rouge à lèvres ne sort pas de là
 const LEVRES_D = 'M0 18 C14 8 32 -2 50 7 C68 -2 86 8 100 18 Q50 11 0 18Z M0 18 C8 62 30 100 50 100 C70 100 92 62 100 18 C90 52 70 83 50 83 C30 83 10 52 0 18Z';
-// bulle d'envie : un œil fardé de la couleur voulue, un rond de couleur (craie)
+// bulle d'envie : un œil fardé de la couleur voulue, une mèche de la couleur demandée
+const MECHE_ICONE = col => svg('0 0 48 48', `<path d="M37 3C8 3 2 20 15 31Q19 37 6 42C29 51 39 36 31 24Q22 10 37 3Z" fill="${col}" stroke="#512451" stroke-width="1.4"/><path d="M28 7Q5 16 21 32Q8 16 28 7M31 30Q33 41 16 43Q29 39 31 30" fill="white"/>`);
 const FARD_ICONE = col => svg('0 0 40 30', `<path d="M4 18 Q20 -2 36 18" fill="${col}" opacity=".85"/><path d="M4 18 Q20 4 36 18 Q20 30 4 18Z" fill="#fff" stroke="#5a3a3a" stroke-width="1.5"/><circle cx="20" cy="18" r="5" fill="#6b4a2a"/><circle cx="21.5" cy="16.5" r="1.5" fill="#fff"/>`);
 
 /* ---- le barbier (homme) ---- */

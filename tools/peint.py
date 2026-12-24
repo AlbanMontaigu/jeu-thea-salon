@@ -139,7 +139,7 @@ def ouvre():
 # plus haute (HAUT = 14 % de la hauteur au-dessus de la tête, pour un chignon, une banane) et plus large (COTE = 10 % de la largeur
 # de chaque côté, pour des couettes) : art/<client>-coupe-<coupe>.webp. Le masque des cheveux ne garde que la largeur du client.
 # Le visage de chaque expression (ellipse floutée) se pose ensuite dessus : art/<client>-<expr>-v.webp (VISAGE).
-# Avec : le masque des cheveux (art/<client>-cheveux-<coupe>.webp, pour la craie) et la vignette (art/<client>-v-<coupe>.webp).
+# Avec : le masque des cheveux (art/<client>-cheveux-<coupe>.webp, pour la teinture) et la vignette (art/<client>-v-<coupe>.webp).
 HAUT = .14
 COTE = .1
 COUPES = {'fille': ['couettes', 'chignon', 'tresse'], 'mamie': ['longs', 'tresse', 'couettes'],
@@ -237,7 +237,7 @@ def visages():
 
 
 # outils de beauté : art-src/beaute-a.png (4×4) et beaute-b.png (4×2), planches Gemini sur blanc
-BEAUTE_A = ['secheur', 'fer', 'craie-rose', 'craie-bleu', 'craie-violet', 'craie-or', 'barrette', 'fleur',
+BEAUTE_A = ['secheur', 'fer', '-', '-', '-', '-', 'barrette', 'fleur',
             'couronne', 'palette', 'pinceau', 'gros-pinceau', 'mascara', 'coton', 'boucles', 'collier']
 # le barbier et les accessoires d'homme : art-src/homme.png (4×3, gpt-img.py, 19/12/2026) ; le peigne à barbe (dernière case) n'est pas utilisé
 HOMME = ['blaireau', 'bol', 'rasoir', 'serviette', 'cire', 'apres', 'gel', 'chapeau', 'casquette', 'cravate', 'lunettes-noires', '-']

@@ -10,7 +10,7 @@ const FILES = [
   './sounds/souffle.wav', './sounds/toc.wav', './sounds/tombe.wav', './sounds/tourne.wav', './sounds/youpi.wav',
   './sounds/zip.wav', './art/barrette.webp', './art/bg-l.webp', './art/bg-p.webp', './art/boucle.webp', './art/boucles.webp',
   './art/brosse-pate.webp', './art/brosse.webp', './art/ciseaux.webp', './art/collier.webp', './art/coton.webp',
-  './art/couronne.webp', './art/craie-bleu.webp', './art/craie-or.webp', './art/craie-rose.webp', './art/craie-violet.webp',
+  './art/couronne.webp', './art/bac-teinture.webp', './art/pinceau-teinture.webp',
   './art/fer.webp', './art/fille-cheveux-base.webp', './art/fille-cheveux-chignon.webp', './art/fille-cheveux-couettes.webp',
   './art/fille-cheveux-tresse.webp', './art/fille-content-v.webp', './art/fille-content.webp', './art/fille-coupe-chignon.webp',
   './art/fille-coupe-couettes.webp', './art/fille-coupe-tresse.webp', './art/fille-grimace-v.webp', './art/fille-grimace.webp',

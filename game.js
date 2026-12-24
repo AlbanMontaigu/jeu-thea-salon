@@ -421,6 +421,13 @@ function showHelp() {
   const tool = still(() => box(t));
   if (a[1] === 'tape') { TheaKit.show({ on: [tool], tap: tool, pad: 1.5 }); return; }
   const cible = typeof a[1] === 'string' ? toolEl(a[1]) : a[1];
+  if (a[1] === 'bac-teinture') {
+    const godet = still(() => {
+      const p = centreBac(a[2]), w = cible.getBoundingClientRect().width * .44;
+      return { x: p.x - w / 2, y: p.y - w / 2, w, h: w };
+    });
+    TheaKit.show({ on: [tool, godet], from: tool, to: godet, pad: .4 }); return;
+  }
   const spot = still(() => cible instanceof Element ? box(cible) : rectSpot(...cible));
   TheaKit.show({ on: [tool, spot], from: tool, to: spot, pad: 1.5 });
 }
@@ -448,7 +455,7 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) naviga
 // images préchargées : pas de client blanc le temps du décodage quand le fauteuil pivote
 Object.keys(CLIENTS).forEach(c => EXPR.forEach(e => { const i = new Image(); i.src = `art/${c}-${e}.webp`; }));
 Object.keys(CLIENTS).forEach(c => { if (CLIENTS[c].cheveux) surErreur(Object.assign(new Image(), { src: `art/${c}-emmele.webp` }), () => {}); });
-[...new Set(['brosse-pate', 'serviette', ...Object.values(ONGLETS).flatMap(o => Array.isArray(o.outils) ? o.outils : Object.values(o.outils).flat())])].filter(t => !/^coupe-/.test(t)).forEach(t => { const i = new Image(); i.src = `art/${t}.webp`; });
+[...new Set(['brosse-pate', 'serviette', ...Object.values(ONGLETS).flatMap(o => Array.isArray(o.outils) ? o.outils : Object.values(o.outils).flat())])].filter(t => !/^coupe-/.test(t)).forEach(t => { const i = new Image(); i.src = `art/${t}.webp`; if (t.endsWith('-teinture')) surErreur(i, sansTeinture); });
 
 if (window.TheaKit) TheaKit.dock($('.bar .kit'));
 window.addEventListener('hashchange', () => { readHash(); game.visite = 0; game.fetes = 0; game.ordre = []; startVisit(); });
