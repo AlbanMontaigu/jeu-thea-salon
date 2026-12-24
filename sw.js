@@ -36,6 +36,7 @@ const FILES = [
   './art/papillon.webp', './art/peigne.webp', './art/pinceau.webp', './art/secheur.webp', './art/spray.webp',
   './art/tampon-coeur.webp', './art/tampon-etoile.webp', './art/tampon-papillon.webp', './art/tube.webp', './art/verre.webp',
   './art/apres.webp', './art/blaireau.webp', './art/bol.webp', './art/casquette.webp', './art/chapeau.webp', './art/cire.webp', './art/cravate.webp', './art/gel.webp', './art/lunettes-noires.webp', './art/rasoir.webp', './art/serviette.webp',
+  './art/rayon-laver.webp', './art/rayon-coiffer.webp', './art/rayon-teinture.webp', './art/rayon-maquillage.webp', './art/rayon-barbier.webp', './art/rayon-parures.webp', './art/rayon-parures-h.webp', './art/rayon-tampons.webp',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];
 

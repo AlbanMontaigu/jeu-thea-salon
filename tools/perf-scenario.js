@@ -48,7 +48,7 @@ module.exports = {
       await frotter('pinceau-teinture', hl, 15);
       await h.tapEl('.onglet[data-r="maquillage"]'); await h.wait(500);
       await frotter('levres-rouge', await where(page, () => pt(C().levres[0], C().levres[1])), 20);
-      await h.tapEl('.onglet[data-r="bijoux"]'); await h.wait(500);
+      await h.tapEl('.onglet[data-r="parures"]'); await h.wait(500);
       { const g = await centre(page, 'lunettes'), q = await where(page, () => pt(50, 30)); await h.drag(g.x, g.y, q.x, q.y); await h.wait(1200); }
       await h.wait(6000);
     } },

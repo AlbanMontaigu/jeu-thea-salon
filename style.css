@@ -65,7 +65,8 @@ body { --tab: max(44px, calc(var(--case) * .62)); }
   .salon { grid-template-rows: minmax(0, 1fr) auto; }
   .rayon { flex-direction: column; justify-self: center; }
   .onglets { flex-direction: row; }
-  .etagere { grid-template-columns: repeat(4, var(--case)); }
+  /* toujours 2 rangées : changer de rayon (4 ou 8 outils) ne fait sauter ni le client ni les onglets */
+  .etagere { grid-template-columns: repeat(4, var(--case)); grid-template-rows: repeat(2, var(--case)); }
 }
 .rayon { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; gap: var(--gap); align-self: center; min-width: 0; min-height: 0; }
 .onglets { display: flex; gap: max(1.2vmin, 5px); }
@@ -74,6 +75,10 @@ body { --tab: max(44px, calc(var(--case) * .62)); }
   font: calc(var(--tab) * .56)/1 "Noto Color Emoji", "Apple Color Emoji", system-ui, sans-serif;
   background: rgba(255, 255, 255, .7); box-shadow: 0 .5vmin 0 rgba(180, 90, 120, .18); transition: opacity .2s; }
 .onglet.on { background: #fff; box-shadow: 0 0 0 .6vmin #ff8fb1, 0 .5vmin 0 rgba(180, 90, 120, .25); }
+/* l'icône peinte du rayon (art/rayon-*.webp) ; repli : l'emoji (.emoji) si elle ne charge pas */
+.onglet { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; overflow: hidden; }
+.onglet img { width: 80%; height: 80%; object-fit: contain; display: block; pointer-events: none; -webkit-user-drag: none; }
+.onglet:not(.on) img { opacity: .82; }
 
 /* le client : une scène aux proportions de son image (--ar posé par le moteur), la plus grande possible dans sa case */
 .zone { position: relative; display: flex; align-items: flex-end; justify-content: center; min-height: 0; min-width: 0; container-type: size; }

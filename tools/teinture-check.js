@@ -12,7 +12,7 @@ const assert = require('node:assert/strict');
       const go = async id => {
         await p.goto(s.url + `?test=${Date.now()}#c=${id}&s=aucun&e=teinture:rose,bijou:lunettes`);
         await p.waitForFunction(id => game.client === id && game.phase === 'beaute' && !!game.look.mask, id);
-        await p.evaluate(() => ouvreRayon('teinture')); await p.waitForTimeout(600);
+        assert.equal(await p.evaluate(() => game.tab), 'teinture'); await p.waitForTimeout(600);
       };
       const drag = async (pts, cancel = false) => {
         const g = await p.evaluate(() => {

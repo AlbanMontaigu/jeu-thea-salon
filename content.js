@@ -69,30 +69,29 @@ const SOINS = {
 // (cx, cy, rx, ry) ; cils : le haut de chaque œil (oeil = largeur) ; oreilles : où pendent les boucles ; cou (x, y, largeur du collier) ;
 // lunettes (x, y, largeur). Mesurés sur <client>-ravi.webp (le visage pendant la beauté).
 
-// L'étagère des soins (rayon 🧼, toujours les mêmes, à la même place : un outil de soin inutile pour ce client le fait secouer la tête).
-const ETAGERE = ['brosse', 'tube', 'verre', 'spray', 'peigne', 'gant', 'ciseaux'];
+// Les rayons (24/12/2026, Alban : « des catégories plus représentatives ») : une idée simple par rayon, un outil dans un seul rayon.
 // Chaque client a un genre (femme, homme, neutre : l'ours en peluche) et ne voit QUE ce qui lui va (demande d'Alban, 19/12/2026) :
 // pas de refus « hors genre », ces outils n'apparaissent jamais. outils : une liste (pour tous) ou une liste par genre ;
-// pour : les genres qui ont ce rayon. icone : une par genre si besoin. Rayon 🧼 seulement s'il a des soucis ; jamais de rayon vide.
+// pour : les genres qui ont ce rayon ; si : le rayon n'apparaît que si le client a l'un de ces soucis ; jamais de rayon vide.
+// icone : art/<icone>.webp (peinte, tools/peint.py rayons), une par genre si besoin ; emoji : repli si l'image ne charge pas.
 // coupe-1… = les vignettes du client (CLIENTS.coupes). 8 outils au plus par rayon (2 × 4 cases).
+// laver : toujours les mêmes outils, à la même place (un outil de soin inutile pour ce client le fait secouer la tête).
 const ONGLETS = {
-  proprete:   { icone: '🧼', outils: ETAGERE },
-  coiffure:   { icone: '💇', outils: {
+  laver:      { icone: 'rayon-laver', emoji: '🧼', si: ['dents', 'visage'], outils: ['brosse', 'tube', 'verre', 'gant'] },
+  coiffer:    { icone: 'rayon-coiffer', emoji: '💇', outils: {
     femme:  ['coupe-0', 'coupe-1', 'coupe-2', 'coupe-3', 'spray', 'secheur', 'fer', 'peigne'],
     neutre: ['coupe-0', 'coupe-1', 'coupe-2', 'coupe-3', 'spray', 'secheur', 'fer', 'peigne'],
     homme:  ['coupe-0', 'coupe-1', 'coupe-2', 'coupe-3', 'spray', 'secheur', 'gel', 'peigne'] } },
-  // le barbier (homme) : blaireau trempé dans le bol → mousse sur les joues → rasoir (jouet) → serviette chaude, après-rasage, cire à moustache
-  barbier:    { icone: '🪒', pour: ['homme'], outils: ['blaireau', 'bol', 'rasoir', 'serviette', 'apres', 'cire'] },
-  teinture:   { icone: '🎨', outils: ['pinceau-teinture', 'bac-teinture'] },
-  deco:       { icone: { femme: '🎀', neutre: '🎀', homme: '🎩' }, outils: {
-    femme:  ['barrette', 'fleur', 'couronne', 'noeud-rose'],
-    neutre: ['barrette', 'fleur', 'couronne', 'noeud-rose'],
-    homme:  ['chapeau', 'casquette', 'couronne'] } },
-  maquillage: { icone: '💄', pour: ['femme'], outils: ['palette', 'pinceau', 'gros-pinceau', 'levres-rose', 'levres-rouge', 'levres-violet', 'mascara', 'coton'] },
-  bijoux:     { icone: { femme: '💍', neutre: '💍', homme: '👔' }, outils: {
-    femme:  ['lunettes', 'boucles', 'collier', 'papillon', 'tampon-etoile', 'tampon-coeur', 'tampon-papillon', 'paillettes'],
-    neutre: ['lunettes', 'papillon', 'tampon-etoile', 'tampon-coeur', 'tampon-papillon', 'paillettes'],
-    homme:  ['lunettes-noires', 'lunettes', 'cravate', 'papillon'] } },
+  teinture:   { icone: 'rayon-teinture', emoji: '🌈', outils: ['pinceau-teinture', 'bac-teinture'] },
+  maquillage: { icone: 'rayon-maquillage', emoji: '💄', pour: ['femme'], outils: ['palette', 'pinceau', 'gros-pinceau', 'levres-rose', 'levres-rouge', 'levres-violet', 'mascara', 'coton'] },
+  // le barbier (homme) : ciseaux de la barbe ; blaireau trempé dans le bol → mousse sur les joues → rasoir (jouet) → serviette chaude, après-rasage, cire à moustache
+  barbier:    { icone: 'rayon-barbier', emoji: '🪒', pour: ['homme'], outils: ['ciseaux', 'blaireau', 'bol', 'rasoir', 'serviette', 'apres', 'cire'] },
+  // ce qu'on pose sur lui : dans les cheveux, sur la tête, sur le nez, aux oreilles, au cou
+  parures:    { icone: { femme: 'rayon-parures', neutre: 'rayon-parures', homme: 'rayon-parures-h' }, emoji: { femme: '👑', neutre: '👑', homme: '🎩' }, outils: {
+    femme:  ['barrette', 'fleur', 'couronne', 'noeud-rose', 'lunettes', 'boucles', 'collier', 'papillon'],
+    neutre: ['barrette', 'fleur', 'couronne', 'noeud-rose', 'lunettes', 'papillon'],
+    homme:  ['chapeau', 'casquette', 'couronne', 'lunettes-noires', 'lunettes', 'cravate', 'papillon'] } },
+  tampons:    { icone: 'rayon-tampons', emoji: '⭐', pour: ['femme', 'neutre'], outils: ['tampon-etoile', 'tampon-coeur', 'tampon-papillon', 'paillettes'] },
 };
 // les outils fixes (une tape les fait juste rebondir) : on y trempe un autre outil
 const FIXES = ['tube', 'palette', 'bol', 'bac-teinture'];
