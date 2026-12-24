@@ -31,8 +31,16 @@ function calques() {
     Object.assign(i.style, { left: vx - vrx + '%', top: vy - vry + '%', width: 2 * vrx + '%', height: 2 * vry + '%' }); return i; });
   const cv = cls => { const n = el('canvas', 'haut ' + cls); n.width = W; n.height = Hh; return n; };
   L.cvCraie = cv('craie'); L.cvFard = cv('fard'); L.fx = el('div', 'haut cheveux-fx'); L.gel = el('div', 'haut cheveux-fx gel');
-  clientEl.append(coupe, ...vis, L.cvCraie, L.fx, L.gel, L.cvFard);
-  L.cils = c.cils.map(([x, y]) => { const n = souci('cils', CILS(), x, y, c.oeil, c.oeil * c.ar * .45); gsap.set(n, { scaleY: .01, opacity: 0 }); return n; });
+  L.frisures = el('div', 'haut cheveux-fx frisures');
+  L.frisures.style.opacity = '1';
+  clientEl.append(coupe, ...vis, L.frisures, L.cvCraie, L.fx, L.gel, L.cvFard);
+  const paupiere = (cls, dessin, [x, y], i) => {
+    const n = souci(cls, dessin(i), x, y, c.oeil, c.oeil * c.ar * .48);
+    gsap.set(n, { scaleX: i ? -1 : 1, opacity: 0 });
+    return n;
+  };
+  L.ombres = c.cils.map((q, i) => paupiere('ombre', OMBRE, q, i));
+  L.cils = c.cils.map((q, i) => paupiere('cils', CILS, q, i));
   c.coupes.forEach(k => { if (k !== 'base') { const i = new Image(); i.src = `art/${id}-coupe-${k}.webp`; } });
   masque('base');
 }
@@ -45,7 +53,7 @@ function masque(k, puis) {
     const m = document.createElement('canvas'); m.width = W; m.height = H;
     const x = m.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, W, H);
     L.maskCv = m; L.mask = x.getImageData(0, 0, W, H);
-    [L.fx, L.gel].forEach(n => { n.style.webkitMaskImage = n.style.maskImage = `url(${src})`; });
+    [L.fx, L.gel, L.frisures].forEach(n => { n.style.webkitMaskImage = n.style.maskImage = `url(${src})`; });
     if (puis) puis();
   };
   L.mask = null;
@@ -227,7 +235,7 @@ const BEAUTE = {
       const L = game.look;
       for (const b of L.boucles.slice()) if (near(p, b.x, b.y, 5, aimant())) {
         L.boucles.splice(L.boucles.indexOf(b), 1); sound('zip');
-        gsap.to(b.node, { scaleY: 2.2, scaleX: .2, opacity: 0, duration: .35, onComplete: () => b.node.remove() });
+        gsap.to(b.node, { opacity: 0, duration: .35, onComplete: () => b.node.remove() });
       }
       if (surCheveux(p, 3)) frotti();
     },
@@ -259,8 +267,8 @@ const ACT_BEAUTE = {
       const L = game.look, q = surCheveux(p, 4); if (!q) return;
       L.ferD += doigt(dx, dy); frotti();
       if (L.ferD < seuil(.6) || L.boucles.length >= 14) return;
-      const [x, y] = cvPct(q);
-      if (L.boucles.some(b => Math.hypot(b.x - x, (b.y - y) * C().ar) < 6)) return;
+      const [x, y] = cvPct(centreMeche(q));
+      if (L.boucles.some(b => Math.hypot(b.x - x, (b.y - y) / C().ar) < 7)) return;
       L.ferD = 0; boucle(x, y);
     },
     end() { game.look.ferD = 0; },
@@ -306,7 +314,7 @@ const ACT_BEAUTE = {
       c.cils.forEach(([x, y], i) => {
         if (!near(p, x, y, c.oeil * .9, aimant())) return;
         L.cilsP[i] = Math.min(1, L.cilsP[i] + doigt(dx, dy) / seuil(1.2)); frotti();
-        gsap.set(L.cils[i], { opacity: 1, scaleY: .3 + .9 * L.cilsP[i] });
+        gsap.set(L.cils[i], { opacity: .94 * L.cilsP[i] });
       });
       if (L.cilsP.every(v => v >= 1) && !L.faits.has('cils')) { sparkle(pt(...c.lunettes.slice(0, 2)), 8); sound('brille'); fait('cils'); }
     },
@@ -318,7 +326,13 @@ const ACT_BEAUTE = {
       if (!enBeaute() || !surClient(p)) return;
       const L = game.look, xs = [L.cvFard.getContext('2d'), L.cvCraie.getContext('2d')];
       trait(p, dx, dy, q => xs.forEach(x => { x.save(); x.globalCompositeOperation = 'destination-out'; dab(x, q, R(5.5), '#000000', .55); x.restore(); }));
-      C().cils.forEach(([x, y], i) => { if (L.cilsP[i] && near(p, x, y, C().oeil, 1.2)) { L.cilsP[i] = Math.max(0, L.cilsP[i] - doigt(dx, dy)); gsap.set(L.cils[i], { scaleY: .3 + .9 * L.cilsP[i], opacity: L.cilsP[i] ? 1 : 0 }); } });
+      C().cils.forEach(([x, y], i) => {
+        if (!near(p, x, y, C().oeil, 1.2)) return;
+        const d = doigt(dx, dy), ombre = L.ombres[i];
+        L.cilsP[i] = Math.max(0, L.cilsP[i] - d);
+        L.cils[i].style.opacity = .94 * L.cilsP[i];
+        ombre.style.opacity = Math.max(0, +ombre.style.opacity - d);
+      });
       frotti();
     },
     end() {},
@@ -517,9 +531,51 @@ function poseChapeau(n, p) {
   return 'keep';
 }
 
+// En bord de tresse ou de frange, décaler le cœur vers la matière sans sortir de la zone du geste.
+function centreMeche(q) {
+  let best = q, score = -Infinity;
+  for (let dy = -4; dy <= 4; dy += 2) for (let dx = -4; dx <= 4; dx += 2) {
+    const x = q.x + R(dx), y = q.y + R(dy), dist = Math.hypot(dx, dy);
+    if (dist > 4 || !cheveu(x, y)) continue;
+    let n = 0;
+    for (let j = -5; j <= 5; j += 2) for (let i = -5; i <= 5; i += 2) {
+      if (i*i + j*j <= 30 && cheveu(x + R(i), y + R(j))) n++;
+    }
+    if (n - dist > score) { score = n - dist; best = { x, y }; }
+  }
+  return best;
+}
 function boucle(x, y) {
-  const c = C(), L = game.look, node = souci('boucle', BOUCLE(c.poil, c.poilFonce), x, y, 8);
-  gsap.fromTo(node, { scale: 0, rotation: -90 }, { scale: 1, rotation: rand(-25, 25), duration: .4, ease: 'back.out(2)' });
+  // Enrouler la texture réelle, sans emprunter de pixels au visage ou au décor.
+  const L = game.look, base = L.coupe === 'base', img = base ? $('.expr.on', clientEl) : L.coupeImg;
+  if (!img?.naturalWidth || !L.mask) return;
+  const w = 14, h = w * C().ar, size = 96, node = el('canvas', 'souci boucle');
+  node.width = node.height = size;
+  Object.assign(node.style, { left: x + '%', top: (y + HAUT) * 100 / (100 + HAUT) + '%',
+    width: w + '%', height: h * 100 / (100 + HAUT) + '%' });
+  const ctx = node.getContext('2d'), scale = size / w;
+  ctx.drawImage(img, (w / 2 - x - (base ? 0 : 10)) * scale, (h / 2 - y - (base ? 0 : HAUT)) * size / h,
+    (base ? 100 : 120) * scale, (base ? 100 : 100 + HAUT) * size / h);
+  const src = ctx.getImageData(0, 0, size, size).data, out = ctx.createImageData(size, size);
+  const centre = pc(x, y), rayon = R(w / 2), sens = x < 50 ? 1 : -1;
+  for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) {
+    const u = (i + .5) * 2 / size - 1, v = (j + .5) * 2 / size - 1, d = Math.sqrt(u*u + v*v);
+    if (d >= 1) continue;
+    const angle = Math.atan2(v, u) + sens * 4.7 * (1 - d) ** 2;
+    const a = d * Math.cos(angle), b = d * Math.sin(angle);
+    const sx = centre.x + a * rayon, sy = centre.y + b * rayon;
+    if (!cheveu(sx, sy) || !cheveu(sx - 2, sy) || !cheveu(sx + 2, sy) || !cheveu(sx, sy - 2) || !cheveu(sx, sy + 2)) continue;
+    const from = (Math.floor((b + 1) * size / 2) * size + Math.floor((a + 1) * size / 2)) * 4;
+    const to = (j * size + i) * 4;
+    // Deux bandes de lumière suivent l'enroulement, sans changer la teinte.
+    const phase = Math.atan2(v, u) * sens - d * 12;
+    const reflet = (.15 * Math.sin(phase) + .045 * Math.sin(phase * 2)) * Math.min(1, d * 5);
+    for (let k = 0; k < 3; k++) out.data[to + k] = src[from + k] * (1 + reflet);
+    out.data[to + 3] = src[from + 3] * Math.min(1, (1 - d) * 2.5);
+  }
+  ctx.putImageData(out, 0, 0);
+  L.frisures.append(node);
+  gsap.fromTo(node, { opacity: 0 }, { opacity: 1, duration: .35 });
   L.boucles.push({ x, y, node }); sound('boing');
   if (L.boucles.length >= 2) fait('boucles');
 }
@@ -540,9 +596,11 @@ function pinceau(n, p, dx, dy, k) {
   }
   const col = L.couleur[k]; if (!col) return;
   if (k === 'pinceau') {
-    c.paupieres.forEach(z => {
+    c.paupieres.forEach((z, i) => {
       if (!inEllipse(p, z, aimant() * 1.8)) return;
-      const P = ellipseCv(z); trait(p, dx, dy, q => dabDans(P, q, R(z[2] * .75), COULEURS[col], .22));
+      const ombre = L.ombres[i];
+      ombre.style.color = COULEURS[col];
+      ombre.style.opacity = Math.min(.65, +ombre.style.opacity + doigt(dx, dy));
       L.fard[col] = (L.fard[col] || 0) + doigt(dx, dy) * 1.5; L.fardDernier = col; frotti();
     });
     if (assez(L.fard[col])) fait('fard');

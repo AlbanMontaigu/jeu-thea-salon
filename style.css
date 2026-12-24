@@ -93,7 +93,8 @@ body { --tab: max(44px, calc(var(--case) * .62)); }
 /* le gel (homme) : un lustre sur les cheveux seulement (même masque que .cheveux-fx), opacité selon ce qui est frotté */
 .client .gel { opacity: 0; background: linear-gradient(115deg, rgba(255,255,255,0) 22%, rgba(255,255,255,.55) 34%, rgba(255,255,255,0) 44%, rgba(255,255,255,0) 56%, rgba(255,255,255,.4) 66%, rgba(255,255,255,0) 76%), rgba(40, 20, 10, .22); }
 .client .fard { z-index: 5; }
-.client .cils { z-index: 6; translate: -50% -100%; transform-origin: 50% 100%; }
+.client .souci.ombre, .client .souci.cils { z-index: 6; translate: -50% -42%; transform-origin: 50% 42%; }
+.client .souci.cils svg { overflow: visible; }
 .client .pose { z-index: 7; pointer-events: auto; touch-action: none; cursor: grab; }
 /* accessoire de cheveux : ombre de contact douce et figée (sur le nœud : elle reste en bas quand l'image penche) */
 .client .pose.acc { filter: drop-shadow(0 .3vmin .35vmin rgba(80, 40, 30, .35)); }
