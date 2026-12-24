@@ -17,7 +17,7 @@ SRC, OUT = os.path.join(ROOT, 'art-src'), os.path.join(ROOT, 'art')
 EXPR = ['grimace', 'content', 'ravi']
 CLIENTS = ['fille', 'papa', 'mamie', 'ours']
 OUTILS = ['brosse', 'brosse-pate', 'tube', 'verre', 'spray', 'peigne', 'gant', 'ciseaux',
-          'levres-rose', 'levres-rouge', 'levres-violet', '-', 'noeud-rose', '-', '-', 'miroir']
+          'levres-rose', 'levres-rouge', 'levres-violet', '-', 'noeud-rose', '-', '-', '-']   # miroir : plus utilisé (24/12/2026)
 
 
 def fonds():
@@ -285,6 +285,43 @@ def beaute():
 def homme():
     cut = os.path.join(ROOT, 'tools', 'cutout.py')
     subprocess.run([sys.executable, cut, os.path.join(SRC, 'homme.png'), '4', '3', OUT, *HOMME, '--max', '300'], check=True)
+
+
+def guide():
+    """le chaton coiffeur (art-src/guide/chaton.png, chaton-dort.png, chaton-joie.png : même image, seul le visage change)
+    → art/guide.webp, guide-dort.webp, guide-joie.webp : le visage des variantes est recollé sur l'image de base (le corps reste
+    identique au pixel), puis un seul détourage (le blanc relié aux bords) pour les trois, recadré et réduit à la taille d'affichage."""
+    g = os.path.join(SRC, 'guide')
+    base = np.asarray(Image.open(os.path.join(g, 'chaton.png')).convert('RGB')).astype(float)
+    H, W = base.shape[:2]
+    yy, xx = np.mgrid[0:H, 0:W]
+    # le visage : une ellipse douce autour des yeux et de la bouche (mesurée sur la planche 1254 px)
+    k = W / 1254
+    e = ((xx - 655 * k) / (370 * k)) ** 2 + ((yy - 545 * k) / (200 * k)) ** 2
+    m = np.clip((1.25 - e) / .5, 0, 1)[..., None]
+    fg = fond_mask(base.astype(np.uint8))
+    # les trous blancs fermés (entre le bras, le peigne et la tête) sont aussi du fond : chaque tache blanche assez grande
+    # (repérées au quart de la taille, les points blancs isolés effacés par un MinFilter : quelques remplissages seulement)
+    trou = Image.fromarray((((base.min(2) >= 238) & (base.max(2) - base.min(2) <= 14) & fg) * 255).astype(np.uint8))
+    q = trou.resize((W // 4, H // 4), Image.BOX).point(lambda v: 255 if v > 200 else 0).filter(ImageFilter.MinFilter(3))
+    while True:
+        t = np.asarray(q); ys, xs = np.where(t == 255)
+        if not len(ys): break
+        ImageDraw.floodfill(q, (int(xs[0]), int(ys[0])), 128)
+        z = np.asarray(q) == 128
+        if z.sum() > 30 * k * k:
+            zz = np.asarray(Image.fromarray(z.astype(np.uint8) * 255).filter(ImageFilter.MaxFilter(5)).resize((W, H), Image.NEAREST)) > 0
+            fg[zz & (np.asarray(trou) > 0)] = False
+        q = Image.fromarray(np.where(z, 0, np.asarray(q)).astype(np.uint8)).copy()   # copie : une image tirée de numpy est en lecture seule
+    alpha = fg.astype(np.uint8) * 255
+    alpha = np.asarray(Image.fromarray(alpha).filter(ImageFilter.GaussianBlur(1.2)))
+    ys, xs = np.where(alpha > 20)
+    box = (max(0, xs.min() - 6), max(0, ys.min() - 6), min(W, xs.max() + 7), min(H, ys.max() + 1))
+    for n, src in (('guide', None), ('guide-dort', 'chaton-dort.png'), ('guide-joie', 'chaton-joie.png')):
+        a = base if src is None else base * (1 - m) + np.asarray(Image.open(os.path.join(g, src)).convert('RGB').resize((W, H))).astype(float) * m
+        im = Image.fromarray(np.dstack([a.astype(np.uint8), alpha])).crop(box)
+        im = im.resize((round(im.width * 320 / im.height), 320), Image.LANCZOS)
+        im.save(os.path.join(OUT, n + '.webp'), quality=86, method=6); print(n, im.size)
 
 
 os.makedirs(OUT, exist_ok=True)
