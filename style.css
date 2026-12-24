@@ -5,8 +5,8 @@ html { background: #f6c9d6; }
 html, body { margin: 0; height: 100%; overflow: hidden; touch-action: none; overscroll-behavior: none;
   user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
-/* --bar : hauteur de la bande (boutons + place de la date du kit au-dessus) ; --btn : boutons du kit (≥ 44 px) */
-body { --btn: max(9vmin, 44px); --bar: calc(max(12vmin, 50px) + 2.4vmin + max(9px, 1.4vmin)); --pad: 2vmin; --gap: 1.8vmin;
+/* --bar : hauteur de la bande (le guide + place de la date du kit au-dessus) ; --btn : boutons du kit (≥ 44 px) ; --guide : le chaton */
+body { --btn: max(9vmin, 44px); --guide: max(15vmin, 60px); --bar: calc(var(--guide) + 2.4vmin + max(9px, 1.4vmin) + .8vmin); --pad: 2vmin; --gap: 1.8vmin;
   height: 100vh; height: 100dvh; display: grid; grid-template-rows: calc(var(--bar) + var(--sat, 0px)) minmax(0, 1fr);
   background: #f6c9d6 url(art/bg-l.webp) center 100% / cover no-repeat;
   font-family: system-ui, "Noto Color Emoji", "Apple Color Emoji", sans-serif; }
@@ -18,22 +18,34 @@ body { --btn: max(9vmin, 44px); --bar: calc(max(12vmin, 50px) + 2.4vmin + max(9p
   --tk-size: var(--btn); --tk-help-size: max(11vmin, 46px);
   background: linear-gradient(rgba(255, 255, 255, .7), rgba(255, 255, 255, .45)); box-shadow: 0 .4vmin 1.2vmin rgba(150, 70, 100, .12); }
 .bar .kit { display: flex; align-items: center; gap: max(1.4vmin, 4px); }
-/* l'envie du client : une bulle d'images (pas de texte), entre l'aide et le miroir */
-.envie { display: none; align-items: center; gap: max(1vmin, 4px); height: var(--btn); padding: .5vmin max(1.4vmin, 6px); min-width: 0;
-  border-radius: calc(var(--btn) / 2); background: #fff; box-shadow: 0 0 0 .5vmin #ffd6e4, 0 .5vmin 1vmin rgba(150, 70, 100, .2); }
-.envie.on { display: flex; }
-.envie .item { position: relative; height: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; flex: none; }
-.envie .item > img, .envie .item > svg { max-width: 92%; max-height: 92%; display: block; }
-.envie .etoile { position: absolute; right: -12%; top: -14%; width: 50%; height: 50%; opacity: 0; }
-.envie .item.ok .etoile { opacity: 1; }
-/* envie exaucée : la bulle devient dorée jusqu'au client suivant */
-.envie.faite { background: #fff6cf; box-shadow: 0 0 0 .6vmin #ffd23f, 0 .5vmin 1vmin rgba(150, 110, 20, .3); }
-.envie .etoile svg { width: 100%; height: 100%; display: block; }
-/* le miroir : quand Théa a fini (toujours au même endroit, à droite de la bande) */
-.miroir-btn { margin-left: auto; flex: none; width: var(--tk-help-size); height: var(--tk-help-size); padding: .8vmin; border-radius: 50%; cursor: pointer;
-  border: .6vmin solid #ffb3cd; background: #fff; box-shadow: 0 .6vmin 0 #ffb3cd; visibility: hidden; touch-action: manipulation; }
-.miroir-btn.on { visibility: visible; }
-.miroir-btn img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; }
+/* le guide : un chaton coiffeur à droite de la bande, sa bulle à sa gauche (un objectif à la fois, en images ; pas un bouton).
+   Il cligne et se balance en CSS (décoration sans fin : FRAMEWORK § 17) ; GSAP ne touche qu'au transform de .g-chat et à .g-obj. */
+.guide { margin-left: auto; flex: none; display: flex; align-items: center; gap: calc(var(--guide) * .16); height: var(--guide); min-width: 0; pointer-events: none; }
+.guide * { pointer-events: none !important; }
+.g-bulle { position: relative; display: flex; height: calc(var(--guide) * .78); padding: calc(var(--guide) * .06) calc(var(--guide) * .12);
+  border-radius: calc(var(--guide) * .39); background: #fff; box-shadow: 0 0 0 .5vmin #ffd6e4, 0 .5vmin 1vmin rgba(150, 70, 100, .2);
+  opacity: 0; transition: opacity .25s; }
+.guide.montre .g-bulle { opacity: 1; }
+.g-bulle::after { content: ""; position: absolute; left: 100%; top: 55%; translate: -1px -50%; border-style: solid; border-color: transparent transparent transparent #fff;
+  border-width: calc(var(--guide) * .09) 0 calc(var(--guide) * .09) calc(var(--guide) * .15); }
+.guide.fete .g-bulle { background: #fff6cf; box-shadow: 0 0 0 .6vmin #ffd23f, 0 .5vmin 1vmin rgba(150, 110, 20, .3); }
+.guide.fete .g-bulle::after { border-left-color: #fff6cf; }
+.g-obj { display: flex; align-items: center; gap: calc(var(--guide) * .08); height: 100%; }
+.g-obj .item { position: relative; height: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; flex: none; }
+.g-obj .item > img, .g-obj .item > svg { max-width: 92%; max-height: 92%; display: block; }
+.g-obj .outil-g { height: 86%; }
+.g-obj .vign > img { max-width: 100%; max-height: 100%; border-radius: 22%; }
+/* la loupe : une copie du client (ses calques) vue par une fenêtre ronde, sur le souci à arranger */
+.loupe { border-radius: 50%; overflow: hidden; isolation: isolate; background: #fbe3ec; box-shadow: inset 0 0 0 .45vmin #ffc2d6; }
+.loupe .client { position: absolute; right: auto; bottom: auto; transform: none; }
+.g-chat { position: relative; height: 100%; aspect-ratio: 255 / 320; transform-origin: 50% 90%; }
+.g-chat img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; animation: g-bob 2.6s ease-in-out infinite; }
+.g-chat .g-d, .g-chat .g-j { opacity: 0; }
+.g-chat .g-d { animation: g-bob 2.6s ease-in-out infinite, g-cligne 4.3s steps(1) infinite; }
+.guide.joie .g-o, .guide.joie .g-d { opacity: 0; animation: g-bob 2.6s ease-in-out infinite; }
+.guide.joie .g-j { opacity: 1; }
+@keyframes g-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -.7vmin; } }
+@keyframes g-cligne { 0% { opacity: 0; } 93% { opacity: 1; } 97% { opacity: 0; } }
 
 /* ---------- Le salon : [client] | étagère (paysage) ; client puis étagère (portrait) ---------- */
 .salon { position: relative; display: grid; gap: var(--gap); min-height: 0; min-width: 0;
@@ -84,7 +96,7 @@ body { --tab: max(44px, calc(var(--case) * .62)); }
 .client .cils { z-index: 6; translate: -50% -100%; transform-origin: 50% 100%; }
 .client .pose { z-index: 7; pointer-events: auto; touch-action: none; cursor: grab; }
 /* accessoire de cheveux : ombre de contact douce et figée (sur le nœud : elle reste en bas quand l'image penche) */
-.client .pose.acc, .reflet .pose.acc { filter: drop-shadow(0 .3vmin .35vmin rgba(80, 40, 30, .35)); }
+.client .pose.acc { filter: drop-shadow(0 .3vmin .35vmin rgba(80, 40, 30, .35)); }
 .client .pose.acc img { transform-origin: 50% 60%; }
 .client .bijou-boucles { translate: -50% 0; }
 .client .bijou-collier { translate: -50% 0; }
@@ -125,11 +137,3 @@ body { --tab: max(44px, calc(var(--case) * .62)); }
 .spark { position: absolute; left: 0; top: 0; }
 #fx > .spark { will-change: transform, opacity; } /* un petit calque chacune, rastérisé une fois (FRAMEWORK § 17) */
 .spark svg { width: 100%; height: 100%; display: block; }
-.flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
-/* le miroir à main de la fin : le client s'y voit (copie de son image, retournée) */
-.miroir { position: absolute; left: 50%; top: 64%; translate: -50% -50%; width: 44%; aspect-ratio: 241 / 360; z-index: 2; pointer-events: none; }
-.miroir > img { position: absolute; inset: 0; width: 100%; height: 100%; }
-.miroir .verre { position: absolute; left: 13%; top: 7.5%; width: 74%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #cfeaf6; z-index: 1; }
-.miroir .verre::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: linear-gradient(135deg, rgba(255,255,255,.55), rgba(255,255,255,0) 35%, rgba(255,255,255,0) 70%, rgba(255,255,255,.3)); }
-.miroir .reflet { position: absolute; transform: scaleX(-1); }
-.miroir .reflet .expr { position: absolute; inset: 0; width: 100%; height: 100%; }

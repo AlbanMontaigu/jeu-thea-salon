@@ -1,5 +1,5 @@
 // Mise en page : 6 tailles (tablette et téléphone, paysage et portrait), étagère des soins puis chaque rayon de la beauté, puis une rotation.
-// Rien ne défile, rien ne se chevauche (boutons de la bande, envie, miroir, client, onglets, étagère), outils ≥ 44 px et ≥ 12 vmin, tout dans l'écran,
+// Rien ne défile, rien ne se chevauche (boutons de la bande, le guide et sa bulle, client, onglets, étagère), outils ≥ 44 px et ≥ 12 vmin, tout dans l'écran,
 // coin de la date (haut droit) libre. node tools/overlap-check.js 2>&1 | tail -20 → dernière ligne VERDICT: OK|FAIL
 const { start } = require('./serve');
 const SIZES = [[1280, 800], [800, 1280], [1024, 768], [390, 844], [844, 390], [360, 640]];
@@ -13,10 +13,15 @@ const fails = [];
     const dans = (r, m = 1) => r.l >= -m && r.t >= -m && r.r <= W + m && r.b <= H + m;
     if (document.documentElement.scrollHeight > H + 1 || document.documentElement.scrollWidth > W + 1) pb.push('la page défile');
     const scene = R(document.getElementById('scene')), et = R(document.getElementById('etagere'));
-    const btns = [...document.querySelectorAll('.bar .tk-btn, .bar .tk-help, #miroir-btn.on, .onglet')].map(R);
-    const envie = document.querySelector('#envie.on');
-    if (envie) { const e = R(envie); if (!dans(e)) pb.push('envie hors écran'); if (inter(e, scene) > 1) pb.push('envie sur le client');
-      btns.forEach((b, i) => { if (inter(b, e) > 1) pb.push('bouton ' + i + ' sur l\'envie'); }); }
+    const btns = [...document.querySelectorAll('.bar .tk-btn, .bar .tk-help, .onglet')].map(R);
+    // le guide (chaton + bulle, toujours là) : sa zone à lui, jamais sur le client, l'étagère, un bouton, ni dans le coin de la date
+    const gd = document.getElementById('guide'), gb = gd.querySelector('.g-bulle'), gc = gd.querySelector('.g-chat');
+    if (!gd.classList.contains('montre') && !document.querySelector('.guide.fete')) pb.push('guide sans bulle');
+    for (const [nom, e] of [['bulle du guide', R(gb)], ['chaton', R(gc)]]) {
+      if (!dans(e)) pb.push(nom + ' hors écran'); if (inter(e, scene) > 1) pb.push(nom + ' sur le client'); if (inter(e, et) > 1) pb.push(nom + ' sur l\'étagère');
+      if (e.r > W - 10 * vmin && e.t < 3.5 * vmin) pb.push(nom + ' dans le coin de la date');
+      btns.forEach((b, i) => { if (inter(b, e) > 1) pb.push('bouton ' + i + ' sur ' + nom); }); }
+    if (inter(R(gb), R(gc)) > 1) pb.push('bulle sur le chaton');
     const outils = [...document.querySelectorAll('.outil')].map(n => [n.dataset.tool, R(n)]);
     if (!dans(scene)) pb.push('client hors écran');
     if (inter(scene, et) > 1) pb.push('client sous l\'étagère');

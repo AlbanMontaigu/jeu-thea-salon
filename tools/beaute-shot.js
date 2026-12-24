@@ -1,4 +1,4 @@
-// Captures « client fini » (coiffure, maquillage, bijoux, envie) : node tools/beaute-shot.js [dossier] [LxH,…]
+// Captures « client fini » (coiffure, maquillage, bijoux, envie ; une chose de l'envie reste à faire : pas de fête ni de client suivant) : node tools/beaute-shot.js [dossier] [LxH,…]
 // Chaque client reçoit une coiffure, de la craie, des boucles, un accessoire, du fard, du blush, du rouge, des cils, un tampon et des bijoux
 // (posés par les fonctions du jeu, pas en gestes : ce sont des captures de relecture ; les gestes sont dans play-check.js).
 const path = require('path'), fs = require('fs');
@@ -12,7 +12,7 @@ const SIZES = (process.argv[3] || '1280x800,800x1280,390x844').split(',').map(s 
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     const clients = w === 1280 ? ['fille', 'papa', 'mamie', 'ours'] : ['fille', 'mamie'];
     for (const c of clients) {
-      await p.goto(s.url + `#c=${c}&s=aucun&e=coupe:${{ fille: 'couettes', papa: 'banane', mamie: 'longs', ours: 'houppette' }[c]},bijou:lunettes&r=${Math.random()}`);
+      await p.goto(s.url + `#c=${c}&s=aucun&e=coupe:${{ fille: 'couettes', papa: 'banane', mamie: 'longs', ours: 'houppette' }[c]},${{ fille: 'bijou:collier', papa: 'bijou:cravate', mamie: 'bijou:collier', ours: 'tampon:coeur' }[c]}&r=${Math.random()}`);
       await p.waitForFunction(() => game.phase === 'beaute'); await p.evaluate(() => { gsap.globalTimeline.timeScale(20); });
       await p.waitForTimeout(200);
       if (w === 1280 && c === 'fille') await p.screenshot({ path: path.join(OUT, `${w}x${h}-${c}-avant.png`) });

@@ -51,6 +51,8 @@ function masque(k, puis) {
   L.mask = null;
   const img = MASQUES[src] || (MASQUES[src] = Object.assign(new Image(), { src }));
   if (img.complete && img.naturalWidth) fini(img); else img.addEventListener('load', () => fini(img), { once: true });
+  // le masque ne charge pas : l'envie ne garde rien qui en dépend (guide.js sansMasque)
+  surErreur(img, () => { if (game.look === L && L.coupe === k) sansMasque(); });
 }
 
 /* ====== Repère de la toile (canvas) : écran ↔ toile ↔ % du client ====== */
@@ -104,9 +106,8 @@ function levresCv() {
 }
 const dansVisage = (q, k = 1) => { const [cx, cy, rx, ry] = C().visage, c = pc(cx, cy); return ((q.x - c.x) / (R(rx) * k)) ** 2 + ((q.y - c.y) / (RH(ry) * k)) ** 2 <= 1; };
 
-/* ====== Ce qui compte (envie, réaction au miroir) ====== */
+/* ====== Ce qui compte (envie) ====== */
 function fait(k) { const L = game.look; if (!L.faits.has(k)) { L.faits.add(k); } game.essais = 0; armHelp(); checkEnvie(); }
-const score = () => game.look ? game.look.faits.size : 0;
 const assez = v => (v || 0) >= SETTINGS.frottis;
 const doigt = (dx, dy) => Math.hypot(dx, dy) / pw(10);   // chemin du doigt en largeurs de 10 % du client
 
@@ -120,7 +121,7 @@ const parGenre = v => Array.isArray(v) || typeof v !== 'object' ? v : v[genre()]
 const outilsDe = r => { const o = ONGLETS[r]; return o.pour && !o.pour.includes(genre()) ? [] : parGenre(o.outils) || []; };
 const rayonsVus = () => Object.keys(ONGLETS).filter(r => (r !== 'proprete' || game.liste.length) && outilsDe(r).length);
 const proposes = () => rayonsVus().flatMap(outilsDe);
-const rayonDe = t => t === 'miroir' ? null : outilsDe(game.tab).includes(t) ? game.tab : rayonsVus().find(k => outilsDe(k).includes(t));
+const rayonDe = t => outilsDe(game.tab).includes(t) ? game.tab : rayonsVus().find(k => outilsDe(k).includes(t));
 function rayons(k) {
   ongletsEl.replaceChildren(...rayonsVus().map(r => {
     const b = el('button', 'onglet', parGenre(ONGLETS[r].icone)); b.dataset.r = r; b.type = 'button';
@@ -158,12 +159,9 @@ function teinte(n, col) {
 function beaute() {
   game.phase = 'beaute'; setFace(); sound('youpi');
   if (!tabEl(game.tab)) rayons(rayonsVus()[0]);
-  miroirBtn(true); armHelp();
+  armHelp();
   Scope.run(() => gsap.fromTo($$('.onglet', ongletsEl), { scale: .4 }, { scale: 1, duration: .35, stagger: .06, ease: 'back.out(2.5)' }));
 }
-const miroirEl = $('#miroir-btn');
-function miroirBtn(on) { miroirEl.classList.toggle('on', on); }
-miroirEl.addEventListener('pointerdown', () => { if (!enBeaute()) return; sound('pop'); bump(miroirEl); fin(); });
 
 /* ====== Coiffure au choix (une tape sur la vignette : peigne et ciseaux tournent autour de la tête, la coiffure change) ====== */
 function choisitCoupe(k, n) {
@@ -687,12 +685,12 @@ function placeAcc(o, a) {
 }
 function raccroche(o) { const a = accroche(pc(o.x, o.y), o.k, o); if (a) placeAcc(o, a); }
 
-/* ====== L'envie du client : une bulle d'images dans la bande du haut (jamais sur la scène) ====== */
-const envieEl = $('#envie');
-// ce que ce client peut vouloir : seulement des choses qu'il voit dans ses rayons (son genre)
+/* ====== L'envie du client : des objectifs que montre le guide (guide.js), après les soucis ====== */
+// ce que ce client peut vouloir : seulement des choses qu'il voit dans ses rayons (son genre) ;
+// sans le masque de ses cheveux (image indisponible), rien de ce qui s'y accroche
 function choixEnvie() {
   const c = C(), vus = proposes(), a = (g, ks, outil) => ks.filter(v => vus.includes(outil(v)));
-  return {
+  const ch = {
     coupe: c.coupes.slice(1),
     acc: a('acc', Object.keys(ACCS), v => v === 'noeud' ? 'noeud-rose' : v),
     rouge: a('rouge', ['rose', 'rouge', 'violet'], v => 'levres-' + v),
@@ -703,18 +701,31 @@ function choixEnvie() {
     chapeau: Object.keys(CHAPEAUX).filter(v => vus.includes(v)),
     rase: vus.includes('rasoir') ? [1] : [], moustache: vus.includes('cire') ? [1] : [], gel: vus.includes('gel') ? [1] : [],
   };
+  if (imgKo(`art/${game.client}-cheveux-base.webp`)) SUR_MASQUE.forEach(g => { ch[g] = []; });
+  return ch;
 }
 const ENVIE_AVANT = {};   // la dernière envie de chaque client : jamais deux fois la même de suite
-function tireEnvie(f) {
-  game.envieFaite = false; game.envie = null; envieEl.classList.remove('faite');
-  const ch = choixEnvie(), possible = ([g, v]) => (ch[g] || []).map(String).includes(String(v));
-  if (f && f.e) { const e = f.e.map(([g, v]) => [g, v || '1']).filter(possible); game.envie = e.length ? e : null; return; }
-  if (game.visite > 1 && Math.random() > SETTINGS.envie) return;
-  const n = game.visite === 1 ? 2 : pick([2, 3]), genres = (ENVIES[genre()] || []).filter(g => (ch[g] || []).length);
+// n choses tirées parmi ce qui lui va (chacune d'un genre différent)
+function choses(n) {
+  const ch = choixEnvie(), genres = (ENVIES[genre()] || []).filter(g => (ch[g] || []).length);
   let e, cle, k = 0;
   do { e = shuffle(genres).slice(0, n).map(g => [g, String(pick(ch[g]))]); cle = e.map(String).sort().join('|'); }
   while (cle === ENVIE_AVANT[game.client] && k++ < 6);
   ENVIE_AVANT[game.client] = cle;
+  return e;
+}
+// toujours une envie : 2 à 4 objectifs en tout avec les soucis (le premier client : 1 souci + 2 envies).
+// #e=… (tests) : son envie, sans ce qui n'est pas dans ses rayons ; e=aucune : pas d'envie (avec s=aucun : aucun objectif, on joue librement)
+function tireEnvie(f) {
+  game.envieFaite = false; game.envie = null; game.sansObjectif = false;
+  const ch = choixEnvie(), possible = ([g, v]) => (ch[g] || []).map(String).includes(String(v));
+  if (f && f.e) {
+    const e = f.e.map(([g, v]) => [g, v || '1']).filter(possible); game.envie = e.length ? e : null;
+    if (!game.envie && !game.liste.length) { if (f.e.length || !(f.s && f.s[0] === 'aucun')) game.envie = choses(1); else game.sansObjectif = true; }
+    return;
+  }
+  const s = game.liste.length, a = Math.max(1, 2 - s), b = Math.min(3, 4 - s);
+  const e = choses(game.visite === 1 ? 2 : a + Math.floor(Math.random() * (b - a + 1)));
   game.envie = e.length ? e : null;
 }
 // l'outil d'une chose de l'envie (aide, tests)
@@ -728,17 +739,6 @@ function iconeEnvie([g, v]) {
     : g === 'tampon' ? 'tampon-' + v : g === 'craie' ? 'craie-' + v : g === 'rase' ? 'rasoir' : g === 'gel' ? 'gel' : v;
   return `<img src="art/${src}.webp" alt="">`;
 }
-function montreEnvie() {
-  envieEl.replaceChildren(); envieEl.classList.toggle('on', !!game.envie);
-  if (!game.envie) return;
-  game.envie.forEach(it => { const d = el('div', 'item', iconeEnvie(it) + `<span class="etoile">${STAR('#ffd23f')}</span>`); envieEl.appendChild(d); });
-  // la bulle part de la tête du client et va se ranger en haut
-  const r = envieEl.getBoundingClientRect(), v = C().visage, t = pt(v[0], v[1] - v[3]);
-  Scope.run(() => gsap.from(envieEl, { x: t.x - r.left - r.width / 2, y: t.y - r.top - r.height / 2, scale: .2, opacity: 0, duration: .6, ease: 'back.out(1.4)' }));
-  sound('ding');
-  checkEnvie();
-}
-function cacheEnvie() { envieEl.classList.remove('on'); }
 function envieOk([g, v]) {
   const L = game.look; if (!L) return false;
   if (g === 'coupe') return L.coupe === v;
@@ -752,31 +752,22 @@ function envieOk([g, v]) {
   if (g === 'rase' || g === 'moustache' || g === 'gel') return L.faits.has(g);
   return false;
 }
+// une chose de l'envie faite (même en avance) : comptée pour de bon ; le guide passe à la suite (guide.js guideMaj)
 function checkEnvie() {
   if (!game.envie || !enBeaute()) return;
-  const items = $$('.item', envieEl);
-  game.envie.forEach((it, i) => {
-    if (it.ok || !envieOk(it)) return;
-    it.ok = true; const d = items[i]; if (!d) return;
-    d.classList.add('ok'); sound('ding');
-    gsap.fromTo($('.etoile', d), { scale: 0 }, { scale: 1, duration: .4, ease: 'back.out(3)' }); bump(d);
-  });
-  if (!game.envieFaite && game.envie.every(it => it.ok)) {
-    game.envieFaite = true; game.look.faits.add('envie'); sound('envie'); party();
-    envieEl.classList.add('faite');   // la bulle devient dorée jusqu'au client suivant
-    const v = C().visage; hearts(pt(v[0], v[1] - v[3]), 14); sparkle(pt(v[0], v[1]), 12);
-    Scope.run(() => gsap.to(clientEl, { keyframes: { y: [0, -vm(4), 0, -vm(3), 0], rotation: [0, -3, 3, 0, 0] }, duration: 1.1, transformOrigin: '50% 100%' }));
-    bump(envieEl);
-  }
+  let neuf = false;
+  game.envie.forEach(it => { if (!it.ok && envieOk(it)) { it.ok = true; neuf = true; } });
+  if (!game.envieFaite && game.envie.every(it => it.ok)) { game.envieFaite = true; game.look.faits.add('envie'); }
+  if (neuf) guideMaj();
 }
 
-/* ====== Aide pendant la beauté : l'envie d'abord (une chose pas encore faite), sinon une idée, sinon le miroir ====== */
+/* ====== Aide pendant la beauté : la chose de l'envie que montre le guide (it), sinon une idée ====== */
 function spotCheveux() {
   const v = C().visage, h = game.look.mask && presCheveu(pc(v[0], v[1] - v[3] * 1.7), R(25));
   const [x, y] = h ? cvPct(h) : [v[0], v[1] - v[3] * 1.5];
   return [x, y, 12, 12 * C().ar];
 }
-function attenduBeaute() {
+function attenduBeaute(it) {
   const c = C(), L = game.look, ar = c.ar;
   const boite = (x, y, w = 12) => [x, y, w, w * ar];
   const geste = ([g, v]) => {
@@ -795,12 +786,11 @@ function attenduBeaute() {
       return b ? ['rasoir', boite(b.x, b.y, 10)] : L.savon ? ['blaireau', boite(z[0], z[1], z[2] * 2)] : ['blaireau', 'bol'];
     }
   };
-  const reste = (game.envie || []).find(it => !envieOk(it));
+  const reste = it || (game.envie || []).find(it => !envieOk(it));
   if (reste) return geste(reste);
-  // pas d'envie (ou faite) : une idée qu'on n'a pas encore essayée (selon son genre, IDEES), puis le miroir
+  // pas d'envie (ou faite) : une idée qu'on n'a pas encore essayée (selon son genre, IDEES)
   const faite = ([g]) => g === 'coupe' ? L.coupe !== 'base' : g === 'acc' ? L.poses.some(o => o.acc) : g === 'bijou' ? L.poses.some(o => !o.acc && !o.chapeau)
     : g === 'chapeau' ? L.poses.some(o => o.chapeau) : g === 'tampon' ? Object.keys(L.tampons).length > 0 : L.faits.has(g);
   const i = (IDEES[genre()] || []).find(x => !faite(x));
-  if (i && !game.envieFaite) return geste(i);
-  return ['miroir', 'tape'];
+  return i ? geste(i) : null;
 }

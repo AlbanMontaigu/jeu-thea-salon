@@ -12,11 +12,11 @@ const SIZES = (args[1] || '1280x800,390x844').split(',').map(s => s.split('x').m
     const p = await s.browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
     for (const c of ['fille', 'mamie', 'ours']) {
-      await p.goto("about:blank"); await p.goto(s.url + `#c=${c}&s=cheveux&e=aucune&r=${Math.random()}`);
+      await p.goto("about:blank"); await p.goto(s.url + `#c=${c}&s=cheveux&e=bijou:lunettes&r=${Math.random()}`);
       await p.waitForFunction(c => game.client === c && game.phase === 'beaute', c); await p.evaluate(() => { gsap.globalTimeline.timeScale(20); }); await p.waitForTimeout(300);
       if (tous) { await p.evaluate(() => { window.espaces = pts => pts; SOINS.cheveux.noeuds = [99]; game.visite = 0; startVisit(); }); await p.waitForFunction(() => game.phase === 'beaute'); }
       await p.waitForTimeout(400);
-      const clip = await p.evaluate(() => { const r = $('.client').getBoundingClientRect(), t = r.height * .2; return { x: r.left, y: Math.max(0, r.top - t), width: r.width, height: r.height * .75 + t }; });
+      const clip = await p.evaluate(() => { const r = $('#client').getBoundingClientRect(), t = r.height * .2; return { x: r.left, y: Math.max(0, r.top - t), width: r.width, height: r.height * .75 + t }; });
       const shot = async n => { await p.screenshot({ path: path.join(OUT, `${w}x${h}-${c}-${n}.png`) }); await p.screenshot({ path: path.join(OUT, `${w}x${h}-${c}-${n}-zoom.png`), clip }); };
       await shot('emmele');
       await p.evaluate(() => game.cheveux.noeuds.forEach(k => { k.prog = .5; gsap.set(k.node, { opacity: 1 - .7 * k.prog }); }));

@@ -1,10 +1,12 @@
 /* ====== Le salon : moteur ======
    Un client s'assoit dans le fauteuil, parfois avec 1 ou 2 soucis (dents sales, cheveux emmêlés, visage barbouillé, barbe hirsute) :
    Théa prend le bon outil sur l'étagère et fait le vrai geste (frotter, peigner vers le bas, couper les mèches, rincer).
-   Et le cœur du jeu (beaute.js) : coiffer et maquiller par rayons (onglets) ; souvent il a une envie (bulle en haut).
+   Et le cœur du jeu (beaute.js) : coiffer et maquiller par rayons (onglets) ; il a toujours une envie.
+   Le guide (guide.js, un chaton coiffeur dans la bande du haut) montre un objectif à la fois : les soucis, puis l'envie.
    Aucun ordre imposé (Alban, 19/12/2026) : soins, coiffure, maquillage dans l'ordre qu'on veut, un soin laissé à moitié garde
    sa progression ; seul l'ordre d'un geste réaliste reste, avec tolérance (la brosse va chercher le dentifrice toute seule).
-   Le bouton miroir : il se regarde, fête, client suivant. Mauvais outil : il secoue gentiment la tête. Jamais de « faux ». Briques : gestes.js. */
+   Tout est fait : bravo, fête, et le client suivant arrive tout seul (plus de miroir, Alban 24/12/2026).
+   Mauvais outil : il secoue gentiment la tête (le chaton aussi). Jamais de « faux ». Briques : gestes.js. */
 
 const EXPR = ['grimace', 'content', 'ravi', 'ouvre'];   // ouvre : « aaah », la bouche grande ouverte pour la brosse
 const game = {
@@ -50,18 +52,19 @@ function espaces(pts, k, d) {
 }
 function nextClient() {
   if (game.visite === 0 && game.forced && game.forced.c && CLIENTS[game.forced.c]) return game.forced.c;   // #c= : premier client seulement
-  if (!game.ordre.length) game.ordre = shuffle(Object.keys(CLIENTS)).filter((c, i) => i || c !== game.client);
+  if (!game.ordre.some(c => c !== game.client)) game.ordre = shuffle(Object.keys(CLIENTS));
+  if (game.ordre[0] === game.client) game.ordre.push(game.ordre.shift());   // jamais deux fois de suite le même
   return game.ordre.shift();
 }
 function startVisit() {
-  Scope.reset(); clearHelp(); $$('.miroir', sceneEl).forEach(m => m.remove());
-  if (game.finT) { game.finT.kill(); game.finT = null; }
+  Scope.reset(); clearHelp(); guideCache(); game.attente = 0;
   game.client = nextClient();
   const c = C(), f = game.visite === 0 && game.forced; game.visite++;
   // la propreté n'est que l'entrée : 1 souci au premier client, puis 0, 1 ou 2
-  const n = game.visite === 1 ? 1 : pick([0, 1, 1, 2]);
-  game.liste = f && f.s ? f.s.filter(s => c.soins.includes(s)) : shuffle(c.soins).slice(0, Math.min(n, c.soins.length));
-  game.faits = new Set(); game.pate = false; game.vuSale = false; game.essais = 0; game.aid = 0;
+  // un soin dont l'image manque (cheveux emmêlés : art/<id>-emmele.webp) n'est pas proposé
+  const n = game.visite === 1 ? 1 : pick([0, 1, 1, 2]), dispo = s => s !== 'cheveux' || !imgKo(`art/${game.client}-emmele.webp`);
+  game.liste = (f && f.s ? f.s.filter(s => c.soins.includes(s)) : shuffle(c.soins).slice(0, Math.min(n, c.soins.length))).filter(dispo);
+  game.faits = new Set(); game.pate = false; game.essais = 0; game.aid = 0;
   game.dents = game.cheveux = game.visage = game.barbe = null;
   sceneEl.style.setProperty('--ar', c.ar); sceneEl.style.setProperty('--arh', c.ar * 1.2 / (1 + HAUT / 100));
   clientEl.replaceChildren(...EXPR.map(e => { const i = el('img', 'expr'); i.src = `art/${game.client}-${e}.webp`; i.alt = ''; i.dataset.e = e; return i; }));
@@ -81,6 +84,8 @@ function startVisit() {
     const mouille = souci('mouille', MOUILLE(), z[0], z[1], z[2] * 2, z[3] * 2); gsap.set(mouille, { opacity: 0 });
     game.cheveux = { n: 0, mouille: false, fini: false, node: mouille, t: 0,
       noeuds: espaces(c.cheveux.noeuds, k, 14).map(([x, y], i) => ({ x, y, prog: 0, fait: false, node: souci('noeud', NOEUD_CHEVEUX(game.client, x, y, c.cheveux.taille, c.ar), x, y, c.cheveux.taille) })) };
+    // la peinture des nœuds ne charge pas (hors ligne sans cache, réseau coupé) : jamais de nœuds invisibles, le soin est retiré
+    const H = game.cheveux; game.cheveux.noeuds.forEach(k => surErreur($('img', k.node), () => { if (game.cheveux === H) sansCheveux(); }));
   }
   if (game.liste.includes('visage')) {
     const k = pick(SOINS.visage.taches), col = game.client === 'ours' ? pick([MIEL, SALETES[1]]) : pick(SALETES);
@@ -99,10 +104,10 @@ function startVisit() {
   game.phase = 'arrive'; setFace();
   tireEnvie(f);
   rayons(game.liste.length ? 'proprete' : 'coiffure');
-  // il arrive : le fauteuil pivote vers nous ; il montre son envie ; tout est ouvert (le rayon 🧼 d'abord s'il y a des soucis)
+  // il arrive : le fauteuil pivote vers nous ; le chaton montre le premier objectif ; tout est ouvert (le rayon 🧼 d'abord s'il y a des soucis)
   sound('tourne');
   Scope.run(() => gsap.fromTo(clientEl, { scaleX: 0, rotation: 0 }, { scaleX: 1, duration: .55, ease: 'back.out(1.5)',
-    onComplete: Scope.bind(() => { montreEnvie(); beaute(); }) }));
+    onComplete: Scope.bind(() => { beaute(); checkEnvie(); guideArrive(); }) }));
 }
 
 /* ====== L'étagère ====== */
@@ -128,7 +133,7 @@ function fillShelf(list) {
 /* ====== Réactions du client ====== */
 // rien à faire avec cet outil là où on le pose : il secoue gentiment la tête ; montre l'outil qu'il faudrait avant (hint)
 function refuse(hint) {
-  game.refus++; sound('non'); essai();
+  game.refus++; sound('non'); essai(); guideNon();
   Scope.run(() => gsap.to(clientEl, { keyframes: { rotation: [0, -3, 3, -2.5, 2.5, 0] }, duration: .6, transformOrigin: '50% 70%' }));
   if (hint) jig($('img', hint) || hint);
 }
@@ -147,9 +152,9 @@ function fini(soin, p) {
   setFace();
   Scope.run(() => gsap.to(clientEl, { keyframes: { y: [0, -vm(1.5), 0], scale: [1, 1.03, 1] }, duration: .45, transformOrigin: '50% 100%' }));
   if (propre()) { later(.35, () => hearts(pt(50, 30), 8)); sound('youpi'); }
-  armHelp();
+  armHelp(); guideMaj();
 }
-const reussi = () => { game.essais = 0; game.utileT = performance.now(); armHelp(); };
+const reussi = () => { game.essais = 0; game.utileT = performance.now(); armHelp(); guideMaj(); };
 
 /* ====== Les gestes de chaque outil (gestes.js toolDrag : move pendant le glisser, end au lâcher) ====== */
 const ACT = {
@@ -360,51 +365,9 @@ function barbeFinie() {
   const [bx, by] = C().barbe.zone; fini('barbe', pt(bx, by));
 }
 
-/* ====== La fin (bouton miroir) : il se regarde dans le miroir à main, réagit (plus il y a de choses faites, plus il est content),
-   photo-flash (rien n'est gardé) ; puis le fauteuil pivote : client suivant.
-   S'il reste de la saleté, la première fois il la montre gentiment (elle sautille, 🧼 aussi) et on revient jouer ;
-   au miroir suivant, il part quand même (jamais bloqué) ====== */
-function fin() {
-  if (game.phase !== 'beaute') return;
-  game.phase = 'fin'; clearHelp(); setFace(); miroirBtn(false);
-  const sale = !propre() && !game.vuSale;
-  const c = C(), m = el('div', 'miroir', `<div class="verre"><div class="reflet"></div></div><img src="art/miroir.webp" alt="">`);
-  // le reflet : une copie du client tel qu'il est (coiffure, maquillage, bijoux), retournée, son visage au centre du verre
-  const ref = $('.reflet', m), Z = 2.3, [ox, oy] = [c.levres[0], c.levres[1] - (game.client === 'ours' ? 9 : 10)];
-  ref.append(...[...clientEl.children].filter(x => x.classList.contains('on') || x.classList.contains('gel') || (x.classList.contains('souci') && !x.hidden) || x.tagName === 'CANVAS')
-    .map(x => { const k = x.cloneNode(true); if (x.tagName === 'CANVAS') k.getContext('2d').drawImage(x, 0, 0); return k; }));
-  Object.assign(ref.style, { width: Z * 100 + '%', height: Z * 100 / c.ar + '%', left: (50 - (100 - ox) * Z) + '%', top: (50 - oy * Z / c.ar) + '%' });
-  sceneEl.appendChild(m);
-  if (sale) return montreSale(m, ox, oy);
-  // plus il est propre et beau, plus il est content
-  const n = score() + game.faits.size - restants().length, fete = (n >= 4 || game.envieFaite) && propre();
-  const flash = el('div', 'flash'); fx.appendChild(flash);
-  Scope.run(() => gsap.timeline({ onComplete: Scope.bind(leave) })
-    .fromTo(m, { y: vm(30), opacity: 0, rotation: -10 }, { y: 0, opacity: 1, rotation: 0, duration: .6, ease: 'back.out(1.6)' })
-    .add(() => { sound('youpi'); hearts(pt(ox, oy), 5 + Math.min(n, 6) * 2); if (n >= 2) party(); }, '+=.2')
-    .to(clientEl, fete ? { keyframes: { rotation: [0, -4, 4, -4, 4, 0], y: [0, -vm(3), 0, -vm(3), 0, 0] }, duration: 1.4, ease: 'power1.inOut', transformOrigin: '50% 100%' }
-      : { keyframes: { y: [0, -vm(2), 0] }, duration: .7, transformOrigin: '50% 100%' }, '<')
-    .add(() => { if (fete) { party(); sparkle(pt(ox, oy - 15), 14); } })
-    // photo : clic-clac, l'écran flashe en blanc (rien n'est enregistré)
-    .add(() => sound('clic'), '+=.2')
-    .fromTo(flash, { opacity: 0 }, { opacity: .85, duration: .08 })
-    .to(flash, { opacity: 0, duration: .4 })
-    .add(() => flash.remove())
-    .to(m, { y: vm(30), opacity: 0, duration: .35, ease: 'power2.in' }, '+=.6')
-    .add(() => m.remove()));
-}
-// il se voit encore sale : il montre (la saleté et le rayon 🧼 sautillent, dans le miroir aussi), puis on rejoue
-function montreSale(m, ox, oy) {
-  game.vuSale = true;
-  const sales = $$('.souci', clientEl).filter(x => !x.hidden && /dents-sales|noeud|tache|meche/.test(x.className) && +getComputedStyle(x).opacity > .1);
-  Scope.run(() => gsap.timeline({ onComplete: Scope.bind(() => { m.remove(); game.phase = 'beaute'; setFace(); miroirBtn(true); armHelp(); }) })
-    .fromTo(m, { y: vm(30), opacity: 0, rotation: -10 }, { y: 0, opacity: 1, rotation: 0, duration: .6, ease: 'back.out(1.6)' })
-    .to(clientEl, { keyframes: { rotation: [0, -2, 2, 0] }, duration: .6, transformOrigin: '50% 100%' }, '+=.2')
-    .add(() => { sound('non'); sales.forEach(x => jig(x)); $$('.reflet .souci', m).forEach(x => jig(x)); if (tabEl('proprete')) jig(tabEl('proprete')); })
-    .to(m, { y: vm(30), opacity: 0, duration: .35, ease: 'power2.in' }, '+=1.1'));
-}
+/* ====== La fin : guide.js toutFini (tous les objectifs faits : bravo, fête) → leave : le fauteuil pivote, client suivant ====== */
 function leave() {
-  game.phase = 'depart'; sound('tourne'); cacheEnvie();
+  game.phase = 'depart'; sound('tourne'); guideCache();
   Scope.run(() => gsap.to(clientEl, { scaleX: 0, duration: .4, ease: 'power2.in', onComplete: Scope.bind(() => startVisit()) }));
 }
 
@@ -416,18 +379,15 @@ const aide = window.TheaKit && TheaKit.help ? TheaKit.help({ into: $('.bar'), id
 if (aide.button) $('.bar .kit').after(aide.button);
 function clearHelp() { aide.stop(); }
 function armHelp() { if (game.phase === 'beaute') aide.arm(); else aide.stop(); }
-// le geste attendu : [outil, cible (x, y, w, h en % du client), élément, ou 'tape'] ; une chose utile maintenant, sans ordre imposé :
-// dans le rayon 🧼 (ou sans envie à faire) un souci restant, sinon l'envie, une idée, le miroir (attenduBeaute, beaute.js)
+// le geste attendu : [outil, cible (x, y, w, h en % du client), élément, ou 'tape'] : celui de l'objectif que montre le chaton
+// (guide.js objCourant : un souci restant, sinon une chose de l'envie ; attenduBeaute, beaute.js) ; sans objectif, une idée
 function attendu() {
-  const s = attenduSoin(), envie = game.envie && game.envie.some(it => !envieOk(it));
-  return s && (game.tab === 'proprete' || !envie) ? s : attenduBeaute();
+  const o = objCourant();
+  return o ? (o[0] === 'soin' ? attenduSoin(o[1]) : attenduBeaute(o[1])) : attenduBeaute();
 }
-function attenduSoin() {
+function attenduSoin(seul) {
   const c = C();
-  // le soin commencé d'abord (il garde sa progression), sinon le premier restant
-  const enCours = restants().find(s => s === 'dents' ? game.dents.prog || game.pate : s === 'cheveux' ? game.cheveux.mouille || game.cheveux.noeuds.some(k => k.fait)
-    : s === 'visage' ? game.visage.taches.some(t => t.fait) : game.barbe.meches.some(m => m.fait));
-  for (const s of enCours ? [enCours] : restants()) {
+  for (const s of seul ? [seul] : restants()) {
     if (game.faits.has(s)) continue;
     if (s === 'dents') {
       const D = game.dents, [x, y, w, h] = c.dents;
@@ -457,7 +417,7 @@ function showHelp() {
   // l'outil est dans un autre rayon : on montre d'abord l'onglet (une tape)
   const r = rayonDe(a[0]);
   if (r && r !== game.tab) { const o = tabEl(r), b = still(() => box(o)); TheaKit.show({ on: [b], tap: b, pad: 1.5 }); return; }
-  const t = a[0] === 'miroir' ? $('#miroir-btn') : toolEl(a[0]); if (!t) return;
+  const t = toolEl(a[0]); if (!t) return;
   const tool = still(() => box(t));
   if (a[1] === 'tape') { TheaKit.show({ on: [tool], tap: tool, pad: 1.5 }); return; }
   const cible = typeof a[1] === 'string' ? toolEl(a[1]) : a[1];
@@ -487,9 +447,10 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 // images préchargées : pas de client blanc le temps du décodage quand le fauteuil pivote
 Object.keys(CLIENTS).forEach(c => EXPR.forEach(e => { const i = new Image(); i.src = `art/${c}-${e}.webp`; }));
-[...new Set(['brosse-pate', 'miroir', 'serviette', ...Object.values(ONGLETS).flatMap(o => Array.isArray(o.outils) ? o.outils : Object.values(o.outils).flat())])].filter(t => !/^coupe-/.test(t)).forEach(t => { const i = new Image(); i.src = `art/${t}.webp`; });
+Object.keys(CLIENTS).forEach(c => { if (CLIENTS[c].cheveux) surErreur(Object.assign(new Image(), { src: `art/${c}-emmele.webp` }), () => {}); });
+[...new Set(['brosse-pate', 'serviette', ...Object.values(ONGLETS).flatMap(o => Array.isArray(o.outils) ? o.outils : Object.values(o.outils).flat())])].filter(t => !/^coupe-/.test(t)).forEach(t => { const i = new Image(); i.src = `art/${t}.webp`; });
 
 if (window.TheaKit) TheaKit.dock($('.bar .kit'));
-window.addEventListener('hashchange', () => { readHash(); game.visite = 0; startVisit(); });
+window.addEventListener('hashchange', () => { readHash(); game.visite = 0; game.fetes = 0; game.ordre = []; startVisit(); });
 readHash();
 startVisit();

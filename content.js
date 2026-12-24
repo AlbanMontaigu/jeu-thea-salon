@@ -104,7 +104,7 @@ const BIJOUX = ['lunettes', 'lunettes-noires', 'boucles', 'collier', 'papillon',
 // chapeaux (homme) : posés au sommet de la tête, un seul à la fois (largeur en % du client)
 const CHAPEAUX = { chapeau: 40, casquette: 38 };
 const TAMPONS = { etoile: '#ffd23f', coeur: '#ff5c93', papillon: '#9a5cf0' };
-// l'envie du client (bulle dans la bande du haut) : 2 ou 3 choses tirées parmi ce qui lui va ; souvent (pas toujours).
+// l'envie du client (objectifs du chaton, après les soucis) : 1 à 3 choses tirées parmi ce qui lui va ; toujours (2 à 4 objectifs en tout).
 // Les valeurs viennent des rayons qu'il voit (jamais une envie qu'on ne peut pas faire) ; jamais deux fois la même envie de suite.
 // rase : rasé de près (mousse puis rasoir) ; moustache : frisée à la cire ; gel : cheveux brillants ; chapeau : chapeau ou casquette.
 const ENVIES = {
@@ -112,7 +112,7 @@ const ENVIES = {
   neutre: ['coupe', 'acc', 'tampon', 'bijou', 'craie'],
   homme:  ['coupe', 'rase', 'moustache', 'chapeau', 'bijou', 'gel', 'craie'],
 };
-// sans envie (ou envie faite) : les idées que montre la main 👆, dans l'ordre
+// sans objectif (liens de test) : les idées que montre la main 👆, dans l'ordre
 const IDEES = {
   femme:  [['coupe'], ['acc', 'fleur'], ['rouge', 'rose'], ['bijou', 'lunettes']],
   neutre: [['coupe'], ['acc', 'noeud'], ['tampon', 'etoile'], ['bijou', 'lunettes']],
@@ -135,6 +135,7 @@ const SETTINGS = {
   pschitt: 2,         // pschitts pour mouiller les cheveux
   aimant: 1.6,        // les cibles prennent le doigt de plus loin (× leur rayon)
   finit: .6,          // lâché à 60 % : le geste finit tout seul
-  envie: .8,          // part des clients qui ont une envie
+  suite: 3,           // tout est fait : s de fête avant le client suivant (il arrive tout seul)
+  attente: 8,         // … après avoir attendu qu'elle lâche l'outil qu'elle tient (au plus, en s)
   frottis: .5,        // maquillage, craie : assez frotté pour compter (en largeurs de 10 % du client)
 };

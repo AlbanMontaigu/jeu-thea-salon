@@ -1,4 +1,4 @@
-// node tools/touch-check.js : doigt Chrome, y compris interruption par le système.
+// node tools/touch-check.js : doigt Chrome, y compris interruption par le système (et au dernier objectif : la fête vient quand même).
 const { start } = require('./serve');
 (async () => {
   const s = await start();
@@ -33,14 +33,14 @@ const { start } = require('./serve');
     await check('pose interrompue', '');
     await drag(bow, a);
     await check('ruban posé', 'noeud');
-    await drag('.pose.acc', { x: 25, y: 350 }, true);
+    await drag('#client .pose.acc', { x: 25, y: 350 }, true);
     await check('retrait interrompu', 'noeud');
     if (!(await poses()).length) await drag(bow, a);
     await drag('.outil[data-tool="fleur"]', b);
     await check('deux accessoires', 'noeud,fleur');
-    await drag('.pose.acc:has(img[src$="noeud-rose.webp"])', b);
+    await drag('#client .pose.acc:has(img[src$="noeud-rose.webp"])', b);
     await check('pas de pile après déplacement', 'noeud');
-    await drag('.pose.acc:has(img[src$="noeud-rose.webp"])', { x: 25, y: 350 });
+    await drag('#client .pose.acc:has(img[src$="noeud-rose.webp"])', { x: 25, y: 350 });
     await check('retrait volontaire', '');
     // Lâché sur le ventre : l'outil rentre dans sa case. Puis ruban et barrette du même côté : aucun n'efface l'autre.
     const au = (x, y) => p.evaluate(([x, y]) => pt(x, y), [x, y]);
@@ -75,6 +75,25 @@ const { start } = require('./serve');
     await p.waitForFunction(() => game.phase === 'beaute' && game.dents && toolEl('brosse'));
     await p.waitForTimeout(500);
     await interrompre('brosse', () => { ouvre(true); }, () => !game.dents.ouvert);
+    // le dernier objectif atteint sous le doigt, puis le geste coupé par le système : la fête attend, puis vient quand même, une fois
+    await p.evaluate(() => { location.hash = 'c=fille&s=visage&e=aucune&r=3'; });
+    await p.waitForFunction(() => game.phase === 'beaute' && game.visage && toolEl('gant'));
+    await p.waitForTimeout(500);
+    await p.evaluate(() => game.visage.taches.slice(1).forEach(efface));
+    const [tq, tr] = await p.evaluate(() => { const t = game.visage.taches[0]; return [pt(t.x, t.y), pw(t.w) * .3]; });
+    const tip = await p.evaluate(() => { const n = toolEl('gant'), r = n.getBoundingClientRect(), q = tipOf(n); return { x: r.left + r.width / 2, y: r.top + r.height / 2, dx: q.x - r.left - r.width / 2, dy: q.y - r.top - r.height / 2 }; });
+    await touch('touchStart', { x: tip.x, y: tip.y });
+    for (let i = 1; i <= 8; i++) await touch('touchMove', { x: tip.x + (tq.x - tip.dx - tip.x) * i / 8, y: tip.y + (tq.y - tip.dy - tip.y) * i / 8 });
+    for (let i = 0; i < 16; i++) await touch('touchMove', { x: tq.x - tip.dx + (i % 2 ? tr : -tr), y: tq.y - tip.dy });
+    await p.waitForTimeout(500);
+    const tenu = await p.evaluate(() => ({ fait: game.faits.has('visage'), phase: game.phase, fetes: game.fetes || 0 }));
+    console.log('dernier objectif sous le doigt', JSON.stringify(tenu));
+    if (!tenu.fait || tenu.phase !== 'beaute' || tenu.fetes) errors.push('fin pendant le geste : ' + JSON.stringify(tenu));
+    await touch('touchCancel');
+    await p.waitForFunction(() => game.visite === 2 && game.phase === 'beaute', null, { timeout: 8000 }).catch(() => {});
+    const apres = await p.evaluate(() => ({ visite: game.visite, fetes: game.fetes, phase: game.phase }));
+    console.log('geste coupé par le système : client suivant', JSON.stringify(apres));
+    if (apres.visite !== 2 || apres.fetes !== 1) errors.push('après le geste coupé : ' + JSON.stringify(apres));
     if (errors.length) throw Error(errors.join('; '));
     console.log('VERDICT: OK');
   } finally { await s.close(); }

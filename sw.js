@@ -2,10 +2,10 @@
    VERSION suit le numéro de build : écrite par jeux-thea/tools/build.py, jamais à la main. */
 const VERSION = 'salon-20261224-2136-104109';
 const FILES = [
-  './', './index.html', './style.css', './content.js', './art.js', './gestes.js', './beaute.js', './game.js', './thea-kit.js',
+  './', './index.html', './style.css', './content.js', './art.js', './gestes.js', './beaute.js', './guide.js', './game.js', './thea-kit.js',
   './vendor/gsap.min.js', './vendor/Draggable.min.js', './vendor/MotionPathPlugin.min.js', './vendor/howler.core.min.js',
   './vendor/confetti.browser.js', './sounds/bisou.wav', './sounds/blop.wav', './sounds/boing.wav', './sounds/brille.wav',
-  './sounds/bulles.wav', './sounds/clic.wav', './sounds/ding.wav', './sounds/envie.wav', './sounds/frotti.wav',
+  './sounds/bulles.wav', './sounds/ding.wav', './sounds/envie.wav', './sounds/frotti.wav',
   './sounds/gloup.wav', './sounds/non.wav', './sounds/pop.wav', './sounds/pschitt.wav', './sounds/snip.wav',
   './sounds/souffle.wav', './sounds/toc.wav', './sounds/tombe.wav', './sounds/tourne.wav', './sounds/youpi.wav',
   './sounds/zip.wav', './art/barrette.webp', './art/bg-l.webp', './art/bg-p.webp', './art/boucle.webp', './art/boucles.webp',
@@ -22,7 +22,7 @@ const FILES = [
   './art/mamie-coupe-couettes.webp', './art/mamie-coupe-longs.webp', './art/mamie-coupe-tresse.webp',
   './art/mamie-grimace-v.webp', './art/mamie-grimace.webp', './art/mamie-ouvre-v.webp', './art/mamie-ouvre.webp',
   './art/mamie-ravi-v.webp', './art/mamie-ravi.webp', './art/mamie-v-base.webp', './art/mamie-v-couettes.webp',
-  './art/fille-emmele.webp', './art/mamie-emmele.webp', './art/ours-emmele.webp', './art/mamie-v-longs.webp', './art/mamie-v-tresse.webp', './art/mascara.webp', './art/miroir.webp', './art/noeud-rose.webp',
+  './art/fille-emmele.webp', './art/mamie-emmele.webp', './art/ours-emmele.webp', './art/mamie-v-longs.webp', './art/mamie-v-tresse.webp', './art/mascara.webp', './art/guide.webp', './art/guide-dort.webp', './art/guide-joie.webp', './art/noeud-rose.webp',
   './art/ours-cheveux-base.webp', './art/ours-cheveux-couettes.webp', './art/ours-cheveux-frange.webp',
   './art/ours-cheveux-houppette.webp', './art/ours-content-v.webp', './art/ours-content.webp', './art/ours-coupe-couettes.webp',
   './art/ours-coupe-frange.webp', './art/ours-coupe-houppette.webp', './art/ours-grimace-v.webp', './art/ours-grimace.webp',

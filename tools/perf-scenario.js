@@ -1,11 +1,11 @@
 // Scénario de mesure pour ../jeux-thea/tools/perf-check.js (FRAMEWORK § 17) :
 //   node ../jeux-thea/tools/perf-check.js . 2>&1 | tail -30
 // la petite fille (cheveux + visage) : arrivée (le fauteuil pivote) → repos → frotter les taches au gant, spray, peigne
-// → la beauté (coiffure, craie, rouge à lèvres, lunettes), miroir, photo, fête (confetti), client suivant → aide 👆 (voile + main)
+// → la beauté (coiffure, craie, rouge à lèvres, lunettes : son envie), fête toute seule (confetti), client suivant → aide 👆 (voile + main)
 const where = (page, f, a) => page.evaluate(f, a);
 const centre = (page, t) => page.evaluate(t => { const r = toolEl(t).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, t);
 module.exports = {
-  hash: '#c=fille&s=visage,cheveux',
+  hash: '#c=fille&s=visage,cheveux&e=coupe:couettes,craie:rose,rouge:rouge,bijou:lunettes',
   phases: [
     { name: 'arrivee', ms: 2000, run: async (page, h) => { await h.wait(100); } },
     { name: 'repos', ms: 5000, rest: true },
@@ -33,7 +33,7 @@ module.exports = {
         await page.mouse.up(); await h.wait(350);
       }
       await h.wait(2000);
-      // la beauté : coiffure (vignette), craie frottée sur les cheveux, rouge à lèvres frotté, lunettes, puis le miroir
+      // la beauté : coiffure (vignette), craie frottée sur les cheveux, rouge à lèvres frotté, lunettes : tout est fait, la fête vient seule
       await h.tapEl('.outil[data-tool="coupe-1"]'); await h.wait(1500);
       const frotter = async (t, q, r) => {
         const g = await centre(page, t), d = await where(page, t => { const n = toolEl(t), b = n.getBoundingClientRect(), q = tipOf(n); return { x: q.x - b.left - b.width / 2, y: q.y - b.top - b.height / 2 }; }, t);
@@ -48,7 +48,7 @@ module.exports = {
       await frotter('levres-rouge', await where(page, () => pt(C().levres[0], C().levres[1])), 20);
       await h.tapEl('.onglet[data-r="bijoux"]'); await h.wait(500);
       { const g = await centre(page, 'lunettes'), q = await where(page, () => pt(50, 30)); await h.drag(g.x, g.y, q.x, q.y); await h.wait(1200); }
-      await h.tapEl('#miroir-btn'); await h.wait(7000);
+      await h.wait(6000);
     } },
     { name: 'aide', ms: 4000, run: async (page, h) => { await h.tapEl('.tk-help'); } },
   ],
