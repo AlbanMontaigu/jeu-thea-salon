@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, OUT = os.path.join(ROOT, 'art-src'), os.path.join(ROOT, 'art')
 if not os.path.isdir(SRC): SRC = os.path.expanduser('~/thea-jeux/jeu-thea-salon/art-src')   # art-src/ n'est pas versionné (worktree)
 EXPR = ['grimace', 'content', 'ravi']
-CLIENTS = ['fille', 'papa', 'mamie', 'ours', 'maman', 'garcon', 'papi', 'lion', 'mamie2']
+CLIENTS = ['fille', 'papa', 'mamie', 'ours', 'maman', 'garcon', 'papi', 'lion', 'mamie2', 'maman2']
 ONLY = None   # --only a,b : seulement ces clients
 mien = lambda c: ONLY is None or c in ONLY
 
@@ -45,7 +45,7 @@ def outils():
 FOND = {'papi': 'vert'}
 # bord décontaminé (25/12/2026, liseré blanc autour des cheveux noirs de la maman) : sur BORD px depuis le fond, la couleur
 # est remplacée par celle de l'intérieur voisin (plus de mélange avec le blanc ou le vert de la planche) ; 0 = comme avant
-BORD = {'maman': 4, 'papi': 4, 'lion': 3, 'mamie2': 6}
+BORD = {'maman': 4, 'papi': 4, 'lion': 3, 'mamie2': 6, 'maman2': 4}
 ENCLAVES = {'maman'}
 fond_rgb = lambda c: (0, 177, 64) if FOND.get(c) == 'vert' else 'white'
 
@@ -137,7 +137,7 @@ def clients():
 # (même image, seule la bouche change). On la recale sur la grimace (échelle + décalage qui superposent le haut du visage)
 # et on ne colle que la bouche (ellipse floutée) → art/<client>-ouvre.webp se superpose au pixel près aux 3 autres.
 DENTS = {'fille': [54.5, 33, 15, 4.5], 'papa': [49.5, 39, 17, 5], 'mamie': [50.5, 37, 19, 4.5], 'ours': [50.5, 45.7, 19, 4],
-         'maman': [52.5, 45.3, 15, 4.5], 'garcon': [52, 50, 16, 5], 'papi': [51.5, 46, 22, 5], 'lion': [50, 52.5, 20, 5.5], 'mamie2': [50, 58.3, 20, 5]}
+         'maman': [52.5, 45.3, 15, 4.5], 'garcon': [52, 50, 16, 5], 'papi': [51.5, 46, 22, 5], 'lion': [50, 52.5, 20, 5.5], 'mamie2': [50, 58.3, 20, 5], 'maman2': [47.5, 63.5, 20, 4.5]}
 
 
 def _gray(im, w, h):
@@ -200,15 +200,17 @@ COTE = .1
 COUPES = {'fille': ['couettes', 'chignon', 'tresse'], 'mamie': ['longs', 'tresse', 'couettes'],
           'papa': ['banane', 'pics', 'boucles'], 'ours': ['houppette', 'couettes', 'frange'],
           'maman': ['chignon', 'tresse', 'courte'], 'garcon': ['pics', 'banane', 'boucles'],
-          'papi': ['raie', 'longs', 'boucles'], 'lion': ['lisse', 'crete', 'nattes'], 'mamie2': ['chignon', 'boucles', 'tresse']}
+          'papi': ['raie', 'longs', 'boucles'], 'lion': ['lisse', 'crete', 'nattes'], 'mamie2': ['chignon', 'boucles', 'tresse'],
+          'maman2': ['chignon', 'boucles', 'tresse']}
 VISAGE = {'fille': [54.5, 27, 16.5, 12.5], 'papa': [50, 32, 15.5, 12], 'mamie': [50.5, 31, 16.5, 10.5], 'ours': [50, 39.5, 19, 10.5],
-          'maman': [52.5, 37.5, 17, 18], 'garcon': [51.8, 41, 19, 17.5], 'papi': [52, 35, 18, 17], 'lion': [50, 43, 22, 19], 'mamie2': [50.5, 48, 21, 20]}
+          'maman': [52.5, 37.5, 17, 18], 'garcon': [51.8, 41, 19, 17.5], 'papi': [52, 35, 18, 17], 'lion': [50, 43, 22, 19], 'mamie2': [50.5, 48, 21, 20], 'maman2': [48, 50, 21, 21]}
 
 
 SOURCILS = {'maman': [[44, 25.5, 7, 6.5], [61, 25.5, 7, 6.5]],   # sourcils et cils ; + les oreilles du garçon (ombres orangées)
             'garcon': [[40.3, 27.5, 7.5, 4.5], [62.5, 27.5, 7.5, 4.5], [27.5, 46, 4, 7], [75.5, 46, 4, 7]],
             'papi': [[42, 21, 8, 4.5], [61, 21, 8, 4.5]], 'lion': [[38, 28.5, 7, 3], [62, 28.5, 7, 3]],
-            'mamie2': [[41, 33, 8, 3], [60.5, 33, 8, 3]]}   # la mamie aux lunettes bordeaux : sourcils fins châtains   # papi : sourcils blancs
+            'mamie2': [[41, 33, 8, 3], [60.5, 33, 8, 3]],
+            'maman2': [[36, 37.5, 7, 2.5], [59.5, 37.5, 7, 2.5], [72, 51, 2.5, 5.5], [48, 76, 10, 3]]}   # la maman aux cheveux miel : sourcils bruns, oreille droite, ombre sous le menton   # la mamie aux lunettes bordeaux : sourcils fins châtains   # papi : sourcils blancs
 
 
 BOUCHE_TROUS = {'lion': 9}
@@ -234,6 +236,7 @@ def cheveux_mask(c, a):
     elif c == 'papi': m = (s < .14) & (v > .55)   # cheveux blancs (la barbe blanche est retirée plus bas)
     elif c == 'lion': m = (h > 8) & (h < 31) & (s > .55) & (v > .35)   # crinière orange et ses reflets (le visage, les oreilles sont plus jaunes)
     elif c == 'mamie2': m = (((v < .72) & (s < .46) & (h > 5) & (h < 50)) | ((s < .2) & (v < .85) & (v > .2))) & (v > .1)   # châtain grisonnant et la mèche claire (pas la peau, plus claire ; ni les lunettes bordeaux)
+    elif c == 'maman2': m = (((v < .55) & (s > .25) & (h < 40)) | ((h > 8) & (h < 45) & (s > .5) & (v > .3) & (v < .92))) & (v > .06)   # racines châtain foncé et pointes miel, plus saturées que la peau (ni le fauteuil rose, ni la cape)
     else: m = ((h > 18) & (h < 45) & (s > .42) & (v > .35))
     m &= al
     # pas les yeux ni les joues : le cœur du visage (VISAGE) n'est jamais « cheveux »
@@ -328,7 +331,7 @@ BEAUTE_B = ['lunettes', 'papillon', 'tampon-etoile', 'tampon-coeur', 'tampon-pap
 # seuls les cheveux sont ébouriffés et noués. Recalée sur le visage comme une coiffure, détourée, ne garde que les cheveux
 # (cheveux_mask, jamais le visage, le fauteuil ni le décor) et prend la teinte des cheveux d'origine : art/<client>-emmele.webp,
 # posée comme la toile haute (+14 % en haut). Le moteur en montre une fenêtre ronde à bords doux par nœud (game.js, NOEUDS).
-EMMELE = ['fille', 'mamie', 'ours', 'maman', 'garcon', 'lion', 'mamie2']
+EMMELE = ['fille', 'mamie', 'ours', 'maman', 'garcon', 'lion', 'mamie2', 'maman2']
 EMMELE_ECHELLE = {'maman': .85}   # touffes très bouffantes (25/12/2026) ramenées sur le bord de la chevelure
 
 

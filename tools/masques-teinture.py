@@ -12,6 +12,7 @@ HORS = {
     'papi': [(104, 86.5, 32, 27.6), (85, 66, 17, 8.5), (121, 65, 16, 7.5), (102, 114, 50, 29.5)],   # visage, sourcils blancs, barbe blanche (jamais teints)
     'lion': [(100, 104.9, 46, 38.7), (50, 64.4, 15, 14), (150, 64.4, 15, 14), (100, 145.5, 22, 10)],   # visage, oreilles, cou : seule la crinière
     'mamie2': [(101, 109, 42, 57), (52, 95, 5, 5), (149, 95, 5, 5)],   # la mamie aux lunettes bordeaux : visage (grand front), branches des lunettes (oreilles : exclues par leur couleur, les boucles des joues se teignent)
+    'maman2': [(98, 114, 41, 51), (97, 168, 20, 9)],   # la maman aux cheveux miel : visage (grand front, sourcils compris), cou
 }
 ONLY = set(sys.argv[sys.argv.index('--only') + 1].split(',')) if '--only' in sys.argv else None
 
@@ -34,6 +35,10 @@ def pigment(c, k, x, y, rgb):
             return 255 if 8 < h < 33 and s > .5 and v > .3 else 0
         if c == 'mamie2':   # châtain grisonnant et la mèche claire ; jamais la peau (plus claire), les lunettes bordeaux, la cape bleue
             return 255 if ((v < .72 and s < .46 and 5 < h < 50) or (s < .2 and .2 < v < .85)) and v > .05 and (y < 150 or k == 'tresse') else 0
+        if c == 'maman2':   # racines châtain foncé et pointes miel (plus saturées que la peau) ; jamais le fauteuil rose ni la cape
+            clair = ((x - 98) / 44) ** 2 + ((y - 116) / 56) ** 2 > 1   # près du visage, seuls les tons foncés (la peau ombrée du bord, de l'oreille ressemble au miel)
+            if ((x - 145) / 6) ** 2 + ((y - 117) / 12.5) ** 2 < 1 and v > .22 and h < 20: return 0   # l'oreille droite, dans l'ombre (teinte plus rouge que le miel) (l'ombre des cheveux derrière, plus foncée, se teint)
+            return 255 if ((v < .55 and s > .25 and h < 40) or (clair and 8 < h < 45 and s > .5 and .3 < v < .92)) and v > .06 else 0
         return 255 if 6 < h < 34 and s > .55 and v > .3 else 0   # garcon : roux
     if c == 'ours':
         # L'arrondi du front s'arrête au-dessus des sourcils. Les oreilles se
