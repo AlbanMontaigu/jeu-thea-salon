@@ -7,8 +7,10 @@ from PIL import Image, ImageFilter, ImageChops, ImageDraw
 
 # Visage, sourcils, cils (et oreilles du garçon) : jamais teints (ellipses cx, cy, rx, ry dans le repère ci-dessous).
 HORS = {
-    'maman': [(105, 94.8, 31, 31), (88, 72.7, 14, 12), (122, 72.7, 14, 12)],
+    'maman': [(105, 102, 24, 32), (89, 71, 13, 6), (121, 71, 13, 6), (88, 82, 12, 4.5), (123, 82, 13, 4.5)],   # visage resserré : les boucles des tempes se teignent
     'garcon': [(103.6, 101.2, 35, 30), (80.6, 76.4, 15, 8.3), (125, 76.4, 15, 8.3), (55, 110.4, 8, 13), (151, 110.4, 8, 13)],
+    'papi': [(104, 86.5, 32, 27.6), (85, 66, 17, 8.5), (121, 65, 16, 7.5), (102, 114, 50, 29.5)],   # visage, sourcils blancs, barbe blanche (jamais teints)
+    'lion': [(100, 104.9, 46, 38.7), (50, 64.4, 15, 14), (150, 64.4, 15, 14), (100, 145.5, 22, 10)],   # visage, oreilles, cou : seule la crinière
 }
 ONLY = set(sys.argv[sys.argv.index('--only') + 1].split(',')) if '--only' in sys.argv else None
 
@@ -25,6 +27,10 @@ def pigment(c, k, x, y, rgb):
         h *= 360
         if c == 'maman':   # cheveux noirs (reflets gris), jamais l'ombre rose du fauteuil
             return 255 if (v < .3 or (v < .6 and s < .4)) and not (h > 300 and s > .15 and v > .45) else 0
+        if c == 'papi':   # cheveux blancs
+            return 255 if s < .14 and v > .55 else 0
+        if c == 'lion':   # crinière orange et ses reflets dorés (le visage et les oreilles, plus jaunes, sont hors zone)
+            return 255 if 8 < h < 33 and s > .5 and v > .3 else 0
         return 255 if 6 < h < 34 and s > .55 and v > .3 else 0   # garcon : roux
     if c == 'ours':
         # L'arrondi du front s'arrête au-dessus des sourcils. Les oreilles se
@@ -80,6 +86,10 @@ for path in sorted(Path('art').glob('*-cheveux-*.webp')):
     mask.putdata([pigment(c, k, (i % 600) / 3, (i // 600) / 3, px[:3]) if px[3] else 0
                   for i, px in enumerate(im.getdata())])
     mask = mask.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.MinFilter(5))
+    if c in HORS:
+        # Bord extérieur (contre le fond) : le masque va jusqu'au bout des mèches, sans liseré non teint (pics du garçon).
+        bord = im.getchannel('A').point(lambda v: 255 if v < 128 else 0).filter(ImageFilter.MaxFilter(9))
+        mask = ImageChops.composite(ImageChops.lighter(mask, mask.filter(ImageFilter.MaxFilter(7))), mask, bord)
     if c == 'mamie' and k == 'longs':
         # Le liseré argenté de la cape a le même ton que les cheveux.
         ImageDraw.Draw(mask).polygon([(115, 465), (148, 406), (164, 380), (192, 355),

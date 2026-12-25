@@ -17,7 +17,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, OUT = os.path.join(ROOT, 'art-src'), os.path.join(ROOT, 'art')
 if not os.path.isdir(SRC): SRC = os.path.expanduser('~/thea-jeux/jeu-thea-salon/art-src')   # art-src/ n'est pas versionné (worktree)
 EXPR = ['grimace', 'content', 'ravi']
-CLIENTS = ['fille', 'papa', 'mamie', 'ours', 'maman', 'garcon']
+CLIENTS = ['fille', 'papa', 'mamie', 'ours', 'maman', 'garcon', 'papi', 'lion']
 ONLY = None   # --only a,b : seulement ces clients
 mien = lambda c: ONLY is None or c in ONLY
 
@@ -41,12 +41,44 @@ def outils():
     subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'cutout.py'), os.path.join(SRC, 'outils.png'), '4', '4', OUT, *OUTILS, '--max', '360'], check=True)
 
 
-def fond_mask(a):
-    """premier plan = tout ce qui n'est pas le blanc relié aux bords"""
-    white = (a.min(2) >= 232) & (a.max(2) - a.min(2) <= 16)
+# fond de la planche : blanc par défaut ; vert uni (chroma) pour un client aux cheveux blancs (papi : blanc sur blanc = trous)
+FOND = {'papi': 'vert'}
+# bord décontaminé (25/12/2026, liseré blanc autour des cheveux noirs de la maman) : sur BORD px depuis le fond, la couleur
+# est remplacée par celle de l'intérieur voisin (plus de mélange avec le blanc ou le vert de la planche) ; 0 = comme avant
+BORD = {'maman': 4, 'papi': 4, 'lion': 3}
+fond_rgb = lambda c: (0, 177, 64) if FOND.get(c) == 'vert' else 'white'
+
+
+def fond_mask(a, c=None):
+    """premier plan = tout ce qui n'est pas le fond (blanc, ou vert pour FOND[c]) relié aux bords"""
+    a = a[..., :3].astype(np.int16)
+    if FOND.get(c) == 'vert': white = (a[..., 1] > 100) & (a[..., 1] - np.maximum(a[..., 0], a[..., 2]) > 40)
+    else: white = (a.min(2) >= 232) & (a.max(2) - a.min(2) <= 16)
     m = Image.fromarray(np.pad(white, 2, constant_values=True).astype(np.uint8) * 255).copy()
     ImageDraw.floodfill(m, (0, 0), 128)
     return ~(np.asarray(m)[2:-2, 2:-2] == 128)
+
+
+def propre(c, rgba):
+    """bord décontaminé (BORD[c]) et, sur fond vert, plus de reflet vert (rien de vert chez ce client) : RGBA uint8 → RGBA uint8"""
+    n = BORD.get(c, 0); a = np.array(rgba, dtype=np.float32)
+    if FOND.get(c) == 'vert': a[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]) + 6)
+    if n:
+        fg = Image.fromarray(((a[..., 3] > 8) * 255).astype(np.uint8))
+        coeur = np.asarray(fg.filter(ImageFilter.MinFilter(2 * n + 1))).astype(np.float32) / 255
+        bande = (a[..., 3] > 8) & (coeur < .5)
+        def flou(x):   # flou en boîte ×3 (≈ gaussien), en flottants (Pillow ne floute pas le mode F)
+            r = max(1, round(n * 1.5))
+            for ax in (0, 1):
+                for _ in range(3):
+                    c2 = np.cumsum(np.pad(x, [(r + 1, r) if i == ax else (0, 0) for i in (0, 1)], mode='edge'), ax)
+                    x = (np.take(c2, range(2 * r + 1, c2.shape[ax]), ax) - np.take(c2, range(0, c2.shape[ax] - 2 * r - 1), ax)) / (2 * r + 1)
+            return x
+        w = flou(coeur)
+        for k in range(3):
+            v = flou(a[..., k] * coeur) / np.maximum(w, 1e-4)
+            a[..., k] = np.where(bande & (w > .02), v, a[..., k])
+    return np.clip(a, 0, 255).astype(np.uint8)
 
 
 def clients():
@@ -57,11 +89,11 @@ def clients():
         H, W = a.shape[:2]
         # traits de séparation (fins, sur toute la hauteur) : passés en blanc
         dark = a.max(2) < 200
-        for x in range(W):
+        for x in range(W if FOND.get(c) != 'vert' else 0):   # (pas sur fond vert : tout serait « sombre »)
             if dark[:, x].mean() > .8: a[:, x] = 255
         cw = W // 3
         cols = [a[:, i * cw:(i + 1) * cw] for i in range(3)]
-        masks = [fond_mask(x) for x in cols]
+        masks = [fond_mask(x, c) for x in cols]
         # recalage des colonnes 2 et 3 sur la 1re (décalage entier qui superpose au mieux les silhouettes)
         s = 4; ref = masks[0][::s, ::s]
         shifts = [(0, 0)]
@@ -81,7 +113,7 @@ def clients():
         h = 1100
         for e, x, m in zip(EXPR, cols, masks):
             alpha = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(.8))
-            rgba = Image.fromarray(x).convert('RGBA'); rgba.putalpha(alpha)
+            rgba = Image.fromarray(x).convert('RGBA'); rgba.putalpha(alpha); rgba = Image.fromarray(propre(c, rgba), 'RGBA')
             spr = rgba.crop((x0, y0, x1, y1))
             spr = spr.resize((round(spr.width * h / spr.height), h), Image.LANCZOS) if spr.height > h else spr
             spr.save(os.path.join(OUT, f'{c}-{e}.webp'), quality=86, method=6)
@@ -94,7 +126,7 @@ def clients():
 # (même image, seule la bouche change). On la recale sur la grimace (échelle + décalage qui superposent le haut du visage)
 # et on ne colle que la bouche (ellipse floutée) → art/<client>-ouvre.webp se superpose au pixel près aux 3 autres.
 DENTS = {'fille': [54.5, 33, 15, 4.5], 'papa': [49.5, 39, 17, 5], 'mamie': [50.5, 37, 19, 4.5], 'ours': [50.5, 45.7, 19, 4],
-         'maman': [52.5, 45.3, 15, 4.5], 'garcon': [52, 50, 16, 5]}
+         'maman': [52.5, 45.3, 15, 4.5], 'garcon': [52, 50, 16, 5], 'papi': [51.5, 46, 22, 5], 'lion': [50, 52.5, 20, 5.5]}
 
 
 def _gray(im, w, h):
@@ -156,13 +188,18 @@ HAUT = .14
 COTE = .1
 COUPES = {'fille': ['couettes', 'chignon', 'tresse'], 'mamie': ['longs', 'tresse', 'couettes'],
           'papa': ['banane', 'pics', 'boucles'], 'ours': ['houppette', 'couettes', 'frange'],
-          'maman': ['chignon', 'tresse', 'courte'], 'garcon': ['pics', 'banane', 'boucles']}
+          'maman': ['chignon', 'tresse', 'courte'], 'garcon': ['pics', 'banane', 'boucles'],
+          'papi': ['raie', 'longs', 'boucles'], 'lion': ['lisse', 'crete', 'nattes']}
 VISAGE = {'fille': [54.5, 27, 16.5, 12.5], 'papa': [50, 32, 15.5, 12], 'mamie': [50.5, 31, 16.5, 10.5], 'ours': [50, 39.5, 19, 10.5],
-          'maman': [52.5, 37.5, 17, 18], 'garcon': [51.8, 41, 19, 17.5]}
+          'maman': [52.5, 37.5, 17, 18], 'garcon': [51.8, 41, 19, 17.5], 'papi': [52, 35, 18, 17], 'lion': [50, 43, 22, 19]}
 
 
 SOURCILS = {'maman': [[44, 25.5, 7, 6.5], [61, 25.5, 7, 6.5]],   # sourcils et cils ; + les oreilles du garçon (ombres orangées)
-            'garcon': [[40.3, 27.5, 7.5, 4.5], [62.5, 27.5, 7.5, 4.5], [27.5, 46, 4, 7], [75.5, 46, 4, 7]]}
+            'garcon': [[40.3, 27.5, 7.5, 4.5], [62.5, 27.5, 7.5, 4.5], [27.5, 46, 4, 7], [75.5, 46, 4, 7]],
+            'papi': [[42, 21, 8, 4.5], [61, 21, 8, 4.5]], 'lion': [[38, 28.5, 7, 3], [62, 28.5, 7, 3]]}   # papi : sourcils blancs
+
+
+BARBE = {'papi': [51, 34, 25]}   # la barbe : sous y = 34 % et à moins de 25 % du milieu x = 51 %, les poils blancs ne sont pas des cheveux
 
 
 def _hsv(a):
@@ -179,14 +216,18 @@ def cheveux_mask(c, a):
     if c == 'fille': m = (h < 40) & (s > .3) & (v < .74) & (v > .12)
     elif c == 'papa': m = (h < 40) & (s > .25) & (v < .42)
     elif c == 'mamie': m = (s < .085) & (v > .55)
-    elif c == 'maman': m = ((v < .3) | ((v < .6) & (s < .4))) & ~((h > 300) & (s > .15) & (v > .45))   # cheveux noirs et leurs reflets gris (pas l'ombre rose du fauteuil)
+    elif c == 'maman': m = ((v < .3) | ((v < .6) & (s < .4))) & ~((h > 300) & (s > .15) & (v > .45)) & ~((h > 190) & (h < 250) & (s > .2))   # cheveux noirs et leurs reflets gris (pas l'ombre rose du fauteuil, ni le bleu de la cape)
     elif c == 'garcon': m = (h > 6) & (h < 34) & (s > .55) & (v > .3)   # roux
+    elif c == 'papi': m = (s < .14) & (v > .55)   # cheveux blancs (la barbe blanche est retirée plus bas)
+    elif c == 'lion': m = (h > 8) & (h < 26.5) & (s > .75) & (v > .35)   # crinière orange (le visage, les oreilles sont plus jaunes)
     else: m = ((h > 18) & (h < 45) & (s > .42) & (v > .35))
     m &= al
     # pas les yeux ni les joues : le cœur du visage (VISAGE) n'est jamais « cheveux »
     H, W = m.shape; top = H - round(H / (1 + HAUT)); cx, cy, rx, ry = VISAGE[c]; Hc = H - top
     yy, xx = np.mgrid[0:H, 0:W]
     m &= ((xx - cx / 100 * W) / (rx * .85 / 100 * W)) ** 2 + ((yy - top - cy / 100 * Hc) / (ry * .75 / 100 * Hc)) ** 2 > 1
+    if c in BARBE:   # la barbe blanche n'est pas des cheveux (les cheveux longs, sur les côtés, restent)
+        bx, by, bw = BARBE[c]; m &= ~(((yy - top) / Hc * 100 > by) & (np.abs(xx / W * 100 - bx) < bw))
     for sx, sy, srx, sry in SOURCILS.get(c, []):   # sourcils de la même couleur que les cheveux
         m &= ((xx - sx / 100 * W) / (srx / 100 * W)) ** 2 + ((yy - top - sy / 100 * Hc) / (sry / 100 * Hc)) ** 2 > 1
     im = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
@@ -225,10 +266,10 @@ def coupes():
                 gen = Image.open(os.path.join(SRC, 'coupes', f'{c}-{k}-1.png')).convert('RGB')
                 e, s, oy, ox = _aligne(c, gen, W, H)
                 g = gen.resize((round(gen.width * s), round(gen.height * s)), Image.LANCZOS)
-                can = Image.new('RGB', (W + 2 * S, H + top), 'white'); can.paste(g, (S - int(round(ox)), top - int(round(oy))))
+                can = Image.new('RGB', (W + 2 * S, H + top), fond_rgb(c)); can.paste(g, (S - int(round(ox)), top - int(round(oy))))
                 a = np.asarray(can)
-                al = Image.fromarray((fond_mask(a) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(.8))
-                out = can.convert('RGBA'); out.putalpha(al)
+                al = Image.fromarray((fond_mask(a, c) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(.8))
+                out = can.convert('RGBA'); out.putalpha(al); out = Image.fromarray(propre(c, out), 'RGBA')
                 out.save(os.path.join(OUT, f'{c}-coupe-{k}.webp'), quality=80, method=6)
                 info[c][k] = {'echelle': round(s, 4), 'ecart': round(float(e), 1)}
                 print(c, k, 'écart %.1f' % e)
@@ -272,7 +313,8 @@ BEAUTE_B = ['lunettes', 'papillon', 'tampon-etoile', 'tampon-coeur', 'tampon-pap
 # seuls les cheveux sont ébouriffés et noués. Recalée sur le visage comme une coiffure, détourée, ne garde que les cheveux
 # (cheveux_mask, jamais le visage, le fauteuil ni le décor) et prend la teinte des cheveux d'origine : art/<client>-emmele.webp,
 # posée comme la toile haute (+14 % en haut). Le moteur en montre une fenêtre ronde à bords doux par nœud (game.js, NOEUDS).
-EMMELE = ['fille', 'mamie', 'ours', 'maman', 'garcon']
+EMMELE = ['fille', 'mamie', 'ours', 'maman', 'garcon', 'papi', 'lion']
+EMMELE_ECHELLE = {'maman': .85}   # touffes très bouffantes (25/12/2026) ramenées sur le bord de la chevelure
 
 
 def emmele():
@@ -281,10 +323,12 @@ def emmele():
         ref = Image.open(os.path.join(OUT, f'{c}-content.webp')).convert('RGBA'); W, H = ref.size; top = round(H * HAUT)
         gen = Image.open(os.path.join(src, f'{c}-1.png')).convert('RGB')
         e, s, oy, ox = _aligne(c, gen, W, H)
-        g = gen.resize((round(gen.width * s), round(gen.height * s)), Image.LANCZOS)
-        can = Image.new('RGB', (W, H + top), 'white'); can.paste(g, (-int(round(ox)), top - int(round(oy))))
+        k = EMMELE_ECHELLE.get(c, 1); fx, fy = VISAGE[c][0] / 100 * W, top + VISAGE[c][1] / 100 * H
+        # chevelure emmêlée plus grosse que l'originale : resserrée (k) autour du visage, les touffes au bord des cheveux
+        g = gen.resize((round(gen.width * s * k), round(gen.height * s * k)), Image.LANCZOS)
+        can = Image.new('RGB', (W, H + top), fond_rgb(c)); can.paste(g, (int(round(-ox * k + fx * (1 - k))), int(round((top - oy) * k + fy * (1 - k)))))
         a = np.asarray(can)
-        fond = np.asarray(Image.fromarray((fond_mask(a) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(.8)))
+        fond = np.asarray(Image.fromarray((fond_mask(a, c) * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(.8)))
         rgba = np.dstack([a, fond])
         m = np.asarray(cheveux_mask(c, rgba)).astype(np.float32)
         # teinte : moyenne et écart des cheveux d'origine (par canal)
@@ -296,6 +340,7 @@ def emmele():
             f[..., k] = (f[..., k] - mu1) * min(1.15, max(.85, sd0 / max(sd1, 1))) + mu0   # le relief des touffes reste
         al = np.minimum(fond, m).astype(np.uint8)
         out = Image.fromarray(np.dstack([np.clip(f, 0, 255).astype(np.uint8), al]), 'RGBA')
+        out = Image.fromarray(propre(c, out), 'RGBA')
         out.save(os.path.join(OUT, f'{c}-emmele.webp'), quality=82, method=6)
         print(c, 'emmêlé : écart %.1f' % e, out.size, os.path.getsize(os.path.join(OUT, f'{c}-emmele.webp')) // 1024, 'Ko')
 
