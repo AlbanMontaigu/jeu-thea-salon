@@ -47,6 +47,7 @@ FOND = {'papi': 'vert'}
 # est remplacée par celle de l'intérieur voisin (plus de mélange avec le blanc ou le vert de la planche) ; 0 = comme avant
 BORD = {'maman': 4, 'papi': 4, 'lion': 3, 'mamie2': 6, 'maman2': 4}
 ENCLAVES = {'maman'}
+JOURS = {'maman2'}   # cheveux clairs et mèches fines : le fond blanc pris entre les mèches devient transparent (le décor se voit au travers)
 fond_rgb = lambda c: (0, 177, 64) if FOND.get(c) == 'vert' else 'white'
 
 
@@ -74,6 +75,13 @@ def propre(c, rgba):
         for y, x in zip(*np.nonzero(blanc)):
             y0, x0 = max(0, y - 14), max(0, x - 14); v = noir[y0:y + 15, x0:x + 15]
             if v.sum() > 20: a[y, x, :3] = a[y0:y + 15, x0:x + 15, :3][v].mean(0)
+    if c in JOURS:
+        fg = Image.fromarray(((a[..., 3] > 8) * 255).astype(np.uint8))
+        bord = np.asarray(fg.filter(ImageFilter.MinFilter(61))) == 0; bord[int(a.shape[0] * .6):] = False   # jamais le col blanc ni les dents
+        mx, mn = a[..., :3].max(-1), a[..., :3].min(-1)
+        blanc = Image.fromarray(((bord & (mn > 205) & (mx - mn < 40)) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))
+        pres = (np.asarray(blanc) > 0) & bord & (mx - mn < 75)
+        a[..., 3] = np.where(pres, a[..., 3] * np.clip((205 - mn) / 70, 0, 1), a[..., 3])
     if n:
         fg = Image.fromarray(((a[..., 3] > 8) * 255).astype(np.uint8))
         coeur = np.asarray(fg.filter(ImageFilter.MinFilter(2 * n + 1))).astype(np.float32) / 255
@@ -332,7 +340,7 @@ BEAUTE_B = ['lunettes', 'papillon', 'tampon-etoile', 'tampon-coeur', 'tampon-pap
 # (cheveux_mask, jamais le visage, le fauteuil ni le décor) et prend la teinte des cheveux d'origine : art/<client>-emmele.webp,
 # posée comme la toile haute (+14 % en haut). Le moteur en montre une fenêtre ronde à bords doux par nœud (game.js, NOEUDS).
 EMMELE = ['fille', 'mamie', 'ours', 'maman', 'garcon', 'lion', 'mamie2', 'maman2']
-EMMELE_ECHELLE = {'maman': .85}   # touffes très bouffantes (25/12/2026) ramenées sur le bord de la chevelure
+EMMELE_ECHELLE = {'maman': .85, 'maman2': .87}   # touffes très bouffantes (25/12/2026) ramenées sur le bord de la chevelure
 
 
 def emmele():

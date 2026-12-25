@@ -109,18 +109,18 @@ const CLIENTS = {
     coupes: ['base', 'boucles', 'chignon', 'tresse'], visage: [50.5, 48, 21, 20],
     paupieres: [[41, 38.8, 3.8, 1.6], [60.5, 39.2, 3.8, 1.6]], cils: [[41, 39], [60.5, 39.4]], oeil: 5.5,
     oreilles: [[27, 50], [74, 50]], cou: [50, 72, 24], lunettes: [50.3, 41, 48],
-  },  maman2: {   // la maman aux cheveux miel (racines châtain foncé, longueurs miel)
+  },
+  maman2: {   // la maman aux cheveux miel (racines châtain foncé, longueurs miel)
     ar: 679 / 696, genre: 'femme', poil: '#9a6234', poilFonce: '#3b2219',
     soins: ['cheveux', 'visage', 'dents'],
     dents: [47.5, 63.5, 20, 4.5], bouche: [[46.5, 60.5, 18, 2], [46.5, 69.5, 15, 2]], levres: [47.5, 63.3, 25, 8],
     taches: [[36, 53], [61, 53], [48, 27], [48, 72], [40, 30]],
     joues: [[36, 54], [61, 54]], joueR: 5,
-    cheveux: { zone: [48, 30, 38, 38], taille: 22, noeuds: [[47, -6], [18, 13], [80, 13], [12, 57], [83, 58]] },
+    cheveux: { zone: [48, 30, 38, 38], taille: 22, noeuds: [[47, 1], [22, 18], [76, 18], [17, 56], [83, 57]] },
     coupes: ['base', 'chignon', 'boucles', 'tresse'], visage: [48, 50, 21, 21],
     paupieres: [[37.5, 41.3, 4.5, 1.6], [58.5, 41.5, 4.5, 1.6]], cils: [[37.5, 42.3], [58.5, 42.5]], oeil: 6,
     oreilles: [[27, 55], [72, 55]], cou: [48, 79, 22], lunettes: [48, 43.5, 37],
   },
-
 };
 
 // Les soins : outils (dans l'ordre du geste) et nombre de choses à arranger
