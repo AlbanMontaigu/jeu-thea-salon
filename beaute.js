@@ -533,6 +533,7 @@ const ACT_BEAUTE = {
         .add(() => {
           if (game.look !== L || !t) return;
           L.mousse.forEach(b => { if (b.on) { b.on = false; gsap.set(b.node, { opacity: 0 }); } });
+          verifieRasage();
           gsap.to(t, { scaleX: .3, opacity: 0, duration: .25, onComplete: () => t.remove() });
           sparkle(pt(vx, vy), 8); sound('brille'); bump(clientEl); fait('serviette');
         }, '+=1.1')
@@ -644,7 +645,11 @@ function rase(b) {
   gsap.to(b.poils, { opacity: 0, duration: .12 });
   gsap.to(b.rose, { opacity: 1, duration: .2 }); if (toutes('rase', 150)) sound('zip');
   gsap.to(b.node, { opacity: 0, scale: .6, y: '+=' + vm(1.5), duration: .3 });
-  if (L.mousse.every(x => x.rase && !x.on)) {
+  verifieRasage();
+}
+function verifieRasage() {
+  const L = game.look;
+  if (!L.faits.has('rase') && L.mousse.length && L.mousse.every(x => x.rase && !x.on)) {
     sound('brille'); C().rasage.forEach(([x, y]) => sparkle(pt(x, y), 6)); reussi(); fait('rase');
   }
 }

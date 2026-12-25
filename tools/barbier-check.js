@@ -41,7 +41,12 @@ const { start } = require('./serve'), assert = require('node:assert/strict');
       assert.equal(await rest(),7); b=(await cheeks())[1];
       await drag('blaireau',b); await drag('serviette',b); await pause(1900);
       assert.equal(await rest(),7); assert(!await ev(()=>game.look.mousse.some(x=>x.on)));
+      if (id==='papa') await drag('blaireau',(await cheeks())[0]);
       await drag('blaireau',b); await drag('rasoir',b); assert.equal(await rest(),0);
+      if (id==='papa') {
+        assert(await ev(()=>game.look.mousse.some(x=>x.on) && !game.look.faits.has('rase')));
+        await drag('serviette',b); await pause(1900);
+      }
       assert(await ev(()=>game.look.faits.has('rase') && game.barbe.meches.every(m=>!m.fait)));
       await p.setViewportSize({width:995,height:1280}); await pause(500); await shot(2);
       await drag('ciseaux',await ev(()=>game.barbe.meches.map(m=>pt(m.x,m.y)))); await pause(1100);
