@@ -155,7 +155,7 @@ const ONGLETS = {
   // le barbier (homme) : ciseaux de la barbe ; blaireau trempé dans le bol → mousse sur les joues → rasoir (jouet) → serviette chaude, après-rasage, cire à moustache
   barbier:    { icone: 'rayon-barbier', emoji: '🪒', pour: ['homme'], outils: ['ciseaux', 'blaireau', 'bol', 'rasoir', 'serviette', 'apres', 'cire'] },
   // ce qu'on pose sur lui : dans les cheveux, sur la tête, sur le nez, aux oreilles, au cou
-  parures:    { icone: { femme: 'rayon-parures', neutre: 'rayon-parures', homme: 'rayon-parures-h', garcon: 'rayon-parures-h' }, emoji: { femme: '👑', neutre: '👑', homme: '🎩', garcon: '🎩' }, outils: {
+  parures:    { icone: { femme: 'rayon-parures', neutre: 'rayon-parures', homme: 'rayon-parures-h', garcon: 'rayon-parures-h' }, emoji: { femme: '🎀', neutre: '🎀', homme: '🎩', garcon: '🎩' }, outils: {
     femme:  ['barrette', 'fleur', 'couronne', 'noeud-rose', 'boucles', 'collier'],
     neutre: ['barrette', 'fleur', 'couronne', 'noeud-rose'],
     homme:  ['chapeau', 'casquette', 'couronne', 'cravate'],

@@ -428,13 +428,27 @@ def guide():
 # (le nœud papillon, 8e case, n'est pas utilisé). Les sources vivent dans le dépôt principal (art-src est gitignoré).
 # Le rayon coiffer (25/12/2026) : ciseaux et peigne croisés, une image seule (art-src/rayons/coiffer-1.png, consigne coiffer.txt) ;
 # sa case de la planche (le sèche-cheveux) est sautée. rayons coiffer : seulement cette icône.
-RAYONS = ['rayon-laver', '-', 'rayon-teinture', 'rayon-maquillage', 'rayon-barbier', 'rayon-parures', 'rayon-tampons', '-', 'rayon-parures-h']
+RAYONS = ['rayon-laver', '-', 'rayon-teinture', 'rayon-maquillage', 'rayon-barbier', '-', 'rayon-tampons', '-', 'rayon-parures-h']
+
+
+def parures():
+    # La sixième case de la planche est une couronne : reprendre les vrais accessoires.
+    from PIL import ImageEnhance
+    fond = Image.new('RGBA', (320, 320))
+    noeud = Image.open(os.path.join(OUT, 'noeud-rose.webp')).convert('RGBA')
+    noeud = ImageEnhance.Color(noeud).enhance(2.15).resize((278, 219), Image.Resampling.LANCZOS)
+    noeud = noeud.rotate(12, expand=True, resample=Image.Resampling.BICUBIC)
+    fond.alpha_composite(noeud.crop(noeud.getbbox()), (2, 3))
+    fleur = Image.open(os.path.join(OUT, 'fleur.webp')).convert('RGBA')
+    fond.alpha_composite(fleur.resize((177, 179), Image.Resampling.LANCZOS), (141, 139))
+    fond.resize((160, 160), Image.Resampling.LANCZOS).save(os.path.join(OUT, 'rayon-parures.webp'), lossless=True)
 
 
 def rayons(seul=None):
     src = os.path.join(SRC, 'rayons') if os.path.isdir(os.path.join(SRC, 'rayons')) else os.path.expanduser('~/thea-jeux/jeu-thea-salon/art-src/rayons')
     cut = [sys.executable, os.path.join(ROOT, 'tools', 'cutout.py')]
     if seul != 'coiffer':
+        parures()
         subprocess.run([*cut, os.path.join(src, 'planche-2.png'), '3', '3', OUT, *RAYONS, '--max', '160'], check=True)
     # les trous des anneaux des ciseaux et entre les dents du peigne sont du fond
     subprocess.run([*cut, os.path.join(src, 'coiffer-1.png'), '1', '1', OUT, 'rayon-coiffer', '--max', '160', '--holes', 'rayon-coiffer'], check=True)
