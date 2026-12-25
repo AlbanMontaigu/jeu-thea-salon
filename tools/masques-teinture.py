@@ -1,12 +1,31 @@
-"""Masques du coloriste seuls. Depuis la racine : python3 tools/masques-teinture.py (Pillow)."""
+"""Masques du coloriste seuls. Depuis la racine : python3 tools/masques-teinture.py [--only maman,garcon] (Pillow).
+--only : seulement ces clients (les autres masques ne sont pas réécrits)."""
+import colorsys, sys
 from pathlib import Path
 from PIL import Image, ImageFilter, ImageChops, ImageDraw
+
+
+# Visage, sourcils, cils (et oreilles du garçon) : jamais teints (ellipses cx, cy, rx, ry dans le repère ci-dessous).
+HORS = {
+    'maman': [(105, 94.8, 31, 31), (88, 72.7, 14, 12), (122, 72.7, 14, 12)],
+    'garcon': [(103.6, 101.2, 35, 30), (80.6, 76.4, 15, 8.3), (125, 76.4, 15, 8.3), (55, 110.4, 8, 13), (151, 110.4, 8, 13)],
+}
+ONLY = set(sys.argv[sys.argv.index('--only') + 1].split(',')) if '--only' in sys.argv else None
 
 
 def pigment(c, k, x, y, rgb):
     # Repère du client avec réserve haute, sans les marges latérales des coupes.
     r, g, b = rgb
     d = abs(x - 100)
+    if c in HORS:
+        # Repère : x = 2 × % de la largeur, y = 25,7 + 1,843 × % de la hauteur (toile haute).
+        if any(((x - ex) / rx) ** 2 + ((y - ey) / ry) ** 2 < 1 for ex, ey, rx, ry in HORS[c]):
+            return 0
+        h, s, v = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
+        h *= 360
+        if c == 'maman':   # cheveux noirs (reflets gris), jamais l'ombre rose du fauteuil
+            return 255 if (v < .3 or (v < .6 and s < .4)) and not (h > 300 and s > .15 and v > .45) else 0
+        return 255 if 6 < h < 34 and s > .55 and v > .3 else 0   # garcon : roux
     if c == 'ours':
         # L'arrondi du front s'arrête au-dessus des sourcils. Les oreilles se
         # raccordent à la calotte, et non à la fourrure des joues.
@@ -51,6 +70,8 @@ def pigment(c, k, x, y, rgb):
 
 for path in sorted(Path('art').glob('*-cheveux-*.webp')):
     c, k = path.stem.split('-cheveux-')
+    if ONLY and c not in ONLY:
+        continue
     base = k == 'base'
     src = Image.open(path.with_name(c + ('-content' if base else '-coupe-' + k) + '.webp')).convert('RGBA')
     im = Image.new('RGBA', (600, 630))

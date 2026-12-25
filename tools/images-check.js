@@ -28,7 +28,8 @@ const fails = [], ok = m => console.log('  ok', m), bad = m => { fails.push(m); 
   await p.goto(s.url + '#c=ours&s=cheveux&e=aucune&r=1'); await p.waitForFunction(() => game.phase === 'beaute'); await p.waitForTimeout(400);
   e = await etat(p);
   if (!e.liste.length && !e.noeuds && e.n === 1 && e.k.startsWith('envie:')) ok('ours : plus de souci, une envie le remplace (' + e.k + ')'); else bad('ours : ' + JSON.stringify(e));
-  await p.evaluate(() => { game.ordre = ['fille', 'mamie', 'ours', 'fille', 'mamie', 'ours']; });
+  // les clients qui peuvent avoir les cheveux emmêlés (lus dans CLIENTS), deux fois
+  await p.evaluate(() => { const ks = Object.keys(CLIENTS).filter(k => CLIENTS[k].soins.includes('cheveux')); game.ordre = [...ks, ...ks]; });
   let vus = [];
   for (let v = 1; v <= 6; v++) {
     await finit(p, v).catch(() => bad('visite ' + v + ' : pas de client suivant'));

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Prépare les images peintes (Gemini, art-src/ → art/).
 
-Usage : python3 tools/peint.py [fonds] [outils] [clients] [ouvre] [coupes] [visages] [beaute] [homme] [emmele] [rayons]   (sans argument : tout)
+Usage : python3 tools/peint.py [fonds] [outils] [clients] [ouvre] [coupes] [visages] [beaute] [homme] [emmele] [rayons] [--only maman,garcon]
+        (sans étape : tout ; --only : seulement ces clients pour clients, ouvre, coupes, visages, emmele : les autres images ne sont pas réécrites)
 - fonds   : art-src/bg-l.png, bg-p.png → art/bg-l.webp, bg-p.webp
 - outils  : art-src/outils.png (planche 4×4 sur blanc) → art/<outil>.webp (tools/cutout.py)
 - clients : art-src/<client>.png (planche : 3 fois le même client, 3 expressions) → art/<client>-<expr>.webp,
@@ -14,8 +15,17 @@ from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, OUT = os.path.join(ROOT, 'art-src'), os.path.join(ROOT, 'art')
+if not os.path.isdir(SRC): SRC = os.path.expanduser('~/thea-jeux/jeu-thea-salon/art-src')   # art-src/ n'est pas versionné (worktree)
 EXPR = ['grimace', 'content', 'ravi']
-CLIENTS = ['fille', 'papa', 'mamie', 'ours']
+CLIENTS = ['fille', 'papa', 'mamie', 'ours', 'maman', 'garcon']
+ONLY = None   # --only a,b : seulement ces clients
+mien = lambda c: ONLY is None or c in ONLY
+
+
+def _json(nom, info):
+    """fusionne dans art-src/<nom> (avec --only, les autres clients gardent leurs valeurs)"""
+    f = os.path.join(SRC, nom); old = json.load(open(f)) if os.path.exists(f) else {}
+    old.update(info); json.dump(old, open(f, 'w'), indent=1)
 OUTILS = ['brosse', 'brosse-pate', 'tube', 'verre', 'spray', 'peigne', 'gant', 'ciseaux',
           'levres-rose', 'levres-rouge', 'levres-violet', '-', 'noeud-rose', '-', '-', '-']   # miroir : plus utilisé (24/12/2026)
 
@@ -41,7 +51,7 @@ def fond_mask(a):
 
 def clients():
     info = {}
-    for c in CLIENTS:
+    for c in filter(mien, CLIENTS):
         im = Image.open(os.path.join(SRC, c + '.png')).convert('RGB')
         a = np.asarray(im).copy()
         H, W = a.shape[:2]
@@ -77,13 +87,14 @@ def clients():
             spr.save(os.path.join(OUT, f'{c}-{e}.webp'), quality=86, method=6)
         info[c] = {'w': spr.width, 'h': spr.height, 'ar': round(spr.width / spr.height, 4), 'recalage': shifts}
         print(c, spr.size, 'recalage', shifts)
-    json.dump(info, open(os.path.join(SRC, 'clients.json'), 'w'), indent=1)
+    _json('clients.json', info)
 
 
 # bouche ouverte (« aaah » chez le dentiste) : art-src/ouvre/<client>-1.png = la grimace retouchée par Gemini
 # (même image, seule la bouche change). On la recale sur la grimace (échelle + décalage qui superposent le haut du visage)
 # et on ne colle que la bouche (ellipse floutée) → art/<client>-ouvre.webp se superpose au pixel près aux 3 autres.
-DENTS = {'fille': [54.5, 33, 15, 4.5], 'papa': [49.5, 39, 17, 5], 'mamie': [50.5, 37, 19, 4.5], 'ours': [50.5, 45.7, 19, 4]}
+DENTS = {'fille': [54.5, 33, 15, 4.5], 'papa': [49.5, 39, 17, 5], 'mamie': [50.5, 37, 19, 4.5], 'ours': [50.5, 45.7, 19, 4],
+         'maman': [52.5, 45.3, 15, 4.5], 'garcon': [52, 50, 16, 5]}
 
 
 def _gray(im, w, h):
@@ -105,6 +116,7 @@ def _ssd_best(G, T):
 
 def ouvre():
     for c, (cx, cy, dw, dh) in DENTS.items():
+        if not mien(c): continue
         ref = Image.open(os.path.join(OUT, f'{c}-grimace.webp')).convert('RGBA'); W, H = ref.size
         bg = Image.new('RGBA', ref.size, 'white'); bg.alpha_composite(ref); refrgb = bg.convert('RGB')
         gen = Image.open(os.path.join(SRC, 'ouvre', f'{c}-1.png')).convert('RGB')
@@ -143,8 +155,14 @@ def ouvre():
 HAUT = .14
 COTE = .1
 COUPES = {'fille': ['couettes', 'chignon', 'tresse'], 'mamie': ['longs', 'tresse', 'couettes'],
-          'papa': ['banane', 'pics', 'boucles'], 'ours': ['houppette', 'couettes', 'frange']}
-VISAGE = {'fille': [54.5, 27, 16.5, 12.5], 'papa': [50, 32, 15.5, 12], 'mamie': [50.5, 31, 16.5, 10.5], 'ours': [50, 39.5, 19, 10.5]}
+          'papa': ['banane', 'pics', 'boucles'], 'ours': ['houppette', 'couettes', 'frange'],
+          'maman': ['chignon', 'tresse', 'courte'], 'garcon': ['pics', 'banane', 'boucles']}
+VISAGE = {'fille': [54.5, 27, 16.5, 12.5], 'papa': [50, 32, 15.5, 12], 'mamie': [50.5, 31, 16.5, 10.5], 'ours': [50, 39.5, 19, 10.5],
+          'maman': [52.5, 37.5, 17, 18], 'garcon': [51.8, 41, 19, 17.5]}
+
+
+SOURCILS = {'maman': [[44, 25.5, 7, 6.5], [61, 25.5, 7, 6.5]],   # sourcils et cils ; + les oreilles du garçon (ombres orangées)
+            'garcon': [[40.3, 27.5, 7.5, 4.5], [62.5, 27.5, 7.5, 4.5], [27.5, 46, 4, 7], [75.5, 46, 4, 7]]}
 
 
 def _hsv(a):
@@ -161,12 +179,16 @@ def cheveux_mask(c, a):
     if c == 'fille': m = (h < 40) & (s > .3) & (v < .74) & (v > .12)
     elif c == 'papa': m = (h < 40) & (s > .25) & (v < .42)
     elif c == 'mamie': m = (s < .085) & (v > .55)
+    elif c == 'maman': m = ((v < .3) | ((v < .6) & (s < .4))) & ~((h > 300) & (s > .15) & (v > .45))   # cheveux noirs et leurs reflets gris (pas l'ombre rose du fauteuil)
+    elif c == 'garcon': m = (h > 6) & (h < 34) & (s > .55) & (v > .3)   # roux
     else: m = ((h > 18) & (h < 45) & (s > .42) & (v > .35))
     m &= al
     # pas les yeux ni les joues : le cœur du visage (VISAGE) n'est jamais « cheveux »
     H, W = m.shape; top = H - round(H / (1 + HAUT)); cx, cy, rx, ry = VISAGE[c]; Hc = H - top
     yy, xx = np.mgrid[0:H, 0:W]
     m &= ((xx - cx / 100 * W) / (rx * .85 / 100 * W)) ** 2 + ((yy - top - cy / 100 * Hc) / (ry * .75 / 100 * Hc)) ** 2 > 1
+    for sx, sy, srx, sry in SOURCILS.get(c, []):   # sourcils de la même couleur que les cheveux
+        m &= ((xx - sx / 100 * W) / (srx / 100 * W)) ** 2 + ((yy - top - sy / 100 * Hc) / (sry / 100 * Hc)) ** 2 > 1
     im = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
     return im.filter(ImageFilter.GaussianBlur(1.5))
 
@@ -193,6 +215,7 @@ def _aligne(c, gen, W, H):
 def coupes():
     info = {}
     for c, lst in COUPES.items():
+        if not mien(c): continue
         ref = Image.open(os.path.join(OUT, f'{c}-content.webp')).convert('RGBA'); W, H = ref.size; top = round(H * HAUT); S = round(W * COTE)
         info[c] = {}
         for k in ['base'] + lst:
@@ -220,11 +243,12 @@ def coupes():
             box = (int(cxp - side / 2), int(cyp - side * .55), int(cxp + side / 2), int(cyp + side * .45))
             v = Image.new('RGBA', (box[2] - box[0], box[3] - box[1]), (0, 0, 0, 0)); v.alpha_composite(out.crop(box) if box[1] >= 0 else out.crop(box))
             v.thumbnail((180, 180), Image.LANCZOS); v.save(os.path.join(OUT, f'{c}-v-{k}.webp'), quality=82, method=6)
-    json.dump(info, open(os.path.join(SRC, 'coupes.json'), 'w'), indent=1)
+    _json('coupes.json', info)
 
 
 def visages():
     for c, (cx, cy, rx, ry) in VISAGE.items():
+        if not mien(c): continue
         for e in EXPR + ['ouvre']:
             im = Image.open(os.path.join(OUT, f'{c}-{e}.webp')).convert('RGBA'); W, H = im.size
             x0, x1, y0, y1 = [round(v) for v in ((cx - rx) / 100 * W, (cx + rx) / 100 * W, (cy - ry) / 100 * H, (cy + ry) / 100 * H)]
@@ -248,12 +272,12 @@ BEAUTE_B = ['lunettes', 'papillon', 'tampon-etoile', 'tampon-coeur', 'tampon-pap
 # seuls les cheveux sont ébouriffés et noués. Recalée sur le visage comme une coiffure, détourée, ne garde que les cheveux
 # (cheveux_mask, jamais le visage, le fauteuil ni le décor) et prend la teinte des cheveux d'origine : art/<client>-emmele.webp,
 # posée comme la toile haute (+14 % en haut). Le moteur en montre une fenêtre ronde à bords doux par nœud (game.js, NOEUDS).
-EMMELE = ['fille', 'mamie', 'ours']
+EMMELE = ['fille', 'mamie', 'ours', 'maman', 'garcon']
 
 
 def emmele():
     src = os.path.join(SRC, 'emmele') if os.path.isdir(os.path.join(SRC, 'emmele')) else os.path.expanduser('~/thea-jeux/jeu-thea-salon/art-src/emmele')
-    for c in EMMELE:
+    for c in filter(mien, EMMELE):
         ref = Image.open(os.path.join(OUT, f'{c}-content.webp')).convert('RGBA'); W, H = ref.size; top = round(H * HAUT)
         gen = Image.open(os.path.join(src, f'{c}-1.png')).convert('RGB')
         e, s, oy, ox = _aligne(c, gen, W, H)
@@ -335,5 +359,8 @@ def rayons():
     subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'cutout.py'), os.path.join(src, 'planche-2.png'), '3', '3', OUT, *RAYONS, '--max', '160'], check=True)
 
 os.makedirs(OUT, exist_ok=True)
-todo = sys.argv[1:] or ['fonds', 'outils', 'clients', 'ouvre', 'coupes', 'visages', 'beaute', 'homme', 'emmele', 'rayons']
+args = sys.argv[1:]
+if '--only' in args:
+    i = args.index('--only'); ONLY = set(args[i + 1].split(',')); del args[i:i + 2]
+todo = args or ['fonds', 'outils', 'clients', 'ouvre', 'coupes', 'visages', 'beaute', 'homme', 'emmele', 'rayons']
 for t in todo: globals()[t]()

@@ -54,6 +54,28 @@ const CLIENTS = {
     paupieres: [[39.5, 35.3, 4, 1.7], [61, 35.3, 4, 1.7]], cils: [[39.5, 36], [61, 36]], oeil: 6,
     oreilles: [[22, 31.5], [79, 31.5]], cou: [50, 53.5, 30], lunettes: [50.2, 36.5, 34],
   },
+  maman: {
+    ar: 680 / 702, genre: 'femme', poil: '#2a1c1c', poilFonce: '#120a0a',
+    soins: ['cheveux', 'visage', 'dents'],
+    dents: [52.5, 45.3, 15, 4.5], bouche: [[52.2, 43.1, 14, 2], [52.2, 53.2, 14, 2]], levres: [52.35, 46.35, 18, 11.9],
+    taches: [[38.5, 38.5], [66.5, 38.5], [52.5, 17.5], [52.5, 53.5], [40, 45.5]],
+    joues: [[38.5, 37.5], [66.5, 37.5]], joueR: 5,
+    cheveux: { zone: [52, 30, 38, 33], taille: 18, noeuds: [[52, 3], [24, 38], [79, 39], [27, 59], [77, 59], [30, 14], [73, 14]] },
+    coupes: ['base', 'chignon', 'tresse', 'courte'], visage: [52.5, 37.5, 17, 18],
+    paupieres: [[44, 27, 4.5, 1.8], [60.5, 27, 4.5, 1.8]], cils: [[44, 27.5], [60.5, 27.5]], oeil: 8.5,
+    oreilles: [[35, 43], [70, 43]], cou: [52.5, 57.5, 20], lunettes: [52.3, 31, 30],
+  },
+  garcon: {
+    ar: 662 / 707, genre: 'garcon', poil: '#c8602a', poilFonce: '#8a3a14',
+    soins: ['cheveux', 'visage', 'dents'],
+    dents: [52, 50, 16, 5], bouche: [[52, 47.4, 15, 2.2], [52.2, 57.8, 13, 2]], levres: [51.8, 50.4, 17, 9.6],
+    taches: [[34, 44], [69, 44], [51.5, 25.5], [52, 58], [64, 53]],
+    joues: [[34, 44.5], [69, 44.5]], joueR: 5.5,
+    cheveux: { zone: [52, 14, 33, 18], taille: 20, noeuds: [[53, 5], [26, 22], [77, 22], [38, 8], [66, 9]] },
+    coupes: ['base', 'pics', 'banane', 'boucles'], visage: [51.8, 41, 19, 17.5],
+    paupieres: [[41, 32.5, 4.5, 1.8], [62, 32.5, 4.5, 1.8]], cils: [[41, 32.6], [62, 32.6]], oeil: 10,
+    oreilles: [[28, 50], [75, 50]], cou: [52, 59, 22], lunettes: [51.8, 37, 34],
+  },
 };
 
 // Les soins : outils (dans l'ordre du geste) et nombre de choses à arranger
@@ -70,7 +92,7 @@ const SOINS = {
 // lunettes (x, y, largeur). Mesurés sur <client>-ravi.webp (le visage pendant la beauté).
 
 // Les rayons (24/12/2026, Alban : « des catégories plus représentatives ») : une idée simple par rayon, un outil dans un seul rayon.
-// Chaque client a un genre (femme, homme, neutre : l'ours en peluche) et ne voit QUE ce qui lui va (demande d'Alban, 19/12/2026) :
+// Chaque client a un genre (femme, homme, garcon : un petit garçon, neutre : l'ours en peluche) et ne voit QUE ce qui lui va (demande d'Alban, 19/12/2026) :
 // pas de refus « hors genre », ces outils n'apparaissent jamais. outils : une liste (pour tous) ou une liste par genre ;
 // pour : les genres qui ont ce rayon ; si : le rayon n'apparaît que si le client a l'un de ces soucis ; jamais de rayon vide.
 // icone : art/<icone>.webp (peinte, tools/peint.py rayons), une par genre si besoin ; emoji : repli si l'image ne charge pas.
@@ -81,17 +103,19 @@ const ONGLETS = {
   coiffer:    { icone: 'rayon-coiffer', emoji: '💇', outils: {
     femme:  ['coupe-0', 'coupe-1', 'coupe-2', 'coupe-3', 'spray', 'secheur', 'fer', 'peigne'],
     neutre: ['coupe-0', 'coupe-1', 'coupe-2', 'coupe-3', 'spray', 'secheur', 'fer', 'peigne'],
-    homme:  ['coupe-0', 'coupe-1', 'coupe-2', 'coupe-3', 'spray', 'secheur', 'gel', 'peigne'] } },
+    homme:  ['coupe-0', 'coupe-1', 'coupe-2', 'coupe-3', 'spray', 'secheur', 'gel', 'peigne'],
+    garcon: ['coupe-0', 'coupe-1', 'coupe-2', 'coupe-3', 'spray', 'secheur', 'gel', 'peigne'] } },
   teinture:   { icone: 'rayon-teinture', emoji: '🌈', outils: ['pinceau-teinture', 'bac-teinture'] },
   maquillage: { icone: 'rayon-maquillage', emoji: '💄', pour: ['femme'], outils: ['palette', 'pinceau', 'gros-pinceau', 'levres-rose', 'levres-rouge', 'levres-violet', 'mascara', 'coton'] },
   // le barbier (homme) : ciseaux de la barbe ; blaireau trempé dans le bol → mousse sur les joues → rasoir (jouet) → serviette chaude, après-rasage, cire à moustache
   barbier:    { icone: 'rayon-barbier', emoji: '🪒', pour: ['homme'], outils: ['ciseaux', 'blaireau', 'bol', 'rasoir', 'serviette', 'apres', 'cire'] },
   // ce qu'on pose sur lui : dans les cheveux, sur la tête, sur le nez, aux oreilles, au cou
-  parures:    { icone: { femme: 'rayon-parures', neutre: 'rayon-parures', homme: 'rayon-parures-h' }, emoji: { femme: '👑', neutre: '👑', homme: '🎩' }, outils: {
+  parures:    { icone: { femme: 'rayon-parures', neutre: 'rayon-parures', homme: 'rayon-parures-h', garcon: 'rayon-parures-h' }, emoji: { femme: '👑', neutre: '👑', homme: '🎩', garcon: '🎩' }, outils: {
     femme:  ['barrette', 'fleur', 'couronne', 'noeud-rose', 'lunettes', 'boucles', 'collier', 'papillon'],
     neutre: ['barrette', 'fleur', 'couronne', 'noeud-rose', 'lunettes', 'papillon'],
-    homme:  ['chapeau', 'casquette', 'couronne', 'lunettes-noires', 'lunettes', 'cravate', 'papillon'] } },
-  tampons:    { icone: 'rayon-tampons', emoji: '⭐', pour: ['femme', 'neutre'], outils: ['tampon-etoile', 'tampon-coeur', 'tampon-papillon', 'paillettes'] },
+    homme:  ['chapeau', 'casquette', 'couronne', 'lunettes-noires', 'lunettes', 'cravate', 'papillon'],
+    garcon: ['chapeau', 'casquette', 'couronne', 'lunettes-noires', 'lunettes', 'cravate', 'papillon'] } },
+  tampons:    { icone: 'rayon-tampons', emoji: '⭐', pour: ['femme', 'neutre', 'garcon'], outils: ['tampon-etoile', 'tampon-coeur', 'tampon-papillon', 'paillettes'] },
 };
 // les outils fixes (une tape les fait juste rebondir) : on y trempe un autre outil
 const FIXES = ['tube', 'palette', 'bol', 'bac-teinture'];
@@ -112,12 +136,14 @@ const ENVIES = {
   femme:  ['coupe', 'acc', 'rouge', 'fard', 'tampon', 'bijou', 'teinture'],
   neutre: ['coupe', 'acc', 'tampon', 'bijou', 'teinture'],
   homme:  ['coupe', 'rase', 'moustache', 'chapeau', 'bijou', 'gel', 'teinture'],
+  garcon: ['coupe', 'chapeau', 'bijou', 'gel', 'teinture', 'tampon'],
 };
 // sans objectif (liens de test) : les idées que montre la main 👆, dans l'ordre
 const IDEES = {
   femme:  [['coupe'], ['acc', 'fleur'], ['rouge', 'rose'], ['bijou', 'lunettes']],
   neutre: [['coupe'], ['acc', 'noeud'], ['tampon', 'etoile'], ['bijou', 'lunettes']],
   homme:  [['rase'], ['moustache'], ['chapeau', 'chapeau'], ['bijou', 'cravate']],
+  garcon: [['coupe'], ['chapeau', 'casquette'], ['tampon', 'etoile'], ['bijou', 'papillon']],
 };
 // taches du visage (boue, chocolat, feutre, miel pour l'ours) : couleurs tirées au hasard
 const SALETES = [

@@ -54,6 +54,16 @@ const fails = [];
       await p.evaluate(r => ouvreRayon(r), r); await p.waitForTimeout(250);
       pb.push(...(await mesure(p)).pb.map(x => 'papa ' + r + ' : ' + x));
     }
+    // les autres clients (lus dans CLIENTS) : tous leurs soucis, chaque rayon (proportions et rayons différents)
+    for (const cl of await p.evaluate(() => Object.keys(CLIENTS).filter(k => k !== 'fille' && k !== 'papa'))) {
+      await p.evaluate(cl => { location.hash = `c=${cl}&s=${CLIENTS[cl].soins.join(',')}&r=` + Math.random(); }, cl);
+      await p.waitForFunction(cl => game.phase === 'beaute' && game.client === cl, cl); await p.waitForTimeout(300);
+      pb.push(...(await mesure(p)).pb.map(x => cl + ' soins : ' + x));
+      for (const r of await p.evaluate(() => rayonsVus())) {
+        await p.evaluate(r => ouvreRayon(r), r); await p.waitForTimeout(200);
+        pb.push(...(await mesure(p)).pb.map(x => cl + ' ' + r + ' : ' + x));
+      }
+    }
     console.log(`${w}x${h} client ${a.scene}, outils ${a.outil} px ${pb.length ? '→ ' + pb.join(' ; ') : 'ok'}`);
     pb.forEach(x => fails.push(`${w}x${h} ${x}`));
     await p.close();

@@ -1,6 +1,6 @@
 /* Mode hors ligne : garde tous les fichiers du jeu en cache.
    VERSION suit le numéro de build : écrite par jeux-thea/tools/build.py, jamais à la main. */
-const VERSION = 'salon-20261225-0037-fd5e68';
+const VERSION = 'salon-20261225-1145-3a42e8';
 const FILES = [
   './', './index.html', './style.css', './content.js', './art.js', './gestes.js', './beaute.js', './guide.js', './game.js', './thea-kit.js',
   './vendor/gsap.min.js', './vendor/Draggable.min.js', './vendor/MotionPathPlugin.min.js', './vendor/howler.core.min.js',
@@ -53,6 +53,10 @@ const FILES = [
   './art/tampon-coeur.webp', './art/tampon-etoile.webp', './art/tampon-papillon.webp', './art/tube.webp', './art/verre.webp',
   './art/apres.webp', './art/blaireau.webp', './art/bol.webp', './art/casquette.webp', './art/chapeau.webp', './art/cire.webp', './art/cravate.webp', './art/gel.webp', './art/lunettes-noires.webp', './art/rasoir.webp', './art/serviette.webp',
   './art/rayon-laver.webp', './art/rayon-coiffer.webp', './art/rayon-teinture.webp', './art/rayon-maquillage.webp', './art/rayon-barbier.webp', './art/rayon-parures.webp', './art/rayon-parures-h.webp', './art/rayon-tampons.webp',
+  // maman
+  './art/maman-cheveux-base.webp', './art/maman-cheveux-chignon.webp', './art/maman-cheveux-courte.webp', './art/maman-cheveux-tresse.webp', './art/maman-content-v.webp', './art/maman-content.webp', './art/maman-coupe-chignon.webp', './art/maman-coupe-courte.webp', './art/maman-coupe-tresse.webp', './art/maman-emmele.webp', './art/maman-grimace-v.webp', './art/maman-grimace.webp', './art/maman-ouvre-v.webp', './art/maman-ouvre.webp', './art/maman-ravi-v.webp', './art/maman-ravi.webp', './art/maman-teinture-base.webp', './art/maman-teinture-chignon.webp', './art/maman-teinture-courte.webp', './art/maman-teinture-tresse.webp', './art/maman-v-base.webp', './art/maman-v-chignon.webp', './art/maman-v-courte.webp', './art/maman-v-tresse.webp',
+  // garcon
+  './art/garcon-cheveux-banane.webp', './art/garcon-cheveux-base.webp', './art/garcon-cheveux-boucles.webp', './art/garcon-cheveux-pics.webp', './art/garcon-content-v.webp', './art/garcon-content.webp', './art/garcon-coupe-banane.webp', './art/garcon-coupe-boucles.webp', './art/garcon-coupe-pics.webp', './art/garcon-emmele.webp', './art/garcon-grimace-v.webp', './art/garcon-grimace.webp', './art/garcon-ouvre-v.webp', './art/garcon-ouvre.webp', './art/garcon-ravi-v.webp', './art/garcon-ravi.webp', './art/garcon-teinture-banane.webp', './art/garcon-teinture-base.webp', './art/garcon-teinture-boucles.webp', './art/garcon-teinture-pics.webp', './art/garcon-v-banane.webp', './art/garcon-v-base.webp', './art/garcon-v-boucles.webp', './art/garcon-v-pics.webp',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];
 

@@ -6,7 +6,10 @@ const { start } = require('./serve');
     for (const [width, height] of [[390, 844], [1280, 800]]) {
       const p = await s.browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2 });
       p.on('pageerror', e => errors.push(e.message));
-      for (const id of ['fille', 'mamie', 'ours']) {
+      await p.goto(s.url + '#c=fille&s=aucun&e=aucune'); await p.waitForFunction(() => typeof CLIENTS !== 'undefined');
+      // les clients qui ont le fer à boucler (lu dans CLIENTS et ONGLETS : pas le papa ni le petit garçon)
+      const ids = await p.evaluate(() => Object.keys(CLIENTS).filter(k => (ONGLETS.coiffer.outils[CLIENTS[k].genre] || []).includes('fer')));
+      for (const id of ids) {
         await p.goto(s.url + `?portrait=${id}#c=${id}&s=aucun&e=aucune`);
         await p.waitForFunction(() => game.phase === 'beaute' && game.look.mask);
         const cuts = await p.evaluate(() => C().coupes);

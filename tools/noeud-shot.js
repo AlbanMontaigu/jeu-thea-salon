@@ -1,4 +1,4 @@
-// Captures des cheveux emmêlés : node tools/noeud-shot.js [dossier] [LxH,…] [--tous]
+// Captures des cheveux emmêlés : node tools/noeud-shot.js [dossier] [LxH,…] [clients] [--tous]
 // Chaque client à cheveux : emmêlé, à moitié peigné, peigné (états posés par les fonctions du jeu ; les gestes sont dans play-check.js).
 // --tous : tous les endroits possibles des nœuds à la fois (relecture des positions).
 const path = require('path'), fs = require('fs');
@@ -11,7 +11,9 @@ const SIZES = (args[1] || '1280x800,390x844').split(',').map(s => s.split('x').m
   for (const [w, h] of SIZES) {
     const p = await s.browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 2 });
     p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-    for (const c of ['fille', 'mamie', 'ours']) {
+    await p.goto(s.url + '#c=fille&s=aucun&e=aucune'); await p.waitForFunction(() => typeof CLIENTS !== 'undefined');
+    const ids = args[2] ? args[2].split(',') : await p.evaluate(() => Object.keys(CLIENTS).filter(k => CLIENTS[k].soins.includes('cheveux')));
+    for (const c of ids) {
       await p.goto("about:blank"); await p.goto(s.url + `#c=${c}&s=cheveux&e=bijou:lunettes&r=${Math.random()}`);
       await p.waitForFunction(c => game.client === c && game.phase === 'beaute', c); await p.evaluate(() => { gsap.globalTimeline.timeScale(20); }); await p.waitForTimeout(300);
       if (tous) { await p.evaluate(() => { window.espaces = pts => pts; SOINS.cheveux.noeuds = [99]; game.visite = 0; startVisit(); }); await p.waitForFunction(() => game.phase === 'beaute'); }

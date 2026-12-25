@@ -37,7 +37,7 @@ const assert = require('node:assert/strict');
       await drag(hair, true); await shot('apres');
       assert.equal(await p.evaluate(() => !!game.envie[0].ok), true);
       console.log(width, 'tactile : sec, 4 couleurs, teinture acquise avant interruption');
-      if (width === 1280) for (const id of ['fille', 'mamie', 'ours', 'papa']) {
+      if (width === 1280) for (const id of await p.evaluate(() => Object.keys(CLIENTS))) {
         await go(id);
         for (const k of await p.evaluate(() => C().coupes)) {
           if (k !== 'base') await p.evaluate(k => metCoupe(k), k);
@@ -64,11 +64,14 @@ const assert = require('node:assert/strict');
               papa: [[[97, 37]], [[84, 64], [100, 98]]],
               fille: [[[104, 35]], [[66, 75], [154, 75], [105, 57]]],
               mamie: [[[103, 50]], [[101, 72], [100, 120]]],
+              maman: [[[105, 40], [70, 60], [130, 50]], [[88, 83], [122, 83], [105, 95], [105, 140]]],
+              garcon: [[[100, 45], [70, 60], [140, 60]], [[88, 83], [122, 83], [105, 95], [105, 140]]],
             };
+            if (!temoins[game.client]) throw Error('pas de points témoins pour ' + game.client);
             const [dedans, dehors] = temoins[game.client];
-            if (L.coupe === 'longs') { dedans.push([148, 127], [75, 106]); dehors.push([51, 136]); }
-            if (L.coupe === 'boucles') dedans.push([49, 59], [151, 62]);
-            if (L.coupe === 'banane') dedans.push([124, 24]);
+            if (L.coupe === 'longs' && game.client === 'mamie') { dedans.push([148, 127], [75, 106]); dehors.push([51, 136]); }
+            if (L.coupe === 'boucles' && game.client === 'papa') dedans.push([49, 59], [151, 62]);
+            if (L.coupe === 'banane' && game.client === 'papa') dedans.push([124, 24]);
             for (const q of dedans) if (alpha(...q) < 100) throw Error(`trou ${game.client} ${L.coupe} ${q}`);
             for (const q of dehors) if (alpha(...q)) throw Error(`bavure ${game.client} ${L.coupe} ${q}`);
             return [n, tons.size];

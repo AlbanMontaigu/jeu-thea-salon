@@ -1,5 +1,5 @@
-// Captures des accessoires de cheveux : node tools/acc-shot.js [dossier] [LxH]
-// Fille, mamie, ours : chaque coiffure, avec le nœud, la barrette, la fleur et la couronne posés comme un doigt les poserait
+// Captures des accessoires de cheveux : node tools/acc-shot.js [dossier] [LxH] [clients]
+// Les clients qui ont les accessoires de cheveux (lus dans CLIENTS / ONGLETS ; ou ceux donnés en 3e argument : maman,fille) : chaque coiffure, avec le nœud, la barrette, la fleur et la couronne posés comme un doigt les poserait
 // (lâchés au-dessus, à gauche, à droite et plus bas sur la tête ; posés par poseAcc, sans geste : les gestes sont dans play-check.js).
 const path = require('path'), fs = require('fs');
 const { start } = require('./serve');
@@ -9,7 +9,9 @@ const [W, H] = (process.argv[3] || '1280x800').split('x').map(Number);
   const s = await start(), errs = [];
   const p = await s.browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 2 });
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error') errs.push(m.text()); });
-  for (const c of ['fille', 'mamie', 'ours']) {
+  await p.goto(s.url + '#c=fille&s=aucun&e=aucune'); await p.waitForFunction(() => typeof CLIENTS !== 'undefined');
+  const ids = process.argv[4] ? process.argv[4].split(',') : await p.evaluate(() => Object.keys(CLIENTS).filter(k => (ONGLETS.parures.outils[CLIENTS[k].genre] || []).includes('fleur')));
+  for (const c of ids) {
     await p.goto("about:blank"); await p.goto(s.url + `#c=${c}&s=aucun&e=aucune&r=${Math.random()}`);
     await p.waitForFunction(c => game.client === c && game.phase === 'beaute', c); await p.evaluate(() => { gsap.globalTimeline.timeScale(20); }); await p.waitForTimeout(300);
     for (const k of await p.evaluate(() => C().coupes)) {

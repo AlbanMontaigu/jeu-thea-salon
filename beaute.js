@@ -109,9 +109,10 @@ function dab(x, q, r, col, a) {
 // Le masque seul décide du contour. À l'intérieur, la raie et les attaches
 // suivent des courbes ; les deux côtés partagent exactement la même lumière.
 function meche(id, k, x, y) {
-  const axe = id === 'fille' ? 108 : 100;
+  const axe = id === 'fille' ? 108 : id === 'maman' ? 105 : 100;
   const cote = x < axe + 4 * Math.sin((y - 26) / 12) ? 1 : 2;
-  if (id === 'ours' || id === 'papa' || (id === 'mamie' && k === 'base')) return 1;
+  if (id === 'ours' || id === 'papa' || id === 'garcon' || (id === 'mamie' && k === 'base') || (id === 'maman' && k === 'courte')) return 1;
+  if (id === 'maman') return k === 'chignon' && y < 48 ? 3 : k === 'tresse' && x < 88 && y > 118 ? 4 : cote;
   if (k === 'couettes' && Math.abs(x - axe) > 46 + 4 * Math.sin(y / 13)) return cote + 2;
   if (k === 'chignon' && y < 28 + .006 * (x - 110) ** 2) return 3;
   if (k === 'tresse' && x > 120 && y > 87 - .014 * (x - 134) ** 2) return 4;
