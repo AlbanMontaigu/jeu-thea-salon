@@ -10,9 +10,9 @@ const SIZES = (process.argv[4] || '1280x800,800x1280').split(',').map(s => s.spl
 // parures par genre, une ligne par coiffure : accessoires de cheveux (acc), chapeaux, bijoux
 const PARURES = {
   femme: [['fleur', 'collier'], ['couronne', 'boucles', 'lunettes'], ['barrette', 'collier'], ['noeud-rose', 'boucles']],
-  neutre: [['fleur', 'papillon'], ['couronne', 'lunettes'], ['barrette'], ['noeud-rose', 'papillon']],
-  homme: [['lunettes', 'papillon'], ['casquette', 'cravate'], ['chapeau', 'lunettes-noires'], ['couronne', 'papillon']],
-  garcon: [['lunettes', 'papillon'], ['casquette', 'cravate'], ['chapeau', 'lunettes-noires'], ['couronne', 'papillon']],
+  neutre: [['fleur'], ['couronne', 'lunettes'], ['barrette'], ['noeud-rose']],
+  homme: [['lunettes'], ['casquette', 'cravate'], ['chapeau', 'lunettes'], ['couronne']],
+  garcon: [['lunettes'], ['casquette', 'cravate'], ['chapeau', 'lunettes'], ['couronne']],
 };
 (async () => {
   const s = await start(), errs = [];

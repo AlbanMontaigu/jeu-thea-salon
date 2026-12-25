@@ -580,7 +580,6 @@ const ACT_BEAUTE = {
   cravate: { move() {}, end: (n, p) => poseBijou(n, p) },
   boucles: { move() {}, end: (n, p) => poseBijou(n, p) },
   collier: { move() {}, end: (n, p) => poseBijou(n, p) },
-  papillon: { move() {}, end: (n, p) => poseBijou(n, p) },
   /* tampon : posé sur le visage, il imprime sa forme (sur la joue la plus proche s'il tombe à côté) */
   tampon: {
     move() {},
@@ -767,10 +766,10 @@ function tamponne(q, k) {
 }
 
 /* --- poser : accessoires (sur les cheveux) et bijoux (à leur place) ; une fois posés on peut les déplacer, ou les enlever en les sortant du client --- */
-const RATIO = { barrette: .99, fleur: 1.01, couronne: .58, noeud: .79, lunettes: .43, boucle: 3.03, collier: 1.01, papillon: .56,
-  'lunettes-noires': .41, cravate: 2.4, chapeau: .64, casquette: .86, serviette: .94 };
+const RATIO = { barrette: .99, fleur: 1.01, couronne: .58, noeud: .79, lunettes: .43, boucle: 3.03, collier: 1.01,
+  cravate: 2.4, chapeau: .64, casquette: .86, serviette: .94 };
 const ENFONCE = { chapeau: 11, casquette: 12 };
-const PLACE = { lunettes: 'yeux', 'lunettes-noires': 'yeux', papillon: 'cou', cravate: 'cou' };
+const PLACE = { lunettes: 'yeux', cravate: 'cou' };
 // où tient un accessoire lâché près de q (toile) : pris dans la chevelure, pas posé sur son bord (sinon il déborde sur le front,
 // la joue ou le décor), la couronne au sommet de la tête ; incliné selon l'endroit de la tête (à plat en haut, penché sur les côtés).
 // null s'il n'y a pas de cheveux près de là.
@@ -822,7 +821,7 @@ function poseBijou(n, p) {
   if (!enBeaute() || !surClient(p)) return;
   const L = game.look, k = n.dataset.tool, c = C(), s = PLACE[k] || k;
   const spots = s === 'yeux' ? [c.lunettes] : k === 'boucles' ? c.oreilles : k === 'collier' ? [[c.cou[0], c.cou[1] - 2.5]] : k === 'cravate' ? [[c.cou[0], c.cou[1] - 3]] : [[c.cou[0], c.cou[1] - 1]];
-  // une seule chose par place : les lunettes noires remplacent les lunettes cœur, la cravate le nœud papillon
+  // une seule chose par place
   const ici = o => !o.acc && !o.chapeau && (PLACE[o.k] || o.k) === s;
   L.poses.filter(ici).forEach(o => o.node.remove()); L.poses = L.poses.filter(o => !ici(o));
   gsap.timeline({ onComplete: () => home(n) })

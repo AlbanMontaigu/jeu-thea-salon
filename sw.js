@@ -49,9 +49,9 @@ const FILES = [
   './art/papa-coupe-boucles.webp', './art/papa-coupe-pics.webp', './art/papa-grimace-v.webp', './art/papa-grimace.webp',
   './art/papa-ouvre-v.webp', './art/papa-ouvre.webp', './art/papa-ravi-v.webp', './art/papa-ravi.webp',
   './art/papa-v-banane.webp', './art/papa-v-base.webp', './art/papa-v-boucles.webp', './art/papa-v-pics.webp',
-  './art/papillon.webp', './art/peigne.webp', './art/pinceau.webp', './art/secheur.webp', './art/spray.webp',
+  './art/peigne.webp', './art/pinceau.webp', './art/secheur.webp', './art/spray.webp',
   './art/tampon-coeur.webp', './art/tampon-etoile.webp', './art/tampon-papillon.webp', './art/tube.webp', './art/verre.webp',
-  './art/apres.webp', './art/blaireau.webp', './art/bol.webp', './art/casquette.webp', './art/chapeau.webp', './art/cire.webp', './art/cravate.webp', './art/gel.webp', './art/lunettes-noires.webp', './art/rasoir.webp', './art/serviette.webp',
+  './art/apres.webp', './art/blaireau.webp', './art/bol.webp', './art/casquette.webp', './art/chapeau.webp', './art/cire.webp', './art/cravate.webp', './art/gel.webp', './art/rasoir.webp', './art/serviette.webp',
   './art/rayon-laver.webp', './art/rayon-coiffer.webp', './art/rayon-teinture.webp', './art/rayon-maquillage.webp', './art/rayon-barbier.webp', './art/rayon-parures.webp', './art/rayon-parures-h.webp', './art/rayon-tampons.webp',
   // maman
   './art/maman-cheveux-base.webp', './art/maman-cheveux-chignon.webp', './art/maman-cheveux-courte.webp', './art/maman-cheveux-tresse.webp', './art/maman-content-v.webp', './art/maman-content.webp', './art/maman-coupe-chignon.webp', './art/maman-coupe-courte.webp', './art/maman-coupe-tresse.webp', './art/maman-emmele.webp', './art/maman-grimace-v.webp', './art/maman-grimace.webp', './art/maman-ouvre-v.webp', './art/maman-ouvre.webp', './art/maman-ravi-v.webp', './art/maman-ravi.webp', './art/maman-teinture-base.webp', './art/maman-teinture-chignon.webp', './art/maman-teinture-courte.webp', './art/maman-teinture-tresse.webp', './art/maman-v-base.webp', './art/maman-v-chignon.webp', './art/maman-v-courte.webp', './art/maman-v-tresse.webp',

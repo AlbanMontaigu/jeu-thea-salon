@@ -156,10 +156,10 @@ const ONGLETS = {
   barbier:    { icone: 'rayon-barbier', emoji: '🪒', pour: ['homme'], outils: ['ciseaux', 'blaireau', 'bol', 'rasoir', 'serviette', 'apres', 'cire'] },
   // ce qu'on pose sur lui : dans les cheveux, sur la tête, sur le nez, aux oreilles, au cou
   parures:    { icone: { femme: 'rayon-parures', neutre: 'rayon-parures', homme: 'rayon-parures-h', garcon: 'rayon-parures-h' }, emoji: { femme: '👑', neutre: '👑', homme: '🎩', garcon: '🎩' }, outils: {
-    femme:  ['barrette', 'fleur', 'couronne', 'noeud-rose', 'lunettes', 'boucles', 'collier', 'papillon'],
-    neutre: ['barrette', 'fleur', 'couronne', 'noeud-rose', 'lunettes', 'papillon'],
-    homme:  ['chapeau', 'casquette', 'couronne', 'lunettes-noires', 'lunettes', 'cravate', 'papillon'],
-    garcon: ['chapeau', 'casquette', 'couronne', 'lunettes-noires', 'lunettes', 'cravate', 'papillon'] } },
+    femme:  ['barrette', 'fleur', 'couronne', 'noeud-rose', 'lunettes', 'boucles', 'collier'],
+    neutre: ['barrette', 'fleur', 'couronne', 'noeud-rose', 'lunettes'],
+    homme:  ['chapeau', 'casquette', 'couronne', 'lunettes', 'cravate'],
+    garcon: ['chapeau', 'casquette', 'couronne', 'lunettes', 'cravate'] } },
   tampons:    { icone: 'rayon-tampons', emoji: '⭐', pour: ['femme', 'neutre', 'garcon'], outils: ['tampon-etoile', 'tampon-coeur', 'tampon-papillon', 'paillettes'] },
 };
 // les outils fixes (une tape les fait juste rebondir) : on y trempe un autre outil
@@ -170,7 +170,7 @@ const COULEURS = { rose: '#ff6fae', rouge: '#e8304a', violet: '#9a5cf0', bleu: '
 const GODETS = [['rose', .21, .38], ['bleu', .45, .38], ['violet', .21, .74], ['or', .45, .74], ['peche', .74, .56]];
 // accessoires de cheveux (largeur en % du client) : posés au point des cheveux le plus proche ; bijoux : à leur place
 const ACCS = { barrette: 12, fleur: 14, couronne: 22, noeud: 16 };
-const BIJOUX = ['lunettes', 'lunettes-noires', 'boucles', 'collier', 'papillon', 'cravate'];
+const BIJOUX = ['lunettes', 'boucles', 'collier', 'cravate'];
 // chapeaux (homme) : posés au sommet de la tête, un seul à la fois (largeur en % du client)
 const CHAPEAUX = { chapeau: 40, casquette: 38 };
 const TAMPONS = { etoile: '#ffd23f', coeur: '#ff5c93', papillon: '#9a5cf0' };
@@ -188,7 +188,7 @@ const IDEES = {
   femme:  [['coupe'], ['acc', 'fleur'], ['rouge', 'rose'], ['bijou', 'lunettes']],
   neutre: [['coupe'], ['acc', 'noeud'], ['tampon', 'etoile'], ['bijou', 'lunettes']],
   homme:  [['rase'], ['moustache'], ['chapeau', 'chapeau'], ['bijou', 'cravate']],
-  garcon: [['coupe'], ['chapeau', 'casquette'], ['tampon', 'etoile'], ['bijou', 'papillon']],
+  garcon: [['coupe'], ['chapeau', 'casquette'], ['tampon', 'etoile'], ['bijou', 'cravate']],
 };
 // taches du visage (boue, chocolat, feutre, miel pour l'ours) : couleurs tirées au hasard
 const SALETES = [

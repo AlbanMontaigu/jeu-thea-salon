@@ -15,7 +15,7 @@ const SIZES = (process.argv[3] || '1280x800,800x1280,390x844').split(',').map(s 
     const tous = await p.evaluate(() => Object.entries(CLIENTS).map(([k, c]) => [k, c.genre, c.coupes[1]]));
     const clients = tous.filter(([k, g]) => process.env.CLIENTS ? process.env.CLIENTS.split(',').includes(k) : w === 1280 || (g === 'femme' && k !== 'maman'));
     for (const [c, g, k1] of clients) {
-      await p.goto(s.url + `#c=${c}&s=aucun&e=coupe:${k1},${{ femme: 'bijou:collier', homme: 'bijou:cravate', garcon: 'bijou:papillon', neutre: 'tampon:coeur' }[g]}&r=${Math.random()}`);
+      await p.goto(s.url + `#c=${c}&s=aucun&e=coupe:${k1},${{ femme: 'bijou:collier', homme: 'bijou:cravate', garcon: 'bijou:cravate', neutre: 'tampon:coeur' }[g]}&r=${Math.random()}`);
       await p.waitForFunction(() => game.phase === 'beaute'); await p.evaluate(() => { gsap.globalTimeline.timeScale(20); });
       await p.waitForTimeout(200);
       if (w === 1280 && c === 'fille') await p.screenshot({ path: path.join(OUT, `${w}x${h}-${c}-avant.png`) });
