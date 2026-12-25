@@ -89,9 +89,9 @@ const CILS = () => svg('0 0 100 48', `<g fill="#391e22">
 // Dégradé en arc, transparent de chaque côté ; pas de teinte sur le blanc de l’œil.
 function OMBRE(i) {
   const id = 'poudre-' + i;
-  return svg('0 0 100 48', `<defs><radialGradient id="${id}" cx="50%" cy="98%" r="51%" gradientTransform="translate(0 -.98) scale(1 2)">
-    <stop offset=".48" stop-color="currentColor"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient></defs>
-    <path d="M0 47 C6 13 72 4 100 44 Q98 0 50 0 Q0 0 0 47" fill="url(#${id})"/>`, 'preserve-none');
+  return svg('0 0 100 48', `<defs><radialGradient id="${id}" gradientUnits="userSpaceOnUse" cx="50" cy="30" r="51" gradientTransform="translate(0 3) scale(1 .9)">
+    <stop offset=".34" stop-color="currentColor"/><stop offset=".68" stop-color="currentColor" stop-opacity=".62"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient></defs>
+    <path d="M0 47 C6 13 72 4 100 44 L105 -18 H-5 Z" fill="url(#${id})"/>`, 'preserve-none');
 }
 // formes des tampons (chemins pour le canvas, dessinés dans un carré -10..10)
 const FORMES = {

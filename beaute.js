@@ -39,6 +39,17 @@ function calques() {
     gsap.set(n, { scaleX: i ? -1 : 1, opacity: 0 });
     return n;
   };
+  // Un seul voile par pommette, sous les tampons. Les repères tactiles restent inchangés.
+  L.pommettes = c.genre !== 'femme' ? [] : c.joues.map(([x, y], i) => {
+    const sens = i ? -1 : 1, r = c.joueR;
+    const retrait = { maman: 2.8, mamie: 1.8, maman2: -1.6 }[id] ?? .7;
+    const hauteur = { mamie2: -1.6, maman2: -.8 }[id] ?? 0;
+    const n = souci('pommette', '', x + sens * retrait, y + hauteur, 2.5 * r, 1.42 * r * c.ar);
+    n.style.rotate = sens * 19 + 'deg';
+    n.style.opacity = 0;
+    clientEl.insertBefore(n, L.cvFard);
+    return n;
+  });
   L.ombres = c.cils.map((q, i) => paupiere('ombre', OMBRE, q, i));
   L.cils = c.cils.map((q, i) => paupiere('cils', CILS, q, i));
   c.coupes.forEach(k => { if (k !== 'base') { const i = new Image(); i.src = `art/${id}-coupe-${k}.webp`; } });
@@ -451,6 +462,9 @@ const ACT_BEAUTE = {
         teindre(q, null);
         x.save(); x.globalCompositeOperation = 'destination-out'; dab(x, q, R(5.5), '#000000', .55); x.restore();
       });
+      L.pommettes.forEach((n, i) => {
+        if (near(p, ...C().joues[i], C().joueR * 1.4, 1.2)) n.style.opacity = Math.max(0, +n.style.opacity - doigt(dx, dy));
+      });
       C().cils.forEach(([x, y], i) => {
         if (!near(p, x, y, C().oeil, 1.2)) return;
         const d = doigt(dx, dy), ombre = L.ombres[i];
@@ -725,15 +739,15 @@ function pinceau(n, p, dx, dy, k) {
       if (!inEllipse(p, z, aimant() * 1.8)) return;
       const ombre = L.ombres[i];
       ombre.style.color = COULEURS[col];
-      ombre.style.opacity = Math.min(.65, +ombre.style.opacity + doigt(dx, dy));
+      ombre.style.opacity = Math.min(.88, +ombre.style.opacity + 2.4 * doigt(dx, dy));
       L.fard[col] = (L.fard[col] || 0) + doigt(dx, dy) * 1.5; L.fardDernier = col; frotti();
     });
     if (assez(L.fard[col])) fait('fard');
   } else {
-    c.joues.forEach(([x, y]) => {
-      if (!near(p, x, y, c.joueR * 1.4, aimant())) return;
-      const P = ellipseCv([x, y, c.joueR * 1.25, c.joueR * 1.25 * c.ar]);
-      trait(p, dx, dy, q => dabDans(P, q, R(c.joueR * .9), COULEURS[col], .12));
+    L.pommettes.forEach((n, i) => {
+      if (!near(p, ...c.joues[i], c.joueR * 1.4, aimant())) return;
+      n.style.color = COULEURS[col];
+      n.style.opacity = Math.min(.48, +n.style.opacity + doigt(dx, dy));
       L.blush[col] = (L.blush[col] || 0) + doigt(dx, dy); frotti();
     });
     if (assez(L.blush[col])) fait('blush');

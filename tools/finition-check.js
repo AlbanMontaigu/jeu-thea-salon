@@ -35,7 +35,12 @@ const { start } = require('./serve');
                   ACT_BEAUTE.mascara.move(null, q, 14, 0);
                 }
                 const alpha = +(L.ombres?.[i]?.style.opacity || 0);
-                if (!alpha || alpha > .7) problems.push('fard');
+                if (alpha < .8 || alpha > .92) problems.push('fard');
+                const joue = pt(...c.joues[i]);
+                L.couleur.gros = 'rose';
+                for (let n = 0; n < 30; n++) ACT_BEAUTE.gros.move(null, joue, 14, 0);
+                const voile = L.pommettes?.[i];
+                if (!voile || !(+voile.style.opacity >= .35 && +voile.style.opacity <= .5)) problems.push('blush');
                 if (!L.cilsP[i] || L.cils[i].getBoundingClientRect().height > pw(c.oeil) * .5) problems.push('cils');
               });
             }
@@ -50,6 +55,10 @@ const { start } = require('./serve');
             if (L.boucles.some(b => !b.node.getContext('2d').getImageData(0, 0, b.node.width, b.node.height).data.some((v, i) => i % 4 === 3 && v > 100))) return false;
             ACT_BEAUTE.fer.move(null, { x: -100, y: -100 }, 100, 100);
             C().cils.forEach(([x, y]) => ACT_BEAUTE.coton.move(null, pt(x, y), 120, 0));
+            if (C().genre === 'femme') {
+              C().joues.forEach(([x, y]) => ACT_BEAUTE.coton.move(null, pt(x, y), 120, 0));
+              if (L.pommettes?.some(n => +n.style.opacity)) return false;
+            }
             return L.cilsP.every(v => !v) && L.ombres.every(n => !+n.style.opacity);
           });
           if (!clean) errors.push(`${width} ${id} ${cut}: masque, texture ou coton`);

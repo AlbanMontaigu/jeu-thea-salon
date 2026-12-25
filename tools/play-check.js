@@ -445,7 +445,9 @@ const CLIENT = arg('--client');
     const godet = col => ev(col => { const r = $('img', toolEl('palette')).getBoundingClientRect(), g = GODETS.find(g => g[0] === col); return { x: r.left + r.width * g[1], y: r.top + r.height * g[2] }; }, col);
     const lid = await P(c.paupieres[0][0], c.paupieres[0][1]), lw = await ev(w => pw(w), c.paupieres[0][2]);
     const avantPinceau = (await state()).refus;
-    await geste('pinceau', [lid, { x: lid.x + lw, y: lid.y }]);
+    // Sortir du plateau à la verticale pour ne pas tremper le pinceau en chemin.
+    const sec = await grab('pinceau');
+    await geste('pinceau', [{ x: sec.x + sec.dx, y: lid.y }, lid, { x: lid.x + lw, y: lid.y }]);
     if ((await state()).refus === avantPinceau + 1) ok('pinceau sec sur les yeux : il secoue la tête'); else bad('pinceau sec accepté');
     const pal = await godet('violet');
     const zig = (q, r, n) => { const a = []; for (let i = 0; i < n; i++) a.push({ x: q.x + (i % 2 ? r : -r), y: q.y }); return a; };
@@ -463,9 +465,9 @@ const CLIENT = arg('--client');
     const y1 = await P(c.cils[0][0], c.cils[0][1]), y2 = await P(c.cils[1][0], c.cils[1][1]), ow = await ev(w => pw(w), c.oeil * .4);
     await geste('mascara', [y1, ...zig(y1, ow, 8), y2, ...zig(y2, ow, 8)], 4);
     if ((await L()).cils.every(x => x >= 1)) ok('mascara : les cils ont poussé'); else bad('mascara : ' + (await L()).cils);
-    const px = () => ev(() => { const x = game.look.cvFard.getContext('2d').getImageData(0, 0, TOILE, game.look.cvFard.height).data; let n = 0; for (let i = 3; i < x.length; i += 4) if (x[i] > 25) n++; return n; });
-    const avant = await px(); await geste('coton', [joue, ...zig(joue, jr, 10)], 4); const apres = await px();
-    if (apres < avant * .9) ok(`coton : efface (${avant} → ${apres} px)`); else bad(`coton : ${avant} → ${apres}`);
+    const blushVisible = () => ev(() => +getComputedStyle(game.look.pommettes[0]).opacity);
+    const avant = await blushVisible(); await geste('coton', [joue, ...zig(joue, jr, 10)], 4); const apres = await blushVisible();
+    if (avant > .3 && apres === 0) ok(`coton : blush effacé (${avant} → ${apres})`); else bad(`coton : blush ${avant} → ${apres}`);
     // bijoux, tampon, paillettes
     await tab('parures');
     await geste('lunettes', [await P(50, 50)]); await p.waitForTimeout(500);

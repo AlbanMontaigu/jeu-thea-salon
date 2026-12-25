@@ -30,8 +30,11 @@ const SIZES = (process.argv[3] || '1280x800,800x1280,390x844').split(',').map(s 
         if (h) teindre(h, 'rose');
         const h2 = presCheveu(pc(v[0] + v[2], v[1] - v[3] * .3), R(30)); if (h2) boucle(...cvPct(h2));
         if (proposes().includes('fleur')) poseNode({ acc: true, k: 'fleur', src: 'fleur', x: cvPct(presCheveu(pc(v[0] + v[2] * .6, v[1] - v[3] * 1.6), R(30)) || pc(60, 5))[0], y: cvPct(presCheveu(pc(v[0] + v[2] * .6, v[1] - v[3] * 1.6), R(30)) || pc(60, 5))[1] });
-        if (c.genre === 'femme') c.paupieres.forEach(z => { const P = ellipseCv(z), q = pc(z[0], z[1]); for (let i = -3; i <= 3; i++) dabDans(P, { x: q.x + i * 2, y: q.y }, R(z[2] * .75), COULEURS.violet, .25); });
-        if (c.genre === 'femme') c.joues.forEach(([x, y]) => { const P = ellipseCv([x, y, c.joueR * 1.25, c.joueR * 1.25 * c.ar]), q = pc(x, y); for (let i = 0; i < 6; i++) dabDans(P, q, R(c.joueR * .9), COULEURS.rose, .12); });
+        if (c.genre === 'femme') {
+          L.couleur.pinceau = 'violet'; L.couleur.gros = 'rose';
+          c.cils.forEach(([x, y]) => ACT_BEAUTE.pinceau.move(null, pt(x, y), 30, 0));
+          c.joues.forEach(([x, y]) => ACT_BEAUTE.gros.move(null, pt(x, y), 30, 0));
+        }
         if (c.genre === 'femme') { const P = levresCv(), [x, y, w] = c.levres, q = pc(x, y); for (let i = -4; i <= 4; i++) dabDans(P, { x: q.x + i * R(w) / 9, y: q.y }, R(w * .22), COULEURS.rouge, .42); }
         if (c.genre === 'femme') L.cils.forEach(n => gsap.set(n, { opacity: 1, scaleY: 1.2 }));
         tamponne(pc(c.joues[0][0] - 2, c.joues[0][1] + 3), 'etoile');
