@@ -187,11 +187,14 @@ const want = k => !ONLY || ONLY.includes(k);
   if (want('rayons')) {
     console.log('rayons : rangement, objectifs, rayon d\'arrivée, icônes');
     await go('c=fille&s=aucun');
-    for (const cl of ['fille', 'mamie', 'papa', 'ours']) for (const s of ['tous', 'aucun']) {
+    for (const cl of await ev(() => Object.keys(CLIENTS))) for (const s of ['tous', 'aucun']) {
       const soins = s === 'tous' ? await ev(cl => CLIENTS[cl].soins.join(','), cl) : 'aucun';
       await go(`c=${cl}&s=${soins}`);
       const r = await ev(() => {
         const vus = rayonsVus(), ou = {}, pb = [];
+        const g = C().genre;
+        if (vus.includes('maquillage') !== (g === 'femme') || vus.includes('barbier') !== (g === 'homme')) pb.push('rayons incompatibles : ' + g);
+        if (g === 'garcon' && (!vus.includes('tampons') || !vus.includes('parures') || !vus.includes('teinture') || !outilsDe('coiffer').includes('gel'))) pb.push('rayons garçon incomplets');
         for (const k of vus) { const o = outilsDe(k); if (!o.length || o.length > 8) pb.push(`${k} : ${o.length} outils`); o.forEach(t => (ou[t] = ou[t] || []).push(k)); }
         Object.entries(ou).forEach(([t, ks]) => { if (ks.length > 1) pb.push(`${t} dans ${ks}`); });
         const outils = Object.keys(ou), manque = [];
@@ -231,7 +234,11 @@ const want = k => !ONLY || ONLY.includes(k);
       for (let i = 0; i < 40; i++) { tireEnvie(null); (game.envie || []).forEach(it => envies.push(outilEnvie(it))); }
       game.visite = v; game.envie = null;
       return { tabs: rayonsVus(), vus, envies, aide: attendu()[0] }; });
-    for (const [cl, interdit, nom] of [['papa', FEMME, 'maquillage'], ['fille', HOMME, 'barbier'], ['mamie', HOMME, 'barbier'], ['ours', [...FEMME.filter(t => !/^tampon|paillettes|fer|barrette|fleur|noeud/.test(t)), ...HOMME], 'maquillage ni barbier']]) {
+    const neutre = [...FEMME.filter(t => !/^tampon|paillettes|fer|barrette|fleur|noeud/.test(t)), ...HOMME];
+    const garcon = [...FEMME.filter(t => !/^tampon|paillettes/.test(t)), ...await ev(() => ONGLETS.barbier.outils)];
+    for (const [cl, g] of await ev(() => Object.entries(CLIENTS).map(([id,c]) => [id,c.genre]))) {
+      const interdit = {homme:FEMME, femme:HOMME, neutre, garcon}[g];
+      const nom = g === 'homme' ? 'maquillage' : g === 'femme' ? 'barbier' : 'maquillage ni barbier';
       await go(`c=${cl}&s=dents`);
       const h = await revue(), mauvais = [...new Set([...h.vus, ...h.envies, h.aide].filter(t => interdit.includes(t)))];
       if (!mauvais.length && h.vus.length >= 20) ok(`${cl} : rayons ${h.tabs.join(' ')}, ${new Set(h.envies).size} sortes d'envies, pas de ${nom}`);
@@ -439,7 +446,8 @@ const want = k => !ONLY || ONLY.includes(k);
     await p.waitForTimeout(1600);
     const et = await ev(() => ({ phase: game.phase, star: !!$('.bravo', gObjEl), op: +getComputedStyle(gObjEl).opacity }));
     if (et.phase === 'fin' && et.star && et.op > .9) ok('deux objectifs d\'un coup : étoile du bravo visible'); else bad('étoile du bravo : ' + JSON.stringify(et));
-    console.log('4 clients d\'affilée');
+    const ids = await ev(() => Object.keys(CLIENTS)), visites = new Set();
+    console.log(ids.length + ' clients de suite');
     await go('r=1');
     const VMIN = Math.min(W, H) / 100, SPEED = 60 * VMIN, durees = {}, cible = () => ev(() => { const a = attendu(); return a && [a[0], a[1] instanceof Element ? 'tube' : a[1]]; });
     let chemin = 0, fixe = 0;
@@ -449,7 +457,7 @@ const want = k => !ONLY || ONLY.includes(k);
       for (const q of pts) { chemin += Math.hypot(q.x - last.x, q.y - last.y); last = q; await p.mouse.move(q.x - g.dx, q.y - g.dy, { steps }); if (pause) await p.waitForTimeout(pause); }
       await p.mouse.up(); await p.waitForTimeout(250);
     }
-    for (let v = 1; v <= 4; v++) {
+    for (let v = 1; v <= ids.length; v++) {
       const c0 = await state(), liste = await ev(() => game.liste.slice()); let soin = null, n = 0;
       const reste = () => ev(() => game.liste.some(s => !game.faits.has(s)));
       while (await reste() && n++ < 40) {
@@ -504,6 +512,7 @@ const want = k => !ONLY || ONLY.includes(k);
       }
       await p.waitForFunction(() => game.phase !== 'beaute', null, { timeout: 4000 }).catch(() => {});
       if (await ev(() => game.phase === 'beaute')) { bad(`client ${v} (${c0.client}) : envie pas finie ${envie} → ${await ev(() => JSON.stringify(attendu()))}`); break; }
+      visites.add(c0.client);
       const t0 = Date.now();
       await p.waitForFunction(v => (game.phase === 'beaute') && game.visite === v + 1, v, { timeout: 9000 }).catch(() => {});
       const fete = (Date.now() - t0) / 1000 * 3;   // timeScale 3
@@ -511,10 +520,11 @@ const want = k => !ONLY || ONLY.includes(k);
         coinces: $$('.outil', etagereEl).filter(n => { const d = Draggable.get(n); return !n.classList.contains('fixe') && (!d || !d.enabled()); }).map(n => n.dataset.tool) }));
       await p.waitForTimeout(400);
       const loin = await ev(() => $$('.outil', etagereEl).filter(n => Math.abs(gsap.getProperty(n, 'x')) > 1 || Math.abs(gsap.getProperty(n, 'y')) > 1).map(n => n.dataset.tool));
-      if (chk.phase === 'beaute' && !chk.coinces.length && !loin.length && chk.fetes === v && fete < 7)
+      if (chk.client !== c0.client && chk.phase === 'beaute' && !chk.coinces.length && !loin.length && chk.fetes === v && fete < 7)
         ok(`client ${v} ${c0.client} (${liste} ; ${envie.join(' ')}) → suivant ${chk.client} tout seul, fête ${fete.toFixed(1)} s`);
       else bad(`client ${v} : ${JSON.stringify({ ...chk, loin, fete })}`);
     }
+    for (const id of ids) if (!visites.has(id)) bad('client absent : ' + id);
     const pire = Math.max(...Object.values(durees).flat());
     console.log('  durées estimées (s, doigt à 60 vmin/s) ' + JSON.stringify(durees));
     // téléphone en long (≥ 2:1) : l'étagère est loin sous la tête, le trajet ajoute ~1,5 s (même seuils de geste)

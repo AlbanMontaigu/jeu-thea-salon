@@ -37,7 +37,7 @@ const assert = require('node:assert/strict');
       await drag(hair, true); await shot('apres');
       assert.equal(await p.evaluate(() => !!game.envie[0].ok), true);
       console.log(width, 'tactile : sec, 4 couleurs, teinture acquise avant interruption');
-      if (width === 1280) for (const id of ['fille', 'mamie', 'ours', 'papa']) {
+      if (width === 1280) for (const id of await p.evaluate(() => Object.keys(CLIENTS))) {
         await go(id);
         for (const k of await p.evaluate(() => C().coupes)) {
           if (k !== 'base') await p.evaluate(k => metCoupe(k), k);
@@ -65,10 +65,15 @@ const assert = require('node:assert/strict');
               fille: [[[104, 35]], [[66, 75], [154, 75], [105, 57]]],
               mamie: [[[103, 50]], [[101, 72], [100, 120]]],
             };
-            const [dedans, dehors] = temoins[game.client];
-            if (L.coupe === 'longs') { dedans.push([148, 127], [75, 106]); dehors.push([51, 136]); }
-            if (L.coupe === 'boucles') dedans.push([49, 59], [151, 62]);
-            if (L.coupe === 'banane') dedans.push([124, 24]);
+            const [dedans, dehors] = temoins[game.client] || [[], []];
+            // Les nouveaux dessins ont leurs propres repères, en % de la toile client.
+            for (const [x,y] of [C().levres, ...C().joues, ...(C().paupieres || [])]) {
+              const q = pc(x,y);
+              if (a[4*(Math.floor(q.y)*w+Math.floor(q.x))+3]) throw Error(`teinture sur visage ${game.client} ${L.coupe} ${x},${y}`);
+            }
+            if (game.client === 'mamie' && L.coupe === 'longs') { dedans.push([148, 127], [75, 106]); dehors.push([51, 136]); }
+            if (game.client === 'papa' && L.coupe === 'boucles') dedans.push([49, 59], [151, 62]);
+            if (game.client === 'papa' && L.coupe === 'banane') dedans.push([124, 24]);
             for (const q of dedans) if (alpha(...q) < 100) throw Error(`trou ${game.client} ${L.coupe} ${q}`);
             for (const q of dehors) if (alpha(...q)) throw Error(`bavure ${game.client} ${L.coupe} ${q}`);
             return [n, tons.size];
