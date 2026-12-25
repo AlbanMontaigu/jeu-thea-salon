@@ -322,6 +322,7 @@ const CLIENT = arg('--client');
   // vignette, vaporisateur + sèche-cheveux, gel, teinture, casquette, lunettes, cravate, paillettes, tampon ;
   // l'envie (coupe, casquette, tampon) faite → fête et client suivant tout seul. Chaque client de ce genre (lu dans CLIENTS).
   if (want('garcon')) {
+    if (p.url() === 'about:blank') await go('c=garcon&s=aucun');
     for (const cl of await ev(() => Object.keys(CLIENTS).filter(k => CLIENTS[k].genre === 'garcon'))) {
       await go(`c=${cl}&s=aucun`); const K2 = await ev(cl => CLIENTS[cl].coupes[2], cl);
       console.log(`petit garçon (${cl}) : coiffure, gel, teinture, parures, tampons, fête`);
