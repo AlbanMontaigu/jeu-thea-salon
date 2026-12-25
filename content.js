@@ -113,13 +113,13 @@ const CLIENTS = {
   maman2: {   // la maman aux cheveux miel (racines châtain foncé, longueurs miel)
     ar: 679 / 696, genre: 'femme', poil: '#9a6234', poilFonce: '#3b2219',
     soins: ['cheveux', 'visage', 'dents'],
-    dents: [47.5, 63.5, 20, 4.5], bouche: [[46.5, 62.2, 18, 2], [46.5, 68, 15, 2]], levres: [47.5, 63.3, 25, 8],
-    taches: [[36, 53], [61, 53], [48, 27], [48, 72], [40, 30]],
-    joues: [[36, 54], [61, 54]], joueR: 5,
-    cheveux: { zone: [48, 30, 38, 38], taille: 22, noeuds: [[47, 1], [22, 18], [76, 18], [17, 56], [83, 57]] },
+    dents: [46.5, 63.7, 19, 4.8], bouche: [[46.6, 62.6, 17, 2.2], [46.6, 68.1, 14, 1.9]], levres: [46.3, 63.6, 25, 8.8],
+    taches: [[35, 53], [60, 53], [47, 29], [46, 72], [39, 32]],
+    joues: [[35, 53], [60, 53.5]], joueR: 5,
+    cheveux: { zone: [48, 30, 38, 38], taille: 22, noeuds: [[49, 0], [23, 17], [77, 17], [18, 53], [81, 53]] },
     coupes: ['base', 'chignon', 'boucles', 'tresse'], visage: [48, 50, 21, 21],
-    paupieres: [[37.5, 41.3, 4.5, 1.6], [58.5, 41.5, 4.5, 1.6]], cils: [[37.5, 42.3], [58.5, 42.5]], oeil: 6,
-    oreilles: [[27, 55], [72, 55]], cou: [48, 79, 22], lunettes: [48, 43.5, 37],
+    paupieres: [[36.2, 41.3, 4.5, 1.6], [57.2, 41.8, 4.5, 1.6]], cils: [[36.2, 42.2], [57.2, 42.7]], oeil: 6,
+    oreilles: [[27, 55], [71.5, 55]], cou: [47, 79, 22], lunettes: [47, 43.7, 37],
   },
 };
 

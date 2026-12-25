@@ -48,6 +48,7 @@ FOND = {'papi': 'vert'}
 BORD = {'maman': 4, 'papi': 4, 'lion': 3, 'mamie2': 6, 'maman2': 4}
 ENCLAVES = {'maman'}
 JOURS = {'maman2'}   # cheveux clairs et mèches fines : le fond blanc pris entre les mèches devient transparent (le décor se voit au travers)
+BOITE = {'maman2': (22, 28, 701, 724)}   # cadre imposé dans une colonne de la planche (portrait validé par Alban, 25/12/2026 : 679 × 696, les repères de content.js ne bougent pas)
 fond_rgb = lambda c: (0, 177, 64) if FOND.get(c) == 'vert' else 'white'
 
 
@@ -129,6 +130,7 @@ def clients():
         u = masks[0] | masks[1] | masks[2]
         ys, xs = np.nonzero(u)
         x0, x1, y0, y1 = max(0, xs.min() - 4), min(cw, xs.max() + 5), max(0, ys.min() - 4), min(H, ys.max() + 5)
+        if c in BOITE: x0, y0, x1, y1 = BOITE[c]
         h = 1100
         for e, x, m in zip(EXPR, cols, masks):
             alpha = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(.8))
@@ -342,6 +344,8 @@ BEAUTE_B = ['lunettes', 'papillon', 'tampon-etoile', 'tampon-coeur', 'tampon-pap
 EMMELE = ['fille', 'mamie', 'ours', 'maman', 'garcon', 'lion', 'mamie2', 'maman2']
 EMMELE_ECHELLE = {'maman': .85, 'maman2': .87}   # touffes très bouffantes (25/12/2026) ramenées sur le bord de la chevelure
 
+EMMELE_TEINTE = {'maman2'}   # touffes déjà peintes de la bonne couleur (portrait du 25/12/2026) : pas de recalage de teinte, il les rend rousses
+
 
 def emmele():
     src = os.path.join(SRC, 'emmele') if os.path.isdir(os.path.join(SRC, 'emmele')) else os.path.expanduser('~/thea-jeux/jeu-thea-salon/art-src/emmele')
@@ -361,7 +365,7 @@ def emmele():
         r0 = np.zeros((H + top, W, 4), np.uint8); r0[top:] = np.asarray(ref)
         m0 = np.asarray(cheveux_mask(c, r0)) > 128; m1 = m > 128
         f = a.astype(np.float32)
-        for k in range(3):
+        for k in range(3 if c not in EMMELE_TEINTE else 0):
             mu0, sd0, mu1, sd1 = r0[..., k][m0].mean(), r0[..., k][m0].std(), f[..., k][m1].mean(), f[..., k][m1].std()
             f[..., k] = (f[..., k] - mu1) * min(1.15, max(.85, sd0 / max(sd1, 1))) + mu0   # le relief des touffes reste
         al = np.minimum(fond, m).astype(np.uint8)
