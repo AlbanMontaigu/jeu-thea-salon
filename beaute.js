@@ -20,7 +20,7 @@ const tic = {}; const toutes = (k, ms) => { const t = performance.now(); if (t -
 function nouveauLook() {
   return { coupe: 'base', mouille: 0, seche: false, boucles: [], ferD: 0, teinture: {}, fard: {}, blush: {}, rouge: {}, rougeDernier: null, fardDernier: null,
     cilsP: [0, 0], tampons: {}, paillettes: 0, poses: [], bijoux: {}, couleur: {}, faits: new Set(), mask: null, maskCv: null,
-    gelP: 0, savon: false, mousse: [], rasees: 0, apres: [0, 0], glints: [], cire: [0, 0], pointes: [] };
+    gelP: 0, savon: false, mousse: [], apres: [0, 0], glints: [], cire: [0, 0], pointes: [] };
 }
 function calques() {
   const c = C(), id = game.client, L = game.look = nouveauLook();
@@ -506,7 +506,7 @@ const ACT_BEAUTE = {
     move(n, p, dx, dy) {
       if (!enBeaute()) return;
       const L = game.look;
-      L.mousse.forEach(b => { if (b.on && near(p, b.x, b.y, b.r * .8, aimant())) rase(b); });
+      L.mousse.forEach(b => { if (b.on && near(p, b.x, b.y, b.r * 1.05, aimant())) rase(b); });
       if (L.mousse.some(b => b.on) && Math.hypot(dx, dy)) frotti();
     },
     end(n, p) {
@@ -623,21 +623,29 @@ function overFixe(t, p) { const o = toolEl(t); if (!o) return false; const r = $
 function mousses() {
   const L = game.look, c = C();
   if (!L.mousse.length) c.rasage.forEach(([x, y, r]) => [[0, 0], [-.55, -.45], [.55, -.45], [-.6, .35], [.6, .35], [0, .7], [0, -.8]].forEach(([a, b], i) => {
-    const bx = x + a * r, by = y + b * r * c.ar, node = souci('mousse-raser', MOUSSE_RASER(i), bx, by, r * 1.35);
-    gsap.set(node, { opacity: 0 }); L.mousse.push({ x: bx, y: by, r: r * .5, on: false, node });
+    const bx = x + a * r, by = y + b * r * c.ar;
+    const dir = x < 50 ? 1 : -1;
+    const px = x + a*r*.89, py = y + (b*.58 - a*dir*.32)*r*c.ar;
+    const poils = souci('repousse', REPOUSSE(game.client === 'papi', dir, i), px, py, r*.73);
+    const rose = souci('peau-rose', '', px, py, r*1.1);
+    rose.style.opacity = '0';
+    const node = souci('mousse-raser', MOUSSE_RASER(i), bx, by, r * 1.35);
+    gsap.set(node, { opacity: 0 }); L.mousse.push({ x: bx, y: by, r: r * .53, on: false, node, poils, rose, rase: false });
   }));
   return L.mousse;
 }
 function montreMousse(b) {
   b.on = true; frotti(); if (toutes('mousse', 250)) sound('bulles');
-  gsap.fromTo(b.node, { opacity: 0, scale: .3 }, { opacity: 1, scale: 1, duration: .3, ease: 'back.out(2)' });
+  gsap.fromTo(b.node, { opacity: 0, scale: .3, y: 0 }, { opacity: 1, scale: 1, duration: .3, ease: 'back.out(2)' });
   const L = game.look; if (L.mousse.filter(x => x.on).length >= 6) fait('mousse');
 }
 function rase(b) {
-  const L = game.look; b.on = false; L.rasees++; if (toutes('rase', 150)) sound('zip');
+  const L = game.look; b.on = false; b.rase = true;
+  gsap.to(b.poils, { opacity: 0, duration: .12 });
+  gsap.to(b.rose, { opacity: 1, duration: .2 }); if (toutes('rase', 150)) sound('zip');
   gsap.to(b.node, { opacity: 0, scale: .6, y: '+=' + vm(1.5), duration: .3 });
-  if (!L.mousse.some(x => x.on) && L.rasees >= 4) {
-    L.rasees = 0; sound('brille'); C().rasage.forEach(([x, y]) => sparkle(pt(x, y), 6)); reussi(); fait('rase');
+  if (L.mousse.every(x => x.rase && !x.on)) {
+    sound('brille'); C().rasage.forEach(([x, y]) => sparkle(pt(x, y), 6)); reussi(); fait('rase');
   }
 }
 // l'après-rasage : la joue brille (deux petites étoiles qui scintillent, animation du navigateur)
@@ -978,7 +986,8 @@ function attenduBeaute(it) {
     if (g === 'gel') return ['gel', spotCheveux()];
     if (g === 'moustache') { const m = c.moustache[L.cire[0] >= 1 ? 1 : 0]; return ['cire', boite(m[0], m[1], 10)]; }
     if (g === 'rase') {
-      const b = L.mousse.find(b => b.on), z = c.rasage[0];
+      const b = L.mousse.find(b => b.on), restePoils = L.mousse.find(b => !b.rase);
+      const z = c.rasage[restePoils && restePoils.x > 50 ? 1 : 0];
       return b ? ['rasoir', boite(b.x, b.y, 10)] : L.savon ? ['blaireau', boite(z[0], z[1], z[2] * 2)] : ['blaireau', 'bol'];
     }
   };

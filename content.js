@@ -29,8 +29,8 @@ const CLIENTS = {
     coupes: ['base', 'banane', 'pics', 'boucles'], visage: [50, 32, 15.5, 12],
     paupieres: [[41.5, 24, 4.5, 2], [58, 24, 4.5, 2]], cils: [[41.5, 25], [58, 25]], oeil: 7,
     oreilles: [[27.5, 34], [70.5, 34]], cou: [50, 56.5, 24], lunettes: [49.8, 25.5, 30],
-    // barbier : mousse à raser sur les joues et le haut de la barbe (centre x, y, rayon en % de la largeur), pointes de la moustache (cire), tapotis d'après-rasage
-    rasage: [[35, 38, 7], [64.5, 38, 7]], moustache: [[40.5, 37.5], [59.5, 37.5]],
+    // barbier : mousse à raser sur la peau des joues (centre x, y, rayon en % de la largeur), pointes de la moustache (cire), tapotis d'après-rasage
+    rasage: [[37.5, 33.4, 5], [62.5, 33.4, 5]], moustache: [[40.5, 37.5], [59.5, 37.5]],
   },
   mamie: {
     ar: 739 / 1100, genre: 'femme', poil: '#d9d6d2', poilFonce: '#6f6964',
@@ -86,7 +86,7 @@ const CLIENTS = {
     coupes: ['base', 'raie', 'longs', 'boucles'], visage: [52, 35, 18, 17],
     paupieres: [[44.8, 28.5, 4, 1.7], [57.9, 28.5, 4, 1.7]], cils: [[44.8, 28.6], [57.9, 28.6]], oeil: 6.5,
     oreilles: [[27.5, 39], [75, 39]], cou: [52, 64, 22], lunettes: [51.4, 30.5, 30],
-    rasage: [[36, 42, 7], [67, 42, 7]], moustache: [[40, 38.5], [63.5, 38.5]],
+    rasage: [[36.5, 38, 5], [66.5, 38, 5]], moustache: [[40, 38.5], [63.5, 38.5]],
   },
   lion: {
     ar: 698 / 708, genre: 'neutre', poil: '#e0722a', poilFonce: '#9a4415',

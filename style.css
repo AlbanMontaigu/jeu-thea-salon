@@ -154,6 +154,9 @@ body { --tgap: max(1.2vmin, 5px); --haut: calc(100dvh - var(--bar) - var(--sat, 
 .client .souci.pointe-0 { translate: -95% -67%; transform-origin: 95% 67%; }
 .client .souci.pointe-1 { translate: -5% -67%; transform-origin: 5% 67%; }
 .souci.pointe-1 svg { transform: scaleX(-1); }
+.client .souci.repousse, .client .souci.peau-rose { z-index: 4; }
+.repousse { background: radial-gradient(closest-side, #69444045, transparent); }
+.peau-rose { background: radial-gradient(closest-side, #ff879535, transparent); }
 .client .souci.mousse-raser { z-index: 6; }
 .client .souci.serviette-chaude { z-index: 9; }
 .client .souci.glint svg { position: absolute; width: 55%; height: 55%; animation: glint 1.6s ease-in-out infinite; }

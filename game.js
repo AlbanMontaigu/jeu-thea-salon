@@ -81,6 +81,7 @@ function startVisit() {
   sceneEl.style.setProperty('--ar', c.ar); sceneEl.style.setProperty('--arh', c.ar * 1.2 / (1 + HAUT / 100));
   clientEl.replaceChildren(...EXPR.map(e => { const i = el('img', 'expr'); i.src = `art/${game.client}-${e}.webp`; i.alt = ''; i.dataset.e = e; return i; }));
   calques();
+  if (c.rasage) mousses();
   const seed = Math.random() * 10;
   if (game.liste.includes('dents')) {
     const [cx, cy, w, h] = c.dents, b = boucheBox();
@@ -107,9 +108,11 @@ function startVisit() {
   if (game.liste.includes('barbe')) {
     const k = pick(SOINS.barbe.meches), [bx, by] = c.barbe.zone;
     game.barbe = { coupee: false, prog: 0, fini: false,
-      meches: shuffle(c.barbe.meches).slice(0, k).map(([x, y]) => {
-        const node = souci('meche', MECHE(c.poil, c.poilFonce), x, y, 9, 9 * c.ar * 1.5);
-        gsap.set(node, { rotation: Math.atan2(x - bx, -(y - by) / c.ar) * 180 / Math.PI });
+      meches: shuffle(c.barbe.meches).slice(0, k).map(([x, y], i) => {
+        const angle = Math.atan2(x - bx, -Math.max(7, (y - by) / c.ar)), w = [10, 11, 9, 10.5][i % 4];
+        const node = souci('meche', MECHE(game.client === 'papi', i % 4),
+          x - Math.sin(angle)*3.5, y + Math.cos(angle)*3.5*c.ar, w, w*c.ar*7/6);
+        gsap.set(node, { rotation: angle * 180 / Math.PI });
         return { x, y, fait: false, node };
       }) };
   }
@@ -368,7 +371,9 @@ function efface(t) {
 function coupe(n, m) {
   const B = game.barbe; m.fait = true; sound('snip');
   gsap.fromTo($('img', n), { scaleY: .8 }, { scaleY: 1, duration: .2, ease: 'back.out(3)' });
-  gsap.to(m.node, { y: '+=' + vm(18), rotation: '+=' + rand(-80, 80), opacity: 0, duration: 1, ease: 'power1.in' });
+  gsap.timeline().to(m.node, { x: pw((50-m.x)*.55), y: pw((76-m.y)/C().ar),
+    rotation: '+=' + rand(65, 135), scale: .72, duration: .72, ease: 'power2.in' })
+    .to(m.node, { opacity: 0, duration: .45, delay: .22 });
   if (B.meches.every(x => x.fait)) { B.coupee = true; sound('tombe'); }
   reussi();
 }

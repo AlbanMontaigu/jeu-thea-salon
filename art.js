@@ -29,15 +29,46 @@ function NOEUD_CHEVEUX(id, x, y, w, ar) {
   return `<img src="art/${id}-emmele.webp" alt="" style="left:${pct(-(x - w / 2) / w * 100)};top:${pct(-(y - h / 2 + HAUT) / h * 100)};width:${pct(100 / w * 100)};height:${pct((100 + HAUT) / h * 100)}">`;
 }
 
-// une mèche de barbe qui dépasse (pointe vers le haut du viewBox ; le moteur la tourne vers l'extérieur) : touffe de brins dodus
-function MECHE(c, f) {
-  const g = 'm' + Math.random().toString(36).slice(2, 7);
-  const brin = (x0, x1, tx, ty, bend) => `<path d="M${x0} 60 Q${(x0 + tx) / 2 + bend} 32 ${tx} ${ty} Q${(x1 + tx) / 2 + bend} 34 ${x1} 60Z"/>`;
-  return svg('0 0 40 60', `<defs><linearGradient id="${g}" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="${f}"/><stop offset=".55" stop-color="${c}"/><stop offset="1" stop-color="${f}"/></linearGradient></defs>
-    <g fill="url(#${g})" stroke="${f}" stroke-width="1.4" stroke-linejoin="round">
-    ${brin(10, 20, 4, 6, -3)}${brin(22, 32, 36, 8, 3)}${brin(14, 27, 19, 0, 0)}${brin(12, 22, 10, 14, -1)}${brin(19, 30, 29, 13, 1)}</g>
-    <path d="M17 50 Q16 30 19 6" stroke="#fff" stroke-opacity=".25" stroke-width="1.6" fill="none"/>`);
+// Pinceau de fibres courbes, racines fondues. Image réutilisable dans la loupe du guide.
+const poilsPeints = new Map();
+function MECHE(blanc, variante) {
+  const key = `${blanc}-${variante}`;
+  if (!poilsPeints.has(key)) {
+    const toile = document.createElement('canvas'); toile.width = 180; toile.height = 210;
+    const ctx = toile.getContext('2d');
+    const tons = blanc ? ['#b19fa8','#d6c6cd','#ede0e2','#fff7f4'] : ['#381f22','#503035','#663f39','#95675b'];
+    let seed = 53 + variante;
+    const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    const pli = [28,-18,8,-33][variante];
+    for (let i=0; i<480; i++) {
+      const u = rnd()*2-1, fin = 10 + 64*u*u + rnd()*22 + 10*Math.sin(7*u+variante);
+      const x = 90 + 60*u, v = 90 + pli + u*18 + Math.sin(u*6)*8;
+      const ton = Math.min(3,Math.max(0, Math.floor(2.6 - 1.5*Math.abs(u) + .55*Math.cos(u*11) + rnd()-.5)));
+      ctx.beginPath(); ctx.moveTo(x,209);
+      ctx.bezierCurveTo(x-pli,145,v+pli*.8,fin+43,v,fin);
+      ctx.lineWidth = i<220 ? 6 : 1.6; ctx.globalAlpha = i<220 ? .6 : .32;
+      ctx.lineCap = 'round'; ctx.strokeStyle = tons[ton]; ctx.stroke();
+    }
+    const masque = ctx.createLinearGradient(0,0,0,210);
+    masque.addColorStop(0,'transparent'); masque.addColorStop(.26,'black');
+    masque.addColorStop(.68,'black'); masque.addColorStop(1,'transparent');
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = masque; ctx.fillRect(0,0,180,210);
+    poilsPeints.set(key, toile.toDataURL());
+  }
+  return `<img alt="" src="${poilsPeints.get(key)}">`;
 }
+
+// Repousse : brins courts orientés vers la mâchoire, sans contour de pastille.
+function REPOUSSE(blanc, dir, i) {
+  let traits = '';
+  for (let j=0; j<7; j++) {
+    const angle = j*2.4+i, r = 5.5*Math.sqrt(j);
+    const x = 22+r*Math.cos(angle), y = 18+r*Math.sin(angle);
+    traits += `<path d="M${x} ${y} l${dir*(1+j%4)} ${4+(j+i)%4}" opacity="${.55+.18*(j%3)}"/>`;
+  }
+  return svg('0 0 44 44', `<g stroke="${blanc ? '#946c61' : '#472928'}" stroke-width="2.4" stroke-linecap="round">${traits}</g>`);
+}
+
 
 // dents sales (dans la boîte des dents) : taches jaunes et un bout de salade
 function DENTS_SALES(seed = 1) {
