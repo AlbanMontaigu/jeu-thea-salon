@@ -1,6 +1,6 @@
 /* Mode hors ligne : garde tous les fichiers du jeu en cache.
    VERSION suit le numéro de build : écrite par jeux-thea/tools/build.py, jamais à la main. */
-const VERSION = 'salon-20261225-1214-477d1b';
+const VERSION = 'salon-20261225-1216-4f39b6';
 const FILES = [
   './', './index.html', './style.css', './content.js', './art.js', './gestes.js', './beaute.js', './guide.js', './game.js', './thea-kit.js',
   './vendor/gsap.min.js', './vendor/Draggable.min.js', './vendor/MotionPathPlugin.min.js', './vendor/howler.core.min.js',

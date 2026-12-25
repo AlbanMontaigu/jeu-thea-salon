@@ -46,6 +46,7 @@ FOND = {'papi': 'vert'}
 # bord décontaminé (25/12/2026, liseré blanc autour des cheveux noirs de la maman) : sur BORD px depuis le fond, la couleur
 # est remplacée par celle de l'intérieur voisin (plus de mélange avec le blanc ou le vert de la planche) ; 0 = comme avant
 BORD = {'maman': 4, 'papi': 4, 'lion': 3}
+ENCLAVES = {'maman'}
 fond_rgb = lambda c: (0, 177, 64) if FOND.get(c) == 'vert' else 'white'
 
 
@@ -63,6 +64,16 @@ def propre(c, rgba):
     """bord décontaminé (BORD[c]) et, sur fond vert, plus de reflet vert (rien de vert chez ce client) : RGBA uint8 → RGBA uint8"""
     n = BORD.get(c, 0); a = np.array(rgba, dtype=np.float32)
     if FOND.get(c) == 'vert': a[..., 1] = np.minimum(a[..., 1], np.maximum(a[..., 0], a[..., 2]) + 6)
+    if c in ENCLAVES:   # petits restes de fond blanc pris entre les boucles noires, près du bord : couleur des cheveux voisins
+        fg = Image.fromarray(((a[..., 3] > 8) * 255).astype(np.uint8))
+        bord = np.asarray(fg.filter(ImageFilter.MinFilter(41))) == 0; bord[int(a.shape[0] * .6):] = False
+        mx, mn = a[..., :3].max(-1), a[..., :3].min(-1)
+        blanc = Image.fromarray((((a[..., 3] > 8) & bord & (mn > 110) & (mx - mn < 34)) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(7))
+        blanc = (np.asarray(blanc) > 0) & bord & (mx - mn < 60)
+        noir = (a[..., 3] > 200) & (mx < 90)
+        for y, x in zip(*np.nonzero(blanc)):
+            y0, x0 = max(0, y - 14), max(0, x - 14); v = noir[y0:y + 15, x0:x + 15]
+            if v.sum() > 20: a[y, x, :3] = a[y0:y + 15, x0:x + 15, :3][v].mean(0)
     if n:
         fg = Image.fromarray(((a[..., 3] > 8) * 255).astype(np.uint8))
         coeur = np.asarray(fg.filter(ImageFilter.MinFilter(2 * n + 1))).astype(np.float32) / 255
