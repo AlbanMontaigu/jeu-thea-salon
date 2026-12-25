@@ -1,6 +1,6 @@
 /* Mode hors ligne : garde tous les fichiers du jeu en cache.
    VERSION suit le numéro de build : écrite par jeux-thea/tools/build.py, jamais à la main. */
-const VERSION = 'salon-20261225-1640-50b7c5';
+const VERSION = 'salon-20261225-1942-30e141';
 const FILES = [
   './', './index.html', './style.css', './content.js', './art.js', './gestes.js', './beaute.js', './guide.js', './choix.js', './game.js', './thea-kit.js',
   './vendor/gsap.min.js', './vendor/Draggable.min.js', './vendor/MotionPathPlugin.min.js', './vendor/howler.core.min.js',
@@ -33,7 +33,7 @@ const FILES = [
   './art/fille-ouvre-v.webp', './art/fille-ouvre.webp', './art/fille-ravi-v.webp', './art/fille-ravi.webp',
   './art/fille-v-base.webp', './art/fille-v-chignon.webp', './art/fille-v-couettes.webp', './art/fille-v-tresse.webp',
   './art/fleur.webp', './art/gant.webp', './art/gros-pinceau.webp', './art/levres-rose.webp', './art/levres-rouge.webp',
-  './art/levres-violet.webp', './art/lunettes.webp', './art/mamie-cheveux-base.webp', './art/mamie-cheveux-couettes.webp',
+  './art/levres-violet.webp', './art/mamie-cheveux-base.webp', './art/mamie-cheveux-couettes.webp',
   './art/mamie-cheveux-longs.webp', './art/mamie-cheveux-tresse.webp', './art/mamie-content-v.webp', './art/mamie-content.webp',
   './art/mamie-coupe-couettes.webp', './art/mamie-coupe-longs.webp', './art/mamie-coupe-tresse.webp',
   './art/mamie-grimace-v.webp', './art/mamie-grimace.webp', './art/mamie-ouvre-v.webp', './art/mamie-ouvre.webp',

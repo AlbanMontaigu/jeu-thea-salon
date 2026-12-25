@@ -61,21 +61,21 @@ const fails = [], ok = m => console.log('  ok', m), bad = m => { fails.push(m); 
 
   console.log('erreur en cours de visite');
   p = await page('**/*-emmele.webp', 2500);   // (sans attendre « load » : il attendrait aussi cette image)
-  await p.goto(s.url + '#c=fille&s=cheveux&e=bijou:lunettes', { waitUntil: 'commit' }); await p.waitForFunction(() => typeof game !== 'undefined' && game.phase === 'beaute');
+  await p.goto(s.url + '#c=fille&s=cheveux&e=bijou:collier', { waitUntil: 'commit' }); await p.waitForFunction(() => typeof game !== 'undefined' && game.phase === 'beaute');
   const avant = await etat(p);
   await p.waitForFunction(() => !game.liste.includes('cheveux'), null, { timeout: 5000 }).catch(() => {});
   await p.waitForTimeout(500);
   e = await etat(p);
-  if (avant.k === 'soin:cheveux' && !e.liste.length && !e.noeuds && e.k === 'envie:bijou:lunettes' && e.phase === 'beaute')
-    ok('la peinture des nœuds échoue après l\'arrivée : soin retiré, le chaton passe aux lunettes, on joue');
+  if (avant.k === 'soin:cheveux' && !e.liste.length && !e.noeuds && e.k === 'envie:bijou:collier' && e.phase === 'beaute')
+    ok('la peinture des nœuds échoue après l\'arrivée : soin retiré, le chaton passe au collier, on joue');
   else bad('erreur tardive : ' + JSON.stringify({ avant, e }));
   await p.close();
 
   console.log('masques des cheveux indisponibles');
   p = await page('**/*-cheveux-*.webp');
-  await p.goto(s.url + '#c=fille&s=aucun&e=acc:fleur,teinture:rose,bijou:lunettes'); await p.waitForFunction(() => game.phase === 'beaute'); await p.waitForTimeout(500);
+  await p.goto(s.url + '#c=fille&s=aucun&e=acc:fleur,teinture:rose,bijou:collier'); await p.waitForFunction(() => game.phase === 'beaute'); await p.waitForTimeout(500);
   e = await etat(p);
-  if (e.envie.join() === 'bijou' && e.k === 'envie:bijou:lunettes') ok('fleur et teinture écartées de l\'envie, il reste les lunettes'); else bad('masque : ' + JSON.stringify(e));
+  if (e.envie.join() === 'bijou' && e.k === 'envie:bijou:collier') ok('fleur et teinture écartées de l\'envie, il reste le collier'); else bad('masque : ' + JSON.stringify(e));
   const envies = await p.evaluate(() => { const a = []; for (let i = 0; i < 30; i++) a.push(...choses(3).map(it => it[0])); return [...new Set(a)]; });
   if (!envies.some(g => ['acc', 'teinture', 'gel'].includes(g))) ok('envies tirées : ' + envies.join(' ') + ' (rien qui s\'accroche aux cheveux)'); else bad('envies : ' + envies);
   await p.close();

@@ -576,7 +576,6 @@ const ACT_BEAUTE = {
   couronne: { move() {}, end: (n, p) => poseAcc(n, p) },
   noeud: { move() {}, end: (n, p) => poseAcc(n, p) },
   /* bijoux : posés n'importe où sur le client, ils vont à leur place */
-  lunettes: { move() {}, end: (n, p) => poseBijou(n, p) },
   cravate: { move() {}, end: (n, p) => poseBijou(n, p) },
   boucles: { move() {}, end: (n, p) => poseBijou(n, p) },
   collier: { move() {}, end: (n, p) => poseBijou(n, p) },
@@ -766,10 +765,10 @@ function tamponne(q, k) {
 }
 
 /* --- poser : accessoires (sur les cheveux) et bijoux (à leur place) ; une fois posés on peut les déplacer, ou les enlever en les sortant du client --- */
-const RATIO = { barrette: .99, fleur: 1.01, couronne: .58, noeud: .79, lunettes: .43, boucle: 3.03, collier: 1.01,
+const RATIO = { barrette: .99, fleur: 1.01, couronne: .58, noeud: .79, boucle: 3.03, collier: 1.01,
   cravate: 2.4, chapeau: .64, casquette: .86, serviette: .94 };
 const ENFONCE = { chapeau: 11, casquette: 12 };
-const PLACE = { lunettes: 'yeux', cravate: 'cou' };
+const PLACE = { cravate: 'cou' };
 // où tient un accessoire lâché près de q (toile) : pris dans la chevelure, pas posé sur son bord (sinon il déborde sur le front,
 // la joue ou le décor), la couronne au sommet de la tête ; incliné selon l'endroit de la tête (à plat en haut, penché sur les côtés).
 // null s'il n'y a pas de cheveux près de là.
@@ -820,7 +819,7 @@ function poseAcc(n, p) {
 function poseBijou(n, p) {
   if (!enBeaute() || !surClient(p)) return;
   const L = game.look, k = n.dataset.tool, c = C(), s = PLACE[k] || k;
-  const spots = s === 'yeux' ? [c.lunettes] : k === 'boucles' ? c.oreilles : k === 'collier' ? [[c.cou[0], c.cou[1] - 2.5]] : k === 'cravate' ? [[c.cou[0], c.cou[1] - 3]] : [[c.cou[0], c.cou[1] - 1]];
+  const spots = k === 'boucles' ? c.oreilles : k === 'collier' ? [[c.cou[0], c.cou[1] - 2.5]] : k === 'cravate' ? [[c.cou[0], c.cou[1] - 3]] : [[c.cou[0], c.cou[1] - 1]];
   // une seule chose par place
   const ici = o => !o.acc && !o.chapeau && (PLACE[o.k] || o.k) === s;
   L.poses.filter(ici).forEach(o => o.node.remove()); L.poses = L.poses.filter(o => !ici(o));
@@ -842,7 +841,7 @@ function liberePlace(o) {
 }
 function poseNode(o) {
   const c = C(), L = game.look;
-  const w = o.acc ? ACCS[o.k] * c.visage[2] / 16.5 : o.chapeau ? CHAPEAUX[o.k] : PLACE[o.k] === 'yeux' ? c.lunettes[2] : o.k === 'boucles' ? 4 : o.k === 'collier' ? c.cou[2] : o.k === 'cravate' ? 10 : 13;
+  const w = o.acc ? ACCS[o.k] * c.visage[2] / 16.5 : o.chapeau ? CHAPEAUX[o.k] : o.k === 'boucles' ? 4 : o.k === 'collier' ? c.cou[2] : o.k === 'cravate' ? 10 : 13;
   const ratio = RATIO[o.src === 'noeud-rose' ? 'noeud' : o.src] || 1;
   // un accessoire posé presque au même endroit qu'un autre le remplace (pas de pile)
   if (o.acc) liberePlace(o);
@@ -974,7 +973,7 @@ function attenduBeaute(it) {
     if (g === 'rouge') return ['levres-' + v, boite(c.levres[0], c.levres[1], c.levres[2] * 1.2)];
     if (g === 'fard') return L.couleur.pinceau !== v ? ['pinceau', 'palette'] : ['pinceau', boite(c.paupieres[0][0], c.paupieres[0][1], 10)];
     if (g === 'tampon') return ['tampon-' + v, boite(c.joues[0][0], c.joues[0][1])];
-    if (g === 'bijou') { const s = PLACE[v] === 'yeux' ? c.lunettes : v === 'boucles' ? c.oreilles[0] : c.cou; return [v, boite(s[0], s[1])]; }
+    if (g === 'bijou') { const s = v === 'boucles' ? c.oreilles[0] : c.cou; return [v, boite(s[0], s[1])]; }
     if (g === 'teinture') return L.couleur.teinture === v ? ['pinceau-teinture', spotCheveux()] : ['pinceau-teinture', 'bac-teinture', v];
     if (g === 'chapeau') return [v, boite(c.visage[0], sommet() + 4, 20)];
     if (g === 'gel') return ['gel', spotCheveux()];

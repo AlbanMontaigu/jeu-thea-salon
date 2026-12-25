@@ -99,7 +99,7 @@ const CLIENTS = {
     paupieres: [[40.8, 32.5, 4.5, 1.8], [60.6, 32.5, 4.5, 1.8]], cils: [[40.8, 32.8], [60.6, 32.8]], oeil: 8,
     oreilles: [[26, 25], [73, 25]], cou: [50, 64, 26], lunettes: [50.7, 36.8, 36],
   },
-  mamie2: {   // la mamie aux lunettes bordeaux (peintes sur elle : l'accessoire « lunettes » se pose dessus, à leur taille)
+  mamie2: {   // la mamie aux lunettes bordeaux (peintes sur elle)
     ar: 682 / 709, genre: 'femme', poil: '#6e5a4c', poilFonce: '#3d2f26',
     soins: ['cheveux', 'visage', 'dents'],
     dents: [50, 58.3, 20, 5], bouche: [[49.5, 57, 16, 2], [49.5, 66.5, 14, 2]], levres: [50, 59, 23, 8],
@@ -156,10 +156,10 @@ const ONGLETS = {
   barbier:    { icone: 'rayon-barbier', emoji: '🪒', pour: ['homme'], outils: ['ciseaux', 'blaireau', 'bol', 'rasoir', 'serviette', 'apres', 'cire'] },
   // ce qu'on pose sur lui : dans les cheveux, sur la tête, sur le nez, aux oreilles, au cou
   parures:    { icone: { femme: 'rayon-parures', neutre: 'rayon-parures', homme: 'rayon-parures-h', garcon: 'rayon-parures-h' }, emoji: { femme: '👑', neutre: '👑', homme: '🎩', garcon: '🎩' }, outils: {
-    femme:  ['barrette', 'fleur', 'couronne', 'noeud-rose', 'lunettes', 'boucles', 'collier'],
-    neutre: ['barrette', 'fleur', 'couronne', 'noeud-rose', 'lunettes'],
-    homme:  ['chapeau', 'casquette', 'couronne', 'lunettes', 'cravate'],
-    garcon: ['chapeau', 'casquette', 'couronne', 'lunettes', 'cravate'] } },
+    femme:  ['barrette', 'fleur', 'couronne', 'noeud-rose', 'boucles', 'collier'],
+    neutre: ['barrette', 'fleur', 'couronne', 'noeud-rose'],
+    homme:  ['chapeau', 'casquette', 'couronne', 'cravate'],
+    garcon: ['chapeau', 'casquette', 'couronne', 'cravate'] } },
   tampons:    { icone: 'rayon-tampons', emoji: '⭐', pour: ['femme', 'neutre', 'garcon'], outils: ['tampon-etoile', 'tampon-coeur', 'tampon-papillon', 'paillettes'] },
 };
 // les outils fixes (une tape les fait juste rebondir) : on y trempe un autre outil
@@ -170,7 +170,7 @@ const COULEURS = { rose: '#ff6fae', rouge: '#e8304a', violet: '#9a5cf0', bleu: '
 const GODETS = [['rose', .21, .38], ['bleu', .45, .38], ['violet', .21, .74], ['or', .45, .74], ['peche', .74, .56]];
 // accessoires de cheveux (largeur en % du client) : posés au point des cheveux le plus proche ; bijoux : à leur place
 const ACCS = { barrette: 12, fleur: 14, couronne: 22, noeud: 16 };
-const BIJOUX = ['lunettes', 'boucles', 'collier', 'cravate'];
+const BIJOUX = ['boucles', 'collier', 'cravate'];
 // chapeaux (homme) : posés au sommet de la tête, un seul à la fois (largeur en % du client)
 const CHAPEAUX = { chapeau: 40, casquette: 38 };
 const TAMPONS = { etoile: '#ffd23f', coeur: '#ff5c93', papillon: '#9a5cf0' };
@@ -179,14 +179,14 @@ const TAMPONS = { etoile: '#ffd23f', coeur: '#ff5c93', papillon: '#9a5cf0' };
 // rase : rasé de près (mousse puis rasoir) ; moustache : frisée à la cire ; gel : cheveux brillants ; chapeau : chapeau ou casquette.
 const ENVIES = {
   femme:  ['coupe', 'acc', 'rouge', 'fard', 'tampon', 'bijou', 'teinture'],
-  neutre: ['coupe', 'acc', 'tampon', 'bijou', 'teinture'],
+  neutre: ['coupe', 'acc', 'tampon', 'teinture'],
   homme:  ['coupe', 'rase', 'moustache', 'chapeau', 'bijou', 'gel', 'teinture'],
   garcon: ['coupe', 'chapeau', 'bijou', 'gel', 'teinture', 'tampon'],
 };
 // sans objectif (liens de test) : les idées que montre la main 👆, dans l'ordre
 const IDEES = {
-  femme:  [['coupe'], ['acc', 'fleur'], ['rouge', 'rose'], ['bijou', 'lunettes']],
-  neutre: [['coupe'], ['acc', 'noeud'], ['tampon', 'etoile'], ['bijou', 'lunettes']],
+  femme:  [['coupe'], ['acc', 'fleur'], ['rouge', 'rose'], ['bijou', 'collier']],
+  neutre: [['coupe'], ['acc', 'noeud'], ['tampon', 'etoile'], ['acc', 'fleur']],
   homme:  [['rase'], ['moustache'], ['chapeau', 'chapeau'], ['bijou', 'cravate']],
   garcon: [['coupe'], ['chapeau', 'casquette'], ['tampon', 'etoile'], ['bijou', 'cravate']],
 };

@@ -14,7 +14,7 @@ const SIZES = (args[1] || '1280x800,390x844').split(',').map(s => s.split('x').m
     await p.goto(s.url + '#c=fille&s=aucun&e=aucune'); await p.waitForFunction(() => typeof CLIENTS !== 'undefined');
     const ids = args[2] ? args[2].split(',') : await p.evaluate(() => Object.keys(CLIENTS).filter(k => CLIENTS[k].soins.includes('cheveux')));
     for (const c of ids) {
-      await p.goto("about:blank"); await p.goto(s.url + `#c=${c}&s=cheveux&e=bijou:lunettes&r=${Math.random()}`);
+      await p.goto("about:blank"); await p.goto(s.url + `#c=${c}&s=cheveux&e=acc:fleur&r=${Math.random()}`);
       await p.waitForFunction(c => game.client === c && game.phase === 'beaute', c); await p.evaluate(() => { gsap.globalTimeline.timeScale(20); }); await p.waitForTimeout(300);
       if (tous) { await p.evaluate(() => { window.espaces = pts => pts; SOINS.cheveux.noeuds = [99]; game.visite = 0; startVisit(); }); await p.waitForFunction(() => game.phase === 'beaute'); }
       await p.waitForTimeout(400);

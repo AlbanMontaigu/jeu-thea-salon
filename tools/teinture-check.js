@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
       p.on('pageerror', e => errors.push(e.message));
       const shot = async k => { if (process.argv[2]) await p.screenshot({ path: `${process.argv[2]}/${width}-${k}.png` }); };
       const go = async id => {
-        await p.goto(s.url + `?test=${Date.now()}#c=${id}&s=aucun&e=teinture:rose,bijou:lunettes`);
+        await p.goto(s.url + `?test=${Date.now()}#c=${id}&s=aucun&e=teinture:rose,bijou:collier`);
         await p.waitForFunction(id => game.client === id && game.phase === 'beaute' && !!game.look.maskTeinture, id);
         assert.equal(await p.evaluate(() => game.tab), 'teinture'); await p.waitForTimeout(600);
       };
@@ -87,7 +87,7 @@ const assert = require('node:assert/strict');
         }
       }
       await p.route('**/bac-teinture.webp', route => route.abort());
-      await p.goto(s.url + '?panne#c=fille&s=aucun&e=teinture:or,bijou:lunettes');
+      await p.goto(s.url + '?panne#c=fille&s=aucun&e=teinture:or,bijou:collier');
       await p.waitForFunction(() => game.phase === 'beaute');
       assert.deepEqual(await p.evaluate(() => game.envie.map(it => it[0])), ['bijou']);
       await p.unroute('**/bac-teinture.webp');

@@ -9,8 +9,8 @@ const OUT = path.resolve(process.argv[2] || '/tmp/salon-guide'); fs.mkdirSync(OU
 const SIZES = (process.argv[3] || '1280x800,390x844').split(',').map(s => s.split('x').map(Number));
 const SORTES = [['fille', 's=dents'], ['mamie', 's=cheveux'], ['ours', 's=visage'], ['papa', 's=barbe'],
   ['fille', 's=aucun&e=coupe:tresse,bijou:collier'], ['fille', 's=aucun&e=acc:fleur,bijou:collier'], ['fille', 's=aucun&e=rouge:rose,bijou:collier'],
-  ['mamie', 's=aucun&e=fard:bleu,bijou:collier'], ['ours', 's=aucun&e=tampon:coeur,bijou:lunettes'], ['mamie', 's=aucun&e=bijou:boucles,tampon:coeur'],
-  ['ours', 's=aucun&e=teinture:violet,bijou:lunettes'], ['papa', 's=aucun&e=chapeau:casquette,bijou:cravate'], ['papa', 's=aucun&e=rase,bijou:cravate'],
+  ['mamie', 's=aucun&e=fard:bleu,bijou:collier'], ['ours', 's=aucun&e=tampon:coeur,acc:fleur'], ['mamie', 's=aucun&e=bijou:boucles,tampon:coeur'],
+  ['ours', 's=aucun&e=teinture:violet,acc:fleur'], ['papa', 's=aucun&e=chapeau:casquette,bijou:cravate'], ['papa', 's=aucun&e=rase,bijou:cravate'],
   ['papa', 's=aucun&e=moustache,bijou:cravate'], ['papa', 's=aucun&e=gel,bijou:cravate']];
 (async () => {
   const s = await start(), errs = [];

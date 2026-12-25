@@ -166,13 +166,13 @@ const CLIENT = arg('--client');
     if ((await faits()).includes('cheveux')) ok('nouvelle coupe sur cheveux emmêlés : les nœuds partent avec'); else bad('coupe + nœuds');
 
     // objectifs dans le désordre : la 2e chose de l'envie d'abord, puis le souci, puis la 1re ; la fête vient avec le dernier
-    console.log('objectifs dans le désordre (fille) : lunettes, visage, fleur');
-    await go('c=fille&s=visage&e=acc:fleur,bijou:lunettes');
-    await tab('parures'); await geste('lunettes', [await P(50, 50)]); await p.waitForTimeout(500);
+    console.log('objectifs dans le désordre (fille) : boucles, visage, fleur');
+    await go('c=fille&s=visage&e=acc:fleur,bijou:boucles');
+    await tab('parures'); await geste('boucles', [await P(50, 50)]); await p.waitForTimeout(500);
     const d1 = await ev(() => ({ k: guideEl.dataset.k, ok: game.envie.map(it => !!it.ok) }));
-    if (d1.k === 'soin:visage' && d1.ok.join() === 'false,true') ok('lunettes en avance : comptées, le chaton montre toujours le visage'); else bad('lunettes en avance : ' + JSON.stringify(d1));
+    if (d1.k === 'soin:visage' && d1.ok.join() === 'false,true') ok('boucles en avance : comptées, le chaton montre toujours le visage'); else bad('boucles en avance : ' + JSON.stringify(d1));
     await tab('laver'); await visage(); await p.waitForTimeout(900);
-    if (await bulle() === 'envie:acc:fleur') ok('visage fait : le chaton saute les lunettes (déjà faites) et montre la fleur'); else bad('après le visage : ' + await bulle());
+    if (await bulle() === 'envie:acc:fleur') ok('visage fait : le chaton saute les boucles (déjà faites) et montre la fleur'); else bad('après le visage : ' + await bulle());
     await tab('parures');
     const vf = await ev(() => C().visage);
     await geste('fleur', [await P(vf[0] + 4, vf[1] - vf[3] * 2.2)]); await p.waitForTimeout(300);
@@ -239,7 +239,7 @@ const CLIENT = arg('--client');
     const neutre = [...FEMME.filter(t => !/^tampon|paillettes|fer|barrette|fleur|noeud/.test(t)), ...HOMME];
     const garcon = [...FEMME.filter(t => !/^tampon|paillettes/.test(t)), ...await ev(() => ONGLETS.barbier.outils)];
     for (const [cl, g] of await ev(() => Object.entries(CLIENTS).map(([id,c]) => [id,c.genre]))) {
-      const interdit = ['papillon', 'lunettes-noires', ...{homme:FEMME, femme:HOMME, neutre, garcon}[g]];
+      const interdit = ['papillon', 'lunettes-noires', 'lunettes', ...{homme:FEMME, femme:HOMME, neutre, garcon}[g]];
       const nom = g === 'homme' ? 'maquillage' : g === 'femme' ? 'barbier' : 'maquillage ni barbier';
       await go(`c=${cl}&s=dents`);
       const h = await revue(), mauvais = [...new Set([...h.vus, ...h.envies, h.aide].filter(t => interdit.includes(t)))];
@@ -301,9 +301,8 @@ const CLIENT = arg('--client');
     if (JSON.stringify((await L()).poses.filter(k => /chapeau|casquette/.test(k))) === '["casquette"]') ok('casquette : remplace le chapeau'); else bad('chapeaux : ' + (await L()).poses);
     await tab('parures');
     await geste('cravate', [await P(50, 60)]); await p.waitForTimeout(500);
-    await geste('lunettes', [await P(50, 40)]); await p.waitForTimeout(500);
     const ps = (await L()).poses;
-    if (ps.includes('cravate') && ps.includes('lunettes')) ok('cravate et lunettes à leur place'); else bad('bijoux homme : ' + ps);
+    if (ps.includes('cravate')) ok('cravate en place'); else bad('bijoux homme : ' + ps);
     const aide = await ev(() => attendu()[0]);
     if (!FEMME.includes(aide)) ok('aide 👆 : ' + aide); else bad('aide de maquillage : ' + aide);
     // les dents en vrais gestes : c'était le dernier objectif → fête, client suivant
@@ -319,7 +318,7 @@ const CLIENT = arg('--client');
   // une visite complète en vrais gestes : coiffure (vignette), vaporisateur + sèche-cheveux, fer, teinture, accessoire, fard, blush, rouge,
   // mascara, coton, tampon, bijou, paillettes ; l'envie reproduite ; le miroir ; le client suivant
   // le petit garçon (genre garcon, 25/12/2026) : ses rayons (coiffer, teinture, parures d'homme, tampons ; jamais maquillage ni barbier),
-  // vignette, vaporisateur + sèche-cheveux, gel, teinture, casquette, lunettes, cravate, paillettes, tampon ;
+  // vignette, vaporisateur + sèche-cheveux, gel, teinture, casquette, cravate, paillettes, tampon ;
   // l'envie (coupe, casquette, tampon) faite → fête et client suivant tout seul. Chaque client de ce genre (lu dans CLIENTS).
   if (want('garcon')) {
     if (p.url() === 'about:blank') await go('c=garcon&s=aucun');
@@ -354,10 +353,9 @@ const CLIENT = arg('--client');
       const ch = await ev(() => { const o = game.look.poses.find(o => o.k === 'casquette'); if (!o) return null; const r = o.node.getBoundingClientRect(), t = pt(C().visage[0], sommet());
         return { bas: r.bottom - t.y, h: r.height }; });
       if (ch && ch.bas > 0 && ch.bas < ch.h * .5) ok('casquette : sur le haut de la tête'); else bad('casquette : ' + JSON.stringify(ch));
-      await geste('lunettes', [await P(v[0], v[1])]); await p.waitForTimeout(500);
       await geste('cravate', [await P(c.cou[0], c.cou[1] + 4)]); await p.waitForTimeout(500);
       const ps = (await L()).poses;
-      if (ps.includes('cravate') && ps.includes('lunettes')) ok('lunettes et cravate à leur place'); else bad('parures : ' + ps);
+      if (ps.includes('cravate')) ok('cravate en place'); else bad('parures : ' + ps);
       await tab('tampons');
       { const g = await grab('paillettes'); await p.mouse.move(g.x, g.y); await p.mouse.down();
         for (let i = 0; i < 6; i++) { await p.mouse.move(hp.x - g.dx + (i % 2 ? 20 : -20), hp.y - g.dy + 20, { steps: 3 }); await p.waitForTimeout(140); }
@@ -466,17 +464,17 @@ const CLIENT = arg('--client');
     if (avant > .3 && apres === 0) ok(`coton : blush effacé (${avant} → ${apres})`); else bad(`coton : blush ${avant} → ${apres}`);
     // bijoux, tampon, paillettes
     await tab('parures');
-    await geste('lunettes', [await P(50, 50)]); await p.waitForTimeout(500);
+    await geste('boucles', [await P(50, 50)]); await p.waitForTimeout(500);
     await tab('tampons'); await geste('tampon-etoile', [joue]); await p.waitForTimeout(600);
     { const g = await grab('paillettes'); await p.mouse.move(g.x, g.y); await p.mouse.down();
       for (let i = 0; i < 6; i++) { await p.mouse.move(hp.x - g.dx + (i % 2 ? 20 : -20), hp.y - g.dy + 20, { steps: 3 }); await p.waitForTimeout(140); }
       await p.mouse.up(); await p.waitForTimeout(300); }
     const l3 = await L();
-    if (l3.poses.includes('lunettes') && l3.tampons.etoile && l3.pail >= 2) ok('lunettes à leur place, tampon étoile sur la joue, paillettes'); else bad('bijoux : ' + JSON.stringify(l3));
-    // les lunettes posées se déplacent : sorties du client, elles tombent (enlevées)
-    { const r = await ev(() => { const o = game.look.poses.find(o => o.k === 'lunettes'), b = o.node.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+    if (l3.poses.includes('boucles') && l3.tampons.etoile && l3.pail >= 2) ok('boucles à leur place, tampon étoile sur la joue, paillettes'); else bad('bijoux : ' + JSON.stringify(l3));
+    // les boucles posées se déplacent : sorties du client, elles tombent (enlevées)
+    { const r = await ev(() => { const o = game.look.poses.find(o => o.k === 'boucles'), b = o.node.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
       await p.mouse.move(r.x, r.y); await p.mouse.down(); await p.mouse.move(r.x + W, r.y, { steps: 8 }); await p.mouse.up(); await p.waitForTimeout(500);
-      if (!(await L()).poses.includes('lunettes')) ok('lunettes sorties du client : enlevées'); else bad('lunettes pas enlevées'); }
+      if ((await L()).poses.filter(k => k === 'boucles').length < 2) ok('boucle retirée'); else bad('boucle non retirée'); }
     // l'envie : couettes, fleur, rouge rose faits ; il reste le collier (le chaton le montre)
     const e = await ev(() => ({ ok: game.envie.filter(it => it.ok).length, k: guideEl.dataset.k, phase: game.phase }));
     if (e.ok === 3 && e.k === 'envie:bijou:collier' && e.phase === 'beaute') ok('envie : 3 choses faites, le chaton montre le collier'); else bad('envie : ' + JSON.stringify(e));

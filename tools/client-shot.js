@@ -9,10 +9,10 @@ const IDS = (process.argv[3] || 'maman,garcon').split(',');
 const SIZES = (process.argv[4] || '1280x800,800x1280').split(',').map(s => s.split('x').map(Number));
 // parures par genre, une ligne par coiffure : accessoires de cheveux (acc), chapeaux, bijoux
 const PARURES = {
-  femme: [['fleur', 'collier'], ['couronne', 'boucles', 'lunettes'], ['barrette', 'collier'], ['noeud-rose', 'boucles']],
-  neutre: [['fleur'], ['couronne', 'lunettes'], ['barrette'], ['noeud-rose']],
-  homme: [['lunettes'], ['casquette', 'cravate'], ['chapeau', 'lunettes'], ['couronne']],
-  garcon: [['lunettes'], ['casquette', 'cravate'], ['chapeau', 'lunettes'], ['couronne']],
+  femme: [['fleur', 'collier'], ['couronne', 'boucles'], ['barrette', 'collier'], ['noeud-rose', 'boucles']],
+  neutre: [['fleur'], ['couronne'], ['barrette'], ['noeud-rose']],
+  homme: [['cravate'], ['casquette', 'cravate'], ['chapeau'], ['couronne']],
+  garcon: [['cravate'], ['casquette', 'cravate'], ['chapeau'], ['couronne']],
 };
 (async () => {
   const s = await start(), errs = [];
@@ -47,7 +47,7 @@ const PARURES = {
               const y = k === 'couronne' ? v[1] - v[3] * 2.4 : v[1] - v[3] * 1.4, x = k === 'couronne' ? v[0] : v[0] + v[2] * (k === 'barrette' ? -1.1 : 1);
               window.home = () => {}; poseAcc(n, pt(x, y)); await new Promise(r => setTimeout(r, 300));
             } else if (CHAPEAUX[k]) { const [x, y] = chapeauPt(k); poseNode({ chapeau: true, k, src: k, x, y }); }
-            else { const s = PLACE[k] || k, spots = s === 'yeux' ? [c.lunettes] : k === 'boucles' ? c.oreilles : k === 'collier' ? [[c.cou[0], c.cou[1] - 2.5]] : k === 'cravate' ? [[c.cou[0], c.cou[1] - 3]] : [[c.cou[0], c.cou[1] - 1]];
+            else { const s = PLACE[k] || k, spots = k === 'boucles' ? c.oreilles : k === 'collier' ? [[c.cou[0], c.cou[1] - 2.5]] : k === 'cravate' ? [[c.cou[0], c.cou[1] - 3]] : [[c.cou[0], c.cou[1] - 1]];
               spots.forEach(([x, y]) => poseNode({ k, src: k === 'boucles' ? 'boucle' : k, x, y })); }
           }
           setFace('ravi');
