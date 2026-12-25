@@ -199,6 +199,7 @@ SOURCILS = {'maman': [[44, 25.5, 7, 6.5], [61, 25.5, 7, 6.5]],   # sourcils et c
             'papi': [[42, 21, 8, 4.5], [61, 21, 8, 4.5]], 'lion': [[38, 28.5, 7, 3], [62, 28.5, 7, 3]]}   # papi : sourcils blancs
 
 
+BOUCHE_TROUS = {'lion': 9}
 BARBE = {'papi': [51, 34, 25]}   # la barbe : sous y = 34 % et à moins de 25 % du milieu x = 51 %, les poils blancs ne sont pas des cheveux
 
 
@@ -219,7 +220,7 @@ def cheveux_mask(c, a):
     elif c == 'maman': m = ((v < .3) | ((v < .6) & (s < .4))) & ~((h > 300) & (s > .15) & (v > .45)) & ~((h > 190) & (h < 250) & (s > .2))   # cheveux noirs et leurs reflets gris (pas l'ombre rose du fauteuil, ni le bleu de la cape)
     elif c == 'garcon': m = (h > 6) & (h < 34) & (s > .55) & (v > .3)   # roux
     elif c == 'papi': m = (s < .14) & (v > .55)   # cheveux blancs (la barbe blanche est retirée plus bas)
-    elif c == 'lion': m = (h > 8) & (h < 26.5) & (s > .75) & (v > .35)   # crinière orange (le visage, les oreilles sont plus jaunes)
+    elif c == 'lion': m = (h > 8) & (h < 31) & (s > .55) & (v > .35)   # crinière orange et ses reflets (le visage, les oreilles sont plus jaunes)
     else: m = ((h > 18) & (h < 45) & (s > .42) & (v > .35))
     m &= al
     # pas les yeux ni les joues : le cœur du visage (VISAGE) n'est jamais « cheveux »
@@ -231,6 +232,7 @@ def cheveux_mask(c, a):
     for sx, sy, srx, sry in SOURCILS.get(c, []):   # sourcils de la même couleur que les cheveux
         m &= ((xx - sx / 100 * W) / (srx / 100 * W)) ** 2 + ((yy - top - sy / 100 * Hc) / (sry / 100 * Hc)) ** 2 > 1
     im = Image.fromarray((m * 255).astype(np.uint8)).filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MinFilter(3))
+    if c in BOUCHE_TROUS: im = im.filter(ImageFilter.MaxFilter(BOUCHE_TROUS[c])).filter(ImageFilter.MinFilter(BOUCHE_TROUS[c]))   # reflets clairs des touffes : pas de trous
     return im.filter(ImageFilter.GaussianBlur(1.5))
 
 
@@ -313,7 +315,7 @@ BEAUTE_B = ['lunettes', 'papillon', 'tampon-etoile', 'tampon-coeur', 'tampon-pap
 # seuls les cheveux sont ébouriffés et noués. Recalée sur le visage comme une coiffure, détourée, ne garde que les cheveux
 # (cheveux_mask, jamais le visage, le fauteuil ni le décor) et prend la teinte des cheveux d'origine : art/<client>-emmele.webp,
 # posée comme la toile haute (+14 % en haut). Le moteur en montre une fenêtre ronde à bords doux par nœud (game.js, NOEUDS).
-EMMELE = ['fille', 'mamie', 'ours', 'maman', 'garcon', 'papi', 'lion']
+EMMELE = ['fille', 'mamie', 'ours', 'maman', 'garcon', 'lion']
 EMMELE_ECHELLE = {'maman': .85}   # touffes très bouffantes (25/12/2026) ramenées sur le bord de la chevelure
 
 

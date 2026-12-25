@@ -76,6 +76,29 @@ const CLIENTS = {
     paupieres: [[41, 32.5, 4.5, 1.8], [62, 32.5, 4.5, 1.8]], cils: [[41, 32.6], [62, 32.6]], oeil: 10,
     oreilles: [[28, 50], [75, 50]], cou: [52, 59, 22], lunettes: [51.8, 37, 34],
   },
+  papi: {
+    ar: 672 / 698, genre: 'homme', poil: '#eeebe6', poilFonce: '#8f8a85',
+    soins: ['barbe', 'visage', 'dents'],
+    dents: [51.5, 46, 22, 5], bouche: [[52, 44.2, 17, 2.2], [51.7, 55, 15, 2.2]], levres: [53, 46.5, 20, 11],
+    taches: [[37, 35], [66, 35], [51, 14.5], [42, 16], [60, 16]],
+    joues: [[37.5, 35.5], [65, 35.5]], joueR: 5,
+    barbe: { zone: [51.5, 50, 22, 12], meches: [[29, 40], [30.5, 48], [35, 55.5], [43, 60], [52, 62], [61, 60], [68.5, 55], [73.5, 47]] },
+    coupes: ['base', 'raie', 'longs', 'boucles'], visage: [52, 35, 18, 17],
+    paupieres: [[44.8, 28.5, 4, 1.7], [57.9, 28.5, 4, 1.7]], cils: [[44.8, 28.6], [57.9, 28.6]], oeil: 6.5,
+    oreilles: [[27.5, 39], [75, 39]], cou: [52, 64, 22], lunettes: [51.4, 30.5, 30],
+    rasage: [[36, 42, 7], [67, 42, 7]], moustache: [[40, 38.5], [63.5, 38.5]],
+  },
+  lion: {
+    ar: 698 / 708, genre: 'neutre', poil: '#e0722a', poilFonce: '#9a4415',
+    soins: ['cheveux', 'visage', 'dents'],
+    dents: [50, 52.5, 20, 5.5], bouche: [[50.2, 48.5, 17, 2.2], [50.2, 60.5, 15, 2]], levres: [50.2, 52.5, 22, 12.5],
+    taches: [[31, 44], [69, 44], [50.5, 21], [42, 20], [59, 20]],
+    joues: [[32, 44], [68, 44]], joueR: 5.5,
+    cheveux: { zone: [50, 35, 45, 32], taille: 22, noeuds: [[51, 9.5], [19, 38], [82.5, 41.5], [25, 60], [72.5, 62.5]] },
+    coupes: ['base', 'lisse', 'crete', 'nattes'], visage: [50, 43, 22, 19],
+    paupieres: [[40.8, 32.5, 4.5, 1.8], [60.6, 32.5, 4.5, 1.8]], cils: [[40.8, 32.8], [60.6, 32.8]], oeil: 8,
+    oreilles: [[26, 25], [73, 25]], cou: [50, 64, 26], lunettes: [50.7, 36.8, 36],
+  },
 };
 
 // Les soins : outils (dans l'ordre du geste) et nombre de choses à arranger
