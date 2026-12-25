@@ -220,7 +220,7 @@ SOURCILS = {'maman': [[44, 25.5, 7, 6.5], [61, 25.5, 7, 6.5]],   # sourcils et c
             'garcon': [[40.3, 27.5, 7.5, 4.5], [62.5, 27.5, 7.5, 4.5], [27.5, 46, 4, 7], [75.5, 46, 4, 7]],
             'papi': [[42, 21, 8, 4.5], [61, 21, 8, 4.5]], 'lion': [[38, 28.5, 7, 3], [62, 28.5, 7, 3]],
             'mamie2': [[41, 33, 8, 3], [60.5, 33, 8, 3]],
-            'maman2': [[36, 37.5, 7, 2.5], [59.5, 37.5, 7, 2.5], [72, 51, 2.5, 5.5], [48, 76, 10, 3]]}   # la maman aux cheveux miel : sourcils bruns, oreille droite, ombre sous le menton   # la mamie aux lunettes bordeaux : sourcils fins châtains   # papi : sourcils blancs
+            'maman2': [[36, 37.5, 7, 2.5], [59.5, 37.5, 7, 2.5], [72, 51, 2.5, 5.5], [48, 76, 10, 3], [48, 66, 17, 12]]}   # la maman aux cheveux miel : sourcils bruns, oreille droite, ombre sous le menton   # la mamie aux lunettes bordeaux : sourcils fins châtains   # papi : sourcils blancs
 
 
 BOUCHE_TROUS = {'lion': 9}
