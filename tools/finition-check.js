@@ -27,6 +27,19 @@ const { start } = require('./serve');
             if (game.client === 'fille' && L.coupe === 'tresse') for (let y = 40; y < 68; y += 6) hair(72, y);
             if (!L.boucles.length || L.boucles.some(b => !b.node.parentNode.matches('.frisures') || b.node.querySelector('svg'))) problems.push('boucle non masquée');
             if (c.genre === 'femme') {
+              const bouche = pt(...c.levres), tube = { dataset: { tool: 'levres-rose' } };
+              setFace('content');
+              for (let n = 0; n < 20; n++) ACT_BEAUTE.levres.move(tube, bouche, 14, 0);
+              const traces = new Set();
+              for (const e of ['content', 'grimace', 'ouvre', 'ravi']) {
+                setFace(e);
+                const path = L.baume?.querySelector('path');
+                if (!path || !path.getTotalLength() || L.baume.dataset.e !== e || +L.baume.style.opacity !== .61) problems.push('rouge ' + e);
+                traces.add(path?.getAttribute('d'));
+              }
+              if (traces.size !== 4) problems.push('rouge figé');
+              ACT_BEAUTE.coton.move(null, bouche, pw(12), 0);
+              if (+L.baume?.style.opacity) problems.push('coton lèvres');
               L.couleur.pinceau = 'violet';
               c.cils.forEach(([x, y], i) => {
                 const q = pt(x, y);

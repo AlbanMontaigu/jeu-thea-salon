@@ -39,6 +39,12 @@ function calques() {
     gsap.set(n, { scaleX: i ? -1 : 1, opacity: 0 });
     return n;
   };
+  if (BOUCHES[id]) {
+    const [x, y, w] = c.levres;
+    L.baume = souci('baume', svg('0 -25 280 230', '<path fill="currentColor"/>', 'preserve-none'), x, y, w * 1.4, w * c.ar * 1.15);
+    L.baume.style.opacity = 0;
+    clientEl.insertBefore(L.baume, L.cvFard);
+  }
   // Un seul voile par pommette, sous les tampons. Les repères tactiles restent inchangés.
   L.pommettes = c.genre !== 'femme' ? [] : c.joues.map(([x, y], i) => {
     const sens = i ? -1 : 1, r = c.joueR;
@@ -215,16 +221,6 @@ function trempeTeinture(n, p, lache = false) {
     L.couleur.teinture = col; teinte(n, col); sound('blop'); game.essais = 0; armHelp();
   }
   return true;
-}
-// maquillage : la touche ne sort pas de sa zone (paupière, joue, lèvres)
-function dabDans(forme, q, r, col, a) {
-  const x = game.look.cvFard.getContext('2d');
-  x.save(); x.clip(forme); dab(x, q, r, col, a); x.restore();
-}
-function ellipseCv([cx, cy, rx, ry]) { const q = pc(cx, cy), P = new Path2D(); P.ellipse(q.x, q.y, R(rx), RH(ry), 0, 0, 7); return P; }
-function levresCv() {
-  const [cx, cy, w, h] = C().levres, q = pc(cx - w / 2, cy - h / 2), P = new Path2D();
-  P.addPath(new Path2D(LEVRES_D), new DOMMatrix([R(w) / 100, 0, 0, RH(h) / 100, q.x, q.y])); return P;
 }
 const dansVisage = (q, k = 1) => { const [cx, cy, rx, ry] = C().visage, c = pc(cx, cy); return ((q.x - c.x) / (R(rx) * k)) ** 2 + ((q.y - c.y) / (RH(ry) * k)) ** 2 <= 1; };
 
@@ -432,8 +428,10 @@ const ACT_BEAUTE = {
   levres: {
     move(n, p, dx, dy) {
       if (!enBeaute() || !inBox(p, C().levres, aimant() * 1.2)) return;
-      const L = game.look, col = n.dataset.tool.split('-')[1], P = levresCv();
-      trait(p, dx, dy, q => dabDans(P, q, R(C().levres[2] * .22), COULEURS[col], .42));
+      const L = game.look, col = n.dataset.tool.split('-')[1];
+      if (!L.baume) return;
+      L.baume.style.color = COULEURS[col];
+      L.baume.style.opacity = Math.min(.61, +L.baume.style.opacity + doigt(dx, dy) * 1.8);
       L.rouge[col] = (L.rouge[col] || 0) + doigt(dx, dy) * 1.5; L.rougeDernier = col; frotti();
       if (assez(L.rouge[col])) { if (!L.faits.has('rouge')) sound('bisou'); fait('rouge'); }
     },
@@ -462,6 +460,7 @@ const ACT_BEAUTE = {
         teindre(q, null);
         x.save(); x.globalCompositeOperation = 'destination-out'; dab(x, q, R(5.5), '#000000', .55); x.restore();
       });
+      if (L.baume && inBox(p, C().levres, 1.25)) L.baume.style.opacity = Math.max(0, +L.baume.style.opacity - doigt(dx, dy) * 1.8);
       L.pommettes.forEach((n, i) => {
         if (near(p, ...C().joues[i], C().joueR * 1.4, 1.2)) n.style.opacity = Math.max(0, +n.style.opacity - doigt(dx, dy));
       });

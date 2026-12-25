@@ -35,7 +35,7 @@ const SIZES = (process.argv[3] || '1280x800,800x1280,390x844').split(',').map(s 
           c.cils.forEach(([x, y]) => ACT_BEAUTE.pinceau.move(null, pt(x, y), 30, 0));
           c.joues.forEach(([x, y]) => ACT_BEAUTE.gros.move(null, pt(x, y), 30, 0));
         }
-        if (c.genre === 'femme') { const P = levresCv(), [x, y, w] = c.levres, q = pc(x, y); for (let i = -4; i <= 4; i++) dabDans(P, { x: q.x + i * R(w) / 9, y: q.y }, R(w * .22), COULEURS.rouge, .42); }
+        if (L.baume) { L.baume.style.color = COULEURS.rouge; L.baume.style.opacity = .61; }
         if (c.genre === 'femme') L.cils.forEach(n => gsap.set(n, { opacity: 1, scaleY: 1.2 }));
         tamponne(pc(c.joues[0][0] - 2, c.joues[0][1] + 3), 'etoile');
         if (c.genre === 'femme') c.oreilles.forEach(([x, y]) => poseNode({ k: 'boucles', src: 'boucle', x, y }));

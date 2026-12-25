@@ -43,6 +43,11 @@ function souci(cls, html, x, y, w, h = w * C().ar) {
 function setFace(e) {
   // dents sales : la grimace (les dents sales sont posées sur ses dents) ; un souci restant : content ; tout propre : ravi
   e = e || (game.dents && game.dents.ouvert ? 'ouvre' : game.dents && !game.dents.fini ? 'grimace' : propre() ? 'ravi' : 'content');
+  const baume = game.look?.baume;
+  if (baume && baume.dataset.e !== e) {
+    baume.querySelector('path').setAttribute('d', BOUCHES[game.client][e] || '');
+    baume.dataset.e = e;
+  }
   const base = !game.look || game.look.coupe === 'base';
   $$('.expr', clientEl).forEach(n => n.classList.toggle('on', base && n.dataset.e === e));
   $$('.visage', clientEl).forEach(n => n.classList.toggle('on', !base && n.dataset.e === e));
