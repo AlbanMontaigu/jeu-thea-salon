@@ -66,6 +66,7 @@ const assert = require('node:assert/strict');
               mamie: [[[103, 50]], [[101, 72], [100, 120]]],
               maman: [[[105, 40], [70, 60], [130, 50]], [[88, 83], [122, 83], [105, 95], [105, 140]]],
               garcon: [[[100, 45], [70, 60], [140, 60]], [[88, 83], [122, 83], [105, 95], [105, 140]]],
+              mamie2: [[[102, 33], [54, 72]], [[100, 72], [82, 86.5], [121, 87], [60, 99.4], [100, 120]]],   // cheveux du haut et du côté ; front, sourcils, lunettes, nez
             };
             const [dedans, dehors] = temoins[game.client] || [[], []];
             // Les nouveaux dessins ont leurs propres repères, en % de la toile client.

@@ -1,6 +1,6 @@
 /* Mode hors ligne : garde tous les fichiers du jeu en cache.
    VERSION suit le numéro de build : écrite par jeux-thea/tools/build.py, jamais à la main. */
-const VERSION = 'salon-20261225-1245-700c4b';
+const VERSION = 'salon-20261225-1312-a69727';
 const FILES = [
   './', './index.html', './style.css', './content.js', './art.js', './gestes.js', './beaute.js', './guide.js', './choix.js', './game.js', './thea-kit.js',
   './vendor/gsap.min.js', './vendor/Draggable.min.js', './vendor/MotionPathPlugin.min.js', './vendor/howler.core.min.js',
@@ -61,6 +61,8 @@ const FILES = [
   './art/papi-cheveux-base.webp', './art/papi-cheveux-boucles.webp', './art/papi-cheveux-longs.webp', './art/papi-cheveux-raie.webp', './art/papi-content-v.webp', './art/papi-content.webp', './art/papi-coupe-boucles.webp', './art/papi-coupe-longs.webp', './art/papi-coupe-raie.webp', './art/papi-grimace-v.webp', './art/papi-grimace.webp', './art/papi-ouvre-v.webp', './art/papi-ouvre.webp', './art/papi-ravi-v.webp', './art/papi-ravi.webp', './art/papi-teinture-base.webp', './art/papi-teinture-boucles.webp', './art/papi-teinture-longs.webp', './art/papi-teinture-raie.webp', './art/papi-v-base.webp', './art/papi-v-boucles.webp', './art/papi-v-longs.webp', './art/papi-v-raie.webp',
   // lion
   './art/lion-cheveux-base.webp', './art/lion-cheveux-crete.webp', './art/lion-cheveux-lisse.webp', './art/lion-cheveux-nattes.webp', './art/lion-content-v.webp', './art/lion-content.webp', './art/lion-coupe-crete.webp', './art/lion-coupe-lisse.webp', './art/lion-coupe-nattes.webp', './art/lion-emmele.webp', './art/lion-grimace-v.webp', './art/lion-grimace.webp', './art/lion-ouvre-v.webp', './art/lion-ouvre.webp', './art/lion-ravi-v.webp', './art/lion-ravi.webp', './art/lion-teinture-base.webp', './art/lion-teinture-crete.webp', './art/lion-teinture-lisse.webp', './art/lion-teinture-nattes.webp', './art/lion-v-base.webp', './art/lion-v-crete.webp', './art/lion-v-lisse.webp', './art/lion-v-nattes.webp',
+  // mamie2
+  './art/mamie2-cheveux-base.webp', './art/mamie2-cheveux-boucles.webp', './art/mamie2-cheveux-chignon.webp', './art/mamie2-cheveux-tresse.webp', './art/mamie2-content-v.webp', './art/mamie2-content.webp', './art/mamie2-coupe-boucles.webp', './art/mamie2-coupe-chignon.webp', './art/mamie2-coupe-tresse.webp', './art/mamie2-emmele.webp', './art/mamie2-grimace-v.webp', './art/mamie2-grimace.webp', './art/mamie2-ouvre-v.webp', './art/mamie2-ouvre.webp', './art/mamie2-ravi-v.webp', './art/mamie2-ravi.webp', './art/mamie2-teinture-base.webp', './art/mamie2-teinture-boucles.webp', './art/mamie2-teinture-chignon.webp', './art/mamie2-teinture-tresse.webp', './art/mamie2-v-base.webp', './art/mamie2-v-boucles.webp', './art/mamie2-v-chignon.webp', './art/mamie2-v-tresse.webp',
   './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'
 ];
 

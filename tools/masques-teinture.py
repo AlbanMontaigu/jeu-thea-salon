@@ -11,6 +11,7 @@ HORS = {
     'garcon': [(103.6, 101.2, 35, 30), (80.6, 76.4, 15, 8.3), (125, 76.4, 15, 8.3), (55, 110.4, 8, 13), (151, 110.4, 8, 13)],
     'papi': [(104, 86.5, 32, 27.6), (85, 66, 17, 8.5), (121, 65, 16, 7.5), (102, 114, 50, 29.5)],   # visage, sourcils blancs, barbe blanche (jamais teints)
     'lion': [(100, 104.9, 46, 38.7), (50, 64.4, 15, 14), (150, 64.4, 15, 14), (100, 145.5, 22, 10)],   # visage, oreilles, cou : seule la crinière
+    'mamie2': [(101, 109, 42, 57), (52, 95, 5, 5), (149, 95, 5, 5)],   # la mamie aux lunettes bordeaux : visage (grand front), branches des lunettes (oreilles : exclues par leur couleur, les boucles des joues se teignent)
 }
 ONLY = set(sys.argv[sys.argv.index('--only') + 1].split(',')) if '--only' in sys.argv else None
 
@@ -31,6 +32,8 @@ def pigment(c, k, x, y, rgb):
             return 255 if s < .14 and v > .55 else 0
         if c == 'lion':   # crinière orange et ses reflets dorés (le visage et les oreilles, plus jaunes, sont hors zone)
             return 255 if 8 < h < 33 and s > .5 and v > .3 else 0
+        if c == 'mamie2':   # châtain grisonnant et la mèche claire ; jamais la peau (plus claire), les lunettes bordeaux, la cape bleue
+            return 255 if ((v < .72 and s < .46 and 5 < h < 50) or (s < .2 and .2 < v < .85)) and v > .05 and (y < 150 or k == 'tresse') else 0
         return 255 if 6 < h < 34 and s > .55 and v > .3 else 0   # garcon : roux
     if c == 'ours':
         # L'arrondi du front s'arrête au-dessus des sourcils. Les oreilles se

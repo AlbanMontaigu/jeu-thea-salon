@@ -36,7 +36,7 @@ Une image dont un objectif dépend ne charge pas (hors ligne sans cache…) : l'
 ## Clients
 La petite fille (cheveux, visage, dents), le papa barbu (barbe, visage, dents), la mamie (cheveux, visage, dents), l'ours en peluche (poils, visage, dents),
 la maman (25/12/2026 : peau brune, boucles noires ; chignon, tresse, coupe courte bouclée ; cheveux, visage, dents), le petit garçon (roux, taches de rousseur discrètes ; pics, banane, boucles ; cheveux, visage, dents),
-le papi (25/12/2026 : cheveux et barbe ronde blancs, sans lunettes ; raie sur le côté, cheveux longs, boucles ; barbe, visage, dents, barbier comme le papa), le lion en peluche (grande crinière rousse ; crinière lisse, crête, nattes ; crinière, visage, dents ; la teinture ne prend que la crinière).
+le papi (25/12/2026 : cheveux et barbe ronde blancs, sans lunettes ; raie sur le côté, cheveux longs, boucles ; barbe, visage, dents, barbier comme le papa), le lion en peluche (grande crinière rousse ; crinière lisse, crête, nattes ; crinière, visage, dents ; la teinture ne prend que la crinière). La mamie aux lunettes bordeaux (`mamie2`, 25/12/2026 : châtain grisonnant tiré en arrière avec une mèche claire, lunettes bordeaux peintes sur toutes les images ; chignon haut, boucles courtes, tresse sur l'épaule ; cheveux, visage, dents ; l'accessoire « lunettes » se pose sur les siennes, à leur taille, comme pour la mamie ; fard et cils restent derrière les verres).
 Le tirage passe par tous les clients avant de recommencer (`nextClient`, contrôlé par `play-check.js --only suite`).
 
 ## Fichiers et tests

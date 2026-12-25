@@ -99,6 +99,17 @@ const CLIENTS = {
     paupieres: [[40.8, 32.5, 4.5, 1.8], [60.6, 32.5, 4.5, 1.8]], cils: [[40.8, 32.8], [60.6, 32.8]], oeil: 8,
     oreilles: [[26, 25], [73, 25]], cou: [50, 64, 26], lunettes: [50.7, 36.8, 36],
   },
+  mamie2: {   // la mamie aux lunettes bordeaux (peintes sur elle : l'accessoire « lunettes » se pose dessus, à leur taille)
+    ar: 682 / 709, genre: 'femme', poil: '#6e5a4c', poilFonce: '#3d2f26',
+    soins: ['cheveux', 'visage', 'dents'],
+    dents: [50, 58.3, 20, 5], bouche: [[49.5, 57, 16, 2], [49.5, 66.5, 14, 2]], levres: [50, 59, 23, 8],
+    taches: [[34, 52], [66, 52], [50, 20], [50, 66.5], [41, 25]],
+    joues: [[34, 53], [66, 53]], joueR: 5,
+    cheveux: { zone: [51, 15, 33, 20], taille: 22, noeuds: [[51, -3], [22, 8], [80, 8.5], [17, 28], [84, 29]] },
+    coupes: ['base', 'boucles', 'chignon', 'tresse'], visage: [50.5, 48, 21, 20],
+    paupieres: [[41, 38.8, 3.8, 1.6], [60.5, 39.2, 3.8, 1.6]], cils: [[41, 39], [60.5, 39.4]], oeil: 5.5,
+    oreilles: [[27, 50], [74, 50]], cou: [50, 72, 24], lunettes: [50.3, 41, 48],
+  },
 };
 
 // Les soins : outils (dans l'ordre du geste) et nombre de choses à arranger

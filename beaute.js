@@ -112,6 +112,7 @@ function meche(id, k, x, y) {
   const axe = id === 'fille' ? 108 : id === 'maman' ? 105 : 100;
   const cote = x < axe + 4 * Math.sin((y - 26) / 12) ? 1 : 2;
   if (id === 'ours' || id === 'papa' || id === 'garcon' || id === 'papi' || id === 'lion' || (id === 'mamie' && k === 'base') || (id === 'maman' && k === 'courte')) return 1;
+  if (id === 'mamie2') return k === 'chignon' && y < 24 ? 3 : k === 'tresse' && x < 60 && y > 120 ? 4 : cote;
   if (id === 'maman') return k === 'chignon' && y < 48 ? 3 : k === 'tresse' && x < 88 && y > 118 ? 4 : cote;
   if (k === 'couettes' && Math.abs(x - axe) > 46 + 4 * Math.sin(y / 13)) return cote + 2;
   if (k === 'chignon' && y < 28 + .006 * (x - 110) ** 2) return 3;
