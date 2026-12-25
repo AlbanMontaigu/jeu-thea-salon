@@ -113,7 +113,7 @@ const CLIENTS = {
   maman2: {   // la maman aux cheveux miel (racines châtain foncé, longueurs miel)
     ar: 679 / 696, genre: 'femme', poil: '#9a6234', poilFonce: '#3b2219',
     soins: ['cheveux', 'visage', 'dents'],
-    dents: [47.5, 63.5, 20, 4.5], bouche: [[46.5, 60.5, 18, 2], [46.5, 69.5, 15, 2]], levres: [47.5, 63.3, 25, 8],
+    dents: [47.5, 63.5, 20, 4.5], bouche: [[46.5, 62.2, 18, 2], [46.5, 68, 15, 2]], levres: [47.5, 63.3, 25, 8],
     taches: [[36, 53], [61, 53], [48, 27], [48, 72], [40, 30]],
     joues: [[36, 54], [61, 54]], joueR: 5,
     cheveux: { zone: [48, 30, 38, 38], taille: 22, noeuds: [[47, 1], [22, 18], [76, 18], [17, 56], [83, 57]] },

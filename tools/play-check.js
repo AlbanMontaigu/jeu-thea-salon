@@ -1,6 +1,6 @@
 // Joue chaque soin une fois en gestes réels (souris : appui, glisser, lâcher ; aucun raccourci), puis la beauté (coiffure, maquillage,
 // bijoux, envie), le guide (un objectif à la fois, ordre libre) et la fin automatique (bravo, client suivant sans tape). node tools/play-check.js [--size 1280x800] [--only dents,cheveux,visage,barbe,refus,ordre,rayons,homme,garcon,beaute,suite,robuste,choix,aide]
-// [--client maman] : le client de « cheveux » (mamie par défaut) et de « beaute » (fille par défaut, genre femme) ; « garcon » : chaque client de ce genre
+// [--client maman] : le client de « dents » (fille par défaut), de « cheveux » (mamie par défaut) et de « beaute » (fille par défaut, genre femme) ; « garcon » : chaque client de ce genre
 // 2>&1 | tail -20   → dernière ligne VERDICT: OK|FAIL
 const { start } = require('./serve');
 const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
@@ -37,7 +37,7 @@ const CLIENT = arg('--client');
     mousse: game.dents && game.dents.mousse, mouille: game.cheveux && game.cheveux.mouille }));
 
   if (want('dents')) {
-    console.log('dents (fille)'); await go('c=fille&s=dents');
+    const cl = CLIENT || 'fille'; console.log(`dents (${cl})`); await go(`c=${cl}&s=dents`);
     const c = await ev(() => C().dents), q = await P(c[0], c[1]), w = await ev(w => pw(w), c[2]);
     await geste('verre', [q]);
     if ((await state()).refus === 0) ok('verre avant le brossage : une gorgée, pas de « non »'); else bad('verre avant brossage refusé');
