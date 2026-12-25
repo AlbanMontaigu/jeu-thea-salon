@@ -8,6 +8,26 @@ const { start } = require('./serve');
 const fails = [], ok = m => console.log('  ok', m), bad = m => { fails.push(m); console.log('  ÉCHEC', m); };
 (async () => {
   const s = await start();
+  // Détecter aussi les fichiers que le jeu écarterait silencieusement en cas de panne.
+  const audit = await s.browser.newPage({serviceWorkers:'block'});
+  await audit.goto(s.url);
+  const catalogue = await audit.evaluate(async () => {
+    const sw = await (await fetch('sw.js')).text(), erreurs = [];
+    let n=0;
+    for (const [id,c] of Object.entries(CLIENTS)) {
+      const fichiers = [...EXPR.flatMap(e=>[e,e+'-v']), ...(c.soins.includes('cheveux') ? ['emmele'] : []),
+        ...c.coupes.flatMap(k=>['v-'+k,'cheveux-'+k,'teinture-'+k,...(k==='base'?[]:['coupe-'+k])])];
+      await Promise.all(fichiers.map(async f=>{
+        const src=`./art/${id}-${f}.webp`, im=new Image(); im.src=src;
+        if(!sw.includes(src)) erreurs.push('absent du cache : '+src);
+        try { await im.decode(); n++; } catch { erreurs.push('illisible : '+src); }
+      }));
+    }
+    return {n,erreurs,ids:Object.keys(CLIENTS)};
+  });
+  await audit.close();
+  if(catalogue.erreurs.length) catalogue.erreurs.forEach(bad);
+  else ok(`${catalogue.n} images décodées et référencées dans sw.js : ${catalogue.ids.join(', ')}`);
   const page = async (motif, delai = 0) => {
     const p = await s.browser.newPage({ viewport: { width: 1024, height: 768 } });
     p.on('pageerror', e => bad('erreur JS : ' + e.message));
