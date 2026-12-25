@@ -111,7 +111,7 @@ function dab(x, q, r, col, a) {
 function meche(id, k, x, y) {
   const axe = id === 'fille' ? 108 : id === 'maman' ? 105 : 100;
   const cote = x < axe + 4 * Math.sin((y - 26) / 12) ? 1 : 2;
-  if (id === 'ours' || id === 'papa' || id === 'garcon' || (id === 'mamie' && k === 'base') || (id === 'maman' && k === 'courte')) return 1;
+  if (id === 'ours' || id === 'papa' || id === 'garcon' || id === 'papi' || id === 'lion' || (id === 'mamie' && k === 'base') || (id === 'maman' && k === 'courte')) return 1;
   if (id === 'maman') return k === 'chignon' && y < 48 ? 3 : k === 'tresse' && x < 88 && y > 118 ? 4 : cote;
   if (k === 'couettes' && Math.abs(x - axe) > 46 + 4 * Math.sin(y / 13)) return cote + 2;
   if (k === 'chignon' && y < 28 + .006 * (x - 110) ** 2) return 3;
@@ -351,7 +351,7 @@ const BEAUTE = {
     move(n, p) {
       if (!enBeaute()) return;
       const L = game.look;
-      for (const b of L.boucles.slice()) if (near(p, b.x, b.y, 5, aimant())) {
+      for (const b of L.boucles.slice()) if (near(p, b.x, b.y, 4, aimant())) {   // ≈ la boucle elle-même (14 % de large), pas sa voisine
         L.boucles.splice(L.boucles.indexOf(b), 1); sound('zip');
         gsap.to(b.node, { opacity: 0, duration: .35, onComplete: () => b.node.remove() });
       }
@@ -386,7 +386,7 @@ const ACT_BEAUTE = {
       L.ferD += doigt(dx, dy); frotti();
       if (L.ferD < seuil(.6) || L.boucles.length >= 14) return;
       const [x, y] = cvPct(centreMeche(q));
-      if (L.boucles.some(b => Math.hypot(b.x - x, (b.y - y) / C().ar) < 7)) return;
+      if (L.boucles.some(b => Math.hypot(b.x - x, (b.y - y) / C().ar) < 11)) return;   // boucles distinctes : le peigne n'en défait qu'une (sur un petit chignon, elles se chevauchaient)
       L.ferD = 0; boucle(x, y);
     },
     end() { game.look.ferD = 0; },

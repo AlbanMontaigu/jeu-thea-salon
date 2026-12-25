@@ -60,7 +60,7 @@ const CLIENTS = {
     dents: [52.5, 45.3, 15, 4.5], bouche: [[52.2, 43.1, 14, 2], [52.2, 53.2, 14, 2]], levres: [52.35, 46.35, 18, 11.9],
     taches: [[38.5, 38.5], [66.5, 38.5], [52.5, 17.5], [52.5, 53.5], [40, 45.5]],
     joues: [[38.5, 37.5], [66.5, 37.5]], joueR: 5,
-    cheveux: { zone: [52, 30, 38, 33], taille: 18, noeuds: [[52, 3], [24, 38], [79, 39], [27, 59], [77, 59], [30, 14], [73, 14]] },
+    cheveux: { zone: [52, 30, 38, 33], taille: 26, noeuds: [[50.5, -0.5], [25, 10.5], [75.5, 10.5], [15, 34.5], [86.5, 35.5]] },   // touffes qui dépassent sur le fond (noir sur noir, illisibles dans la chevelure)
     coupes: ['base', 'chignon', 'tresse', 'courte'], visage: [52.5, 37.5, 17, 18],
     paupieres: [[44, 27, 4.5, 1.8], [60.5, 27, 4.5, 1.8]], cils: [[44, 27.5], [60.5, 27.5]], oeil: 8.5,
     oreilles: [[35, 43], [70, 43]], cou: [52.5, 57.5, 20], lunettes: [52.3, 31, 30],
