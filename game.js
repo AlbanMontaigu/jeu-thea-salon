@@ -109,9 +109,9 @@ function startVisit() {
     const k = pick(SOINS.barbe.meches), [bx, by] = c.barbe.zone;
     game.barbe = { coupee: false, prog: 0, fini: false,
       meches: shuffle(c.barbe.meches).slice(0, k).map(([x, y], i) => {
-        const angle = Math.atan2(x - bx, -Math.max(7, (y - by) / c.ar)), w = [10, 11, 9, 10.5][i % 4];
+        const angle = Math.atan2(x - bx, -Math.max(13, (y - by) / c.ar)), w = [10, 11, 9, 10.5][i % 4];
         const node = souci('meche', MECHE(game.client === 'papi', i % 4),
-          x - Math.sin(angle)*3.5, y + Math.cos(angle)*3.5*c.ar, w, w*c.ar*7/6);
+          x - Math.sin(angle)*3.5, y + Math.cos(angle)*3.5*c.ar, w, w*c.ar*1.04);
         gsap.set(node, { rotation: angle * 180 / Math.PI });
         return { x, y, fait: false, node };
       }) };

@@ -41,12 +41,12 @@ function MECHE(blanc, variante) {
     const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
     const pli = [28,-18,8,-33][variante];
     for (let i=0; i<480; i++) {
-      const u = rnd()*2-1, fin = 10 + 64*u*u + rnd()*22 + 10*Math.sin(7*u+variante);
-      const x = 90 + 60*u, v = 90 + pli + u*18 + Math.sin(u*6)*8;
+      const u = rnd()*2-1, fin = 20 + 30*u*u + rnd()*32 + 14*Math.sin(8*u+variante);
+      const x = 90 + 60*u, v = 90 + pli*.65 + u*45 + Math.sin(u*6)*6;
       const ton = Math.min(3,Math.max(0, Math.floor(2.6 - 1.5*Math.abs(u) + .55*Math.cos(u*11) + rnd()-.5)));
       ctx.beginPath(); ctx.moveTo(x,209);
-      ctx.bezierCurveTo(x-pli,145,v+pli*.8,fin+43,v,fin);
-      ctx.lineWidth = i<220 ? 6 : 1.6; ctx.globalAlpha = i<220 ? .6 : .32;
+      ctx.bezierCurveTo(x-pli*1.6,145,v+pli*1.3,fin+43,v,fin);
+      ctx.lineWidth = i<220 ? 4 : 1.6; ctx.globalAlpha = i<220 ? .6 : .32;
       ctx.lineCap = 'round'; ctx.strokeStyle = tons[ton]; ctx.stroke();
     }
     const masque = ctx.createLinearGradient(0,0,0,210);
