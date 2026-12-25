@@ -1,5 +1,5 @@
 // Joue chaque soin une fois en gestes réels (souris : appui, glisser, lâcher ; aucun raccourci), puis la beauté (coiffure, maquillage,
-// bijoux, envie), le guide (un objectif à la fois, ordre libre) et la fin automatique (bravo, client suivant sans tape). node tools/play-check.js [--size 1280x800] [--only dents,cheveux,visage,barbe,refus,ordre,rayons,homme,garcon,beaute,suite,robuste,aide]
+// bijoux, envie), le guide (un objectif à la fois, ordre libre) et la fin automatique (bravo, client suivant sans tape). node tools/play-check.js [--size 1280x800] [--only dents,cheveux,visage,barbe,refus,ordre,rayons,homme,garcon,beaute,suite,robuste,choix,aide]
 // [--client maman] : le client de « cheveux » (mamie par défaut) et de « beaute » (fille par défaut, genre femme) ; « garcon » : chaque client de ce genre
 // 2>&1 | tail -20   → dernière ligne VERDICT: OK|FAIL
 const { start } = require('./serve');
@@ -639,6 +639,87 @@ const CLIENT = arg('--client');
     await p.waitForTimeout(400);
     const ok3 = await ev(() => (game.phase === 'beaute') && game.fetes === 1 && $$('.outil', etagereEl).every(n => n.classList.contains('fixe') || (Draggable.get(n) && Draggable.get(n).enabled())));
     if (ok3) ok('client suivant : une seule fête, outils glissables'); else bad('fête + outil tenu');
+  }
+
+  if (want('choix')) {
+    console.log('choix du client');
+    await go('c=fille&s=dents&e=aucune');
+    const tape = async sel => { const b = await ev(sel => { const r = document.querySelector(sel).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, sel);
+      await p.mouse.click(b.x, b.y); await p.waitForTimeout(250); };
+    const ouvert = () => ev(() => !document.getElementById('choix-voile').hidden);
+    const vu = () => ev(() => ({ client: game.client, visite: game.visite, phase: game.phase, fetes: game.fetes || 0, ordre: [...game.ordre],
+      liste: game.liste.join(), btn: $('.choix-tete').getAttribute('src'), imgs: [...new Set($$('.expr', clientEl).map(i => i.getAttribute('src').split('/')[1].split('-')[0]))].join() }));
+    await tape('#choix');
+    const pan = await ev(() => ({ n: $$('.choix-case').length, N: Object.keys(CLIENTS).length, on: $$('.choix-case.on').map(c => c.dataset.c).join() }));
+    if (await ouvert() && pan.n === pan.N && pan.on === 'fille') ok(`panneau : ${pan.n} visages, la fille entourée`); else bad('panneau : ' + JSON.stringify(pan));
+    // fermer sans changer : le client actuel, puis une tape à côté — la partie reste intacte
+    const v0 = await vu(); await tape('.choix-case.on');
+    const v1 = await vu();
+    if (!await ouvert() && JSON.stringify(v1) === JSON.stringify(v0)) ok('tape sur le client actuel : on ferme, rien ne change'); else bad('client actuel : ' + JSON.stringify([v0, v1]));
+    await tape('#choix'); await p.waitForTimeout(300); await p.mouse.click(4, H - 4); await p.waitForTimeout(250);
+    if (!await ouvert() && JSON.stringify(await vu()) === JSON.stringify(v0)) ok('tape à côté : on ferme, rien ne change'); else bad('tape à côté');
+    // chaque client, en vraies tapes : il arrive tout de suite par le chemin normal, sort de l'ordre de passage, le bouton le montre
+    const ids = await ev(() => Object.keys(CLIENTS).filter(c => c !== game.client));
+    let tous = true;
+    for (const id of ids) {
+      const a = await vu(); await tape('#choix'); await tape(`.choix-case[data-c="${id}"]`);
+      await p.waitForFunction(() => game.phase === 'beaute', null, { timeout: 5000 }).catch(() => {});
+      const b = await vu(), drag = await ev(() => $$('.outil', etagereEl).every(n => n.classList.contains('fixe') || (Draggable.get(n) && Draggable.get(n).enabled())));
+      const bon = !await ouvert() && b.client === id && b.visite === a.visite + 1 && b.phase === 'beaute' && !b.ordre.includes(id) && b.btn === `art/${id}-v-base.webp` && b.imgs === id && drag;
+      if (!bon) { tous = false; bad(`choix ${id} : ` + JSON.stringify(b)); }
+    }
+    if (tous) ok(`${ids.length} clients choisis un à un : chacun arrive, hors de l'ordre de passage, bouton à jour, outils glissables`);
+    // la série continue ensuite : le client suivant n'est pas celui qu'on vient de choisir
+    const tout = () => ev(() => { game.liste.forEach(s => game.faits.add(s)); (game.envie || []).forEach(it => { it.ok = true; }); guideMaj(); });
+    await ev(() => { gsap.globalTimeline.timeScale(6); });
+    const avant = await vu(); await tout();
+    await p.waitForFunction(v => game.visite === v + 1 && game.phase === 'beaute', avant.visite, { timeout: 8000 }).catch(() => {});
+    const apres = await vu();
+    if (apres.visite === avant.visite + 1 && apres.client !== avant.client && apres.fetes === avant.fetes + 1) ok(`la série continue : ${avant.client} → ${apres.client}`); else bad('série après un choix : ' + JSON.stringify([avant, apres]));
+    // double tape sur le bouton : le panneau reste ouvert ; double tape sur un visage : une seule arrivée
+    const btn = await ev(() => { const r = $('#choix').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; });
+    await p.mouse.click(btn.x, btn.y); await p.mouse.click(btn.x, btn.y); await p.waitForTimeout(250);
+    if (await ouvert()) ok('double tape sur le bouton : le panneau reste ouvert'); else bad('double tape : panneau refermé');
+    const cible = ids.find(c => c !== apres.client), a2 = await vu();
+    const f = await ev(c => { const r = $(`.choix-case[data-c="${c}"]`).getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }, cible);
+    await p.mouse.click(f.x, f.y); await p.mouse.click(f.x, f.y); await p.waitForTimeout(400);
+    await p.waitForFunction(() => game.phase === 'beaute', null, { timeout: 5000 }).catch(() => {});
+    const b2 = await vu();
+    if (b2.client === cible && b2.visite === a2.visite + 1 && b2.imgs === cible) ok('double tape sur un visage : un seul client arrive'); else bad('double tape visage : ' + JSON.stringify([a2, b2]));
+    // pendant l'arrivée (le fauteuil pivote) : le choix remplace l'arrivée, jamais deux clients
+    await p.goto(s.url + '#c=mamie&s=dents&r=' + Math.random()); await p.waitForFunction(() => typeof game !== 'undefined' && game.client === 'mamie');
+    await ev(() => { gsap.globalTimeline.timeScale(.2); });
+    const ph = await ev(() => game.phase); await tape('#choix'); await tape('.choix-case[data-c="ours"]'); await ev(() => { gsap.globalTimeline.timeScale(3); });
+    await p.waitForFunction(() => game.phase === 'beaute', null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(600);
+    const b3 = await vu();
+    if (ph === 'arrive' && b3.client === 'ours' && b3.imgs === 'ours' && b3.visite === 2 && b3.phase === 'beaute') ok('choix pendant l\'arrivée : un seul client, l\'ours'); else bad('pendant l\'arrivée : ' + ph + ' ' + JSON.stringify(b3));
+    // pendant la fête : panneau ouvert, aucun client suivant derrière lui ; un choix → ce client, et plus rien ne part ensuite
+    await tout(); await p.waitForTimeout(150);
+    const a4 = await vu(); await tape('#choix'); await p.waitForTimeout(2600);
+    const b4 = await vu();
+    if (a4.phase === 'fin' && b4.client === a4.client && b4.visite === a4.visite && b4.phase === 'fin') ok('panneau ouvert pendant la fête : pas de client suivant derrière lui'); else bad('fête + panneau : ' + JSON.stringify([a4, b4]));
+    await tape('.choix-case[data-c="papa"]'); await p.waitForTimeout(3000);
+    const c4 = await vu();
+    if (c4.client === 'papa' && c4.visite === a4.visite + 1 && c4.phase === 'beaute' && c4.fetes === a4.fetes) ok('choix pendant la fête : le papa, et rien ne part après'); else bad('après choix en fête : ' + JSON.stringify(c4));
+    // pendant le départ : le client suivant attend que le panneau se ferme, puis arrive (une fois)
+    await tout(); await p.waitForFunction(() => game.phase === 'depart', null, { timeout: 6000 }).catch(() => {});
+    const a5 = await vu(); await tape('#choix'); await p.waitForTimeout(1500);
+    const b5 = await vu(); await p.mouse.click(4, H - 4);
+    await p.waitForFunction(() => game.phase === 'beaute', null, { timeout: 5000 }).catch(() => {}); await p.waitForTimeout(1500);
+    const c5 = await vu();
+    if (a5.phase === 'depart' && b5.visite === a5.visite && c5.visite === a5.visite + 1 && c5.phase === 'beaute') ok('panneau ouvert au départ : le suivant attend, puis arrive une fois'); else bad('départ : ' + JSON.stringify([a5, b5, c5]));
+    // outil tenu à l'ouverture : le dernier objectif fait sous le doigt ne lance pas la fête derrière le panneau
+    await p.goto(s.url + '#c=fille&s=visage&e=aucune&r=' + Math.random()); await p.waitForFunction(() => game.phase === 'beaute');
+    await ev(() => { gsap.globalTimeline.timeScale(3); ouvreRayon('laver'); game.visage.taches.slice(1).forEach(efface); }); await p.waitForTimeout(300);
+    const [tx, ty, tw] = await ev(() => { const t = game.visage.taches[0]; return [t.x, t.y, t.w]; }), tq = await P(tx, ty), tr = await ev(w => pw(w) * .3, tw);
+    const g = await grab('gant'); await p.mouse.move(g.x, g.y); await p.mouse.down(); await p.mouse.move(tq.x - g.dx, tq.y - g.dy, { steps: 6 });
+    await ev(() => $('#choix').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));   // une autre main tape le bouton
+    for (const q of frotte(tq, tr, 12)) await p.mouse.move(q.x - g.dx, q.y - g.dy, { steps: 4 });
+    await p.mouse.up(); await p.waitForTimeout(1500);
+    const a6 = await ev(() => ({ fait: game.faits.has('visage'), phase: game.phase, fetes: game.fetes || 0, ouvert: !document.getElementById('choix-voile').hidden }));
+    await p.mouse.click(4, H - 4); await p.waitForTimeout(700);
+    const b6 = await ev(() => ({ phase: game.phase, fetes: game.fetes || 0 }));
+    if (a6.fait && a6.ouvert && a6.phase === 'beaute' && !a6.fetes && b6.fetes === 1) ok('outil tenu, panneau ouvert : la fête attend qu\'il se ferme, puis vient une fois'); else bad('outil tenu : ' + JSON.stringify([a6, b6]));
   }
 
   if (want('aide')) {

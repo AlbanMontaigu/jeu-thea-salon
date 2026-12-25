@@ -56,6 +56,8 @@ function espaces(pts, k, d) {
   return out;
 }
 function nextClient() {
+  const k = game.prochain; game.prochain = null;
+  if (k && CLIENTS[k]) return k;   // choisi dans le panneau (choix.js), déjà retiré de l'ordre de passage
   if (game.visite === 0 && game.forced && game.forced.c && CLIENTS[game.forced.c]) return game.forced.c;   // #c= : premier client seulement
   if (!game.ordre.some(c => c !== game.client)) game.ordre = shuffle(Object.keys(CLIENTS));
   if (game.ordre[0] === game.client) game.ordre.push(game.ordre.shift());   // jamais deux fois de suite le même
@@ -63,7 +65,7 @@ function nextClient() {
 }
 function startVisit() {
   Scope.reset(); clearHelp(); guideCache(); game.attente = 0;
-  game.client = nextClient();
+  game.client = nextClient(); majChoix();
   const c = C(), f = game.visite === 0 && game.forced; game.visite++;
   // la propreté n'est que l'entrée : 1 souci au premier client, puis 0, 1 ou 2
   // un soin dont l'image manque (cheveux emmêlés : art/<id>-emmele.webp) n'est pas proposé
@@ -371,9 +373,12 @@ function barbeFinie() {
 }
 
 /* ====== La fin : guide.js toutFini (tous les objectifs faits : bravo, fête) → leave : le fauteuil pivote, client suivant ====== */
+// le panneau du choix du client est ouvert : rien ne part derrière lui, on attend qu'il se ferme (choix.js)
 function leave() {
+  if (choixOuvert()) { later(.2, leave); return; }
   game.phase = 'depart'; sound('tourne'); guideCache();
-  Scope.run(() => gsap.to(clientEl, { scaleX: 0, duration: .4, ease: 'power2.in', onComplete: Scope.bind(() => startVisit()) }));
+  const suite = () => { if (choixOuvert()) later(.2, suite); else startVisit(); };
+  Scope.run(() => gsap.to(clientEl, { scaleX: 0, duration: .4, ease: 'power2.in', onComplete: Scope.bind(suite) }));
 }
 
 /* ====== Aide : seulement sur le bouton 👆 (kit, dans la bande du haut) ======
@@ -463,6 +468,6 @@ Object.keys(CLIENTS).forEach(c => { if (CLIENTS[c].cheveux) surErreur(Object.ass
 [...new Set(['brosse-pate', 'serviette', ...Object.values(ONGLETS).flatMap(o => Array.isArray(o.outils) ? o.outils : Object.values(o.outils).flat())])].filter(t => !/^coupe-/.test(t)).forEach(t => { const i = new Image(); i.src = `art/${t}.webp`; if (t.endsWith('-teinture')) surErreur(i, sansTeinture); });
 
 if (window.TheaKit) TheaKit.dock($('.bar .kit'));
-window.addEventListener('hashchange', () => { readHash(); game.visite = 0; game.fetes = 0; game.ordre = []; startVisit(); });
+window.addEventListener('hashchange', () => { fermeChoix(); readHash(); game.visite = 0; game.fetes = 0; game.ordre = []; startVisit(); });
 readHash();
 startVisit();

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Prépare les images peintes (Gemini, art-src/ → art/).
 
-Usage : python3 tools/peint.py [fonds] [outils] [clients] [ouvre] [coupes] [visages] [beaute] [homme] [emmele] [rayons] [--only maman,garcon]
+Usage : python3 tools/peint.py [fonds] [outils] [clients] [ouvre] [coupes] [visages] [beaute] [homme] [emmele] [rayons] [coiffer] [--only maman,garcon]
         (sans étape : tout ; --only : seulement ces clients pour clients, ouvre, coupes, visages, emmele : les autres images ne sont pas réécrites)
 - fonds   : art-src/bg-l.png, bg-p.png → art/bg-l.webp, bg-p.webp
 - outils  : art-src/outils.png (planche 4×4 sur blanc) → art/<outil>.webp (tools/cutout.py)
@@ -409,16 +409,24 @@ def guide():
 
 # les icônes des rayons (24/12/2026) : art-src/rayons/planche-2.png (3×3, gpt-img.py ; consigne planche-2.txt) → art/rayon-*.webp
 # (le nœud papillon, 8e case, n'est pas utilisé). Les sources vivent dans le dépôt principal (art-src est gitignoré).
-RAYONS = ['rayon-laver', 'rayon-coiffer', 'rayon-teinture', 'rayon-maquillage', 'rayon-barbier', 'rayon-parures', 'rayon-tampons', '-', 'rayon-parures-h']
+# Le rayon coiffer (25/12/2026) : ciseaux et peigne croisés, une image seule (art-src/rayons/coiffer-1.png, consigne coiffer.txt) ;
+# sa case de la planche (le sèche-cheveux) est sautée. rayons coiffer : seulement cette icône.
+RAYONS = ['rayon-laver', '-', 'rayon-teinture', 'rayon-maquillage', 'rayon-barbier', 'rayon-parures', 'rayon-tampons', '-', 'rayon-parures-h']
 
 
-def rayons():
+def rayons(seul=None):
     src = os.path.join(SRC, 'rayons') if os.path.isdir(os.path.join(SRC, 'rayons')) else os.path.expanduser('~/thea-jeux/jeu-thea-salon/art-src/rayons')
-    subprocess.run([sys.executable, os.path.join(ROOT, 'tools', 'cutout.py'), os.path.join(src, 'planche-2.png'), '3', '3', OUT, *RAYONS, '--max', '160'], check=True)
+    cut = [sys.executable, os.path.join(ROOT, 'tools', 'cutout.py')]
+    if seul != 'coiffer':
+        subprocess.run([*cut, os.path.join(src, 'planche-2.png'), '3', '3', OUT, *RAYONS, '--max', '160'], check=True)
+    # les trous des anneaux des ciseaux et entre les dents du peigne sont du fond
+    subprocess.run([*cut, os.path.join(src, 'coiffer-1.png'), '1', '1', OUT, 'rayon-coiffer', '--max', '160', '--holes', 'rayon-coiffer'], check=True)
 
 os.makedirs(OUT, exist_ok=True)
 args = sys.argv[1:]
 if '--only' in args:
     i = args.index('--only'); ONLY = set(args[i + 1].split(',')); del args[i:i + 2]
-todo = args or ['fonds', 'outils', 'clients', 'ouvre', 'coupes', 'visages', 'beaute', 'homme', 'emmele', 'rayons']
+seulCoiffer = 'coiffer' in args   # peint.py coiffer : seulement l'icône du rayon coiffer, aucune autre image réécrite
+if seulCoiffer: args.remove('coiffer'); rayons('coiffer')
+todo = args or ([] if seulCoiffer else ['fonds', 'outils', 'clients', 'ouvre', 'coupes', 'visages', 'beaute', 'homme', 'emmele', 'rayons'])
 for t in todo: globals()[t]()

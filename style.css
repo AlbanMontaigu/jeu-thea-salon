@@ -18,6 +18,34 @@ body { --btn: max(9vmin, 44px); --guide: max(15vmin, 60px); --bar: calc(var(--gu
   --tk-size: var(--btn); --tk-help-size: max(11vmin, 46px);
   background: linear-gradient(rgba(255, 255, 255, .7), rgba(255, 255, 255, .45)); box-shadow: 0 .4vmin 1.2vmin rgba(150, 70, 100, .12); }
 .bar .kit { display: flex; align-items: center; gap: max(1.4vmin, 4px); }
+/* le bouton du choix du client (choix.js) : son visage dans un rond, un petit signe « changer » (deux flèches qui tournent) en bas à droite */
+.choix { position: relative; flex: none; width: var(--tk-help-size); height: var(--tk-help-size); padding: 0; border: none; border-radius: 50%;
+  cursor: pointer; touch-action: manipulation; background: #fff; box-shadow: 0 0 0 .5vmin #ff8fb1, 0 .5vmin 0 rgba(180, 90, 120, .25); }
+.choix-tete { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
+.choix-signe { position: absolute; right: -10%; bottom: -10%; width: 46%; height: 46%; border-radius: 50%; display: grid; place-items: center;
+  background: #ff5c93; box-shadow: 0 0 0 .35vmin #fff; pointer-events: none; }
+.choix-signe svg { width: 76%; height: 76%; display: block; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; }
+.choix-signe .pointe { fill: #fff; stroke-width: 1.2; stroke-linejoin: round; }
+/* le panneau : un voile sur tout l'écran (au-dessus des confettis), les visages en grandes cases, dans les zones sûres, sans défilement.
+   --cl × --rl (paysage) ou --cp × --rp (portrait) : posés par choix.js selon le nombre de clients */
+.choix-voile { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; background: rgba(120, 50, 80, .45);
+  padding: calc(3vmin + var(--sat, 0px)) calc(3vmin + var(--sar, 0px)) calc(3vmin + var(--sab, 0px)) calc(3vmin + var(--sal, 0px));
+  --cols: var(--cl, 4); --rows: var(--rl, 2); --cg: max(2vmin, 8px); touch-action: none; }
+.choix-voile[hidden] { display: none; }
+/* panneau ouvert : le bouton 👆 passe sous le voile comme le reste de la bande */
+body:has(.choix-voile:not([hidden])) .bar .tk-help { z-index: 0 !important; }
+@media (orientation: portrait) { .choix-voile { --cols: var(--cp, 2); --rows: var(--rp, 4); } }
+.choix-grille { --cell: max(56px, 12vmin, min(30vmin,
+    calc((100vw - var(--sal, 0px) - var(--sar, 0px) - 6vmin - 2 * var(--cg) - (var(--cols) - 1) * var(--cg)) / var(--cols)),
+    calc((100dvh - var(--sat, 0px) - var(--sab, 0px) - 6vmin - 2 * var(--cg) - (var(--rows) - 1) * var(--cg)) / var(--rows))));
+  display: grid; grid-template-columns: repeat(var(--cols), var(--cell)); gap: var(--cg); padding: var(--cg);
+  border-radius: 5vmin; background: linear-gradient(#ffffff, #fdeef3); box-shadow: 0 1vmin 3vmin rgba(120, 50, 80, .3); }
+.choix-case { width: var(--cell); height: var(--cell); padding: 0; border: none; border-radius: 26%; overflow: hidden; cursor: pointer; touch-action: manipulation;
+  background: radial-gradient(circle at 50% 40%, #fff7fb, #f4d6e2); }
+.choix-case img { width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
+.choix-case.on { box-shadow: inset 0 0 0 max(1vmin, 5px) #ff5c93; }
+.choix-case.on img { padding: max(1vmin, 5px); border-radius: 26%; }
+
 /* le guide : un chaton coiffeur à droite de la bande, sa bulle à sa gauche (un objectif à la fois, en images ; pas un bouton).
    Il cligne et se balance en CSS (décoration sans fin : FRAMEWORK § 17) ; GSAP ne touche qu'au transform de .g-chat et à .g-obj. */
 .guide { margin-left: auto; flex: none; display: flex; align-items: center; gap: calc(var(--guide) * .16); height: var(--guide); min-width: 0; pointer-events: none; }
@@ -47,29 +75,31 @@ body { --btn: max(9vmin, 44px); --guide: max(15vmin, 60px); --bar: calc(var(--gu
 @keyframes g-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -.7vmin; } }
 @keyframes g-cligne { 0% { opacity: 0; } 93% { opacity: 1; } 97% { opacity: 0; } }
 
-/* ---------- Le salon : [client] | étagère (paysage) ; client puis étagère (portrait) ---------- */
+/* ---------- Le salon (25/12/2026 : les onglets toujours en colonne au bord droit) ----------
+   paysage : [client] | étagère | onglets ; portrait : [client] | onglets, puis l'étagère sur toute la largeur.
+   .rayon n'est qu'un regroupement (display: contents) : onglets et étagère sont rangés directement dans la grille du salon. */
 .salon { position: relative; display: grid; gap: var(--gap); min-height: 0; min-width: 0;
   padding: var(--pad) calc(var(--pad) + var(--sar, 0px)) calc(var(--pad) + var(--sab, 0px)) calc(var(--pad) + var(--sal, 0px)); }
+.rayon { display: contents; }
+.zone { grid-area: zone; } .etagere { grid-area: etag; } .onglets { grid-area: tabs; }
 /* --case : une case d'outil, ≥ 56 px (un doigt) ; en paysage bornée par la hauteur (4 rangées), en portrait par la largeur (4 colonnes) */
-/* le rayon : les onglets (une icône chacun) à côté (paysage) ou au-dessus (portrait) de l'étagère ; --tab ≥ 44 px */
-body { --tab: max(44px, calc(var(--case) * .62)); }
+/* --tab ≥ 44 px : 6 onglets tiennent toujours dans la hauteur du salon (--haut), sans défilement */
+body { --tgap: max(1.2vmin, 5px); --haut: calc(100dvh - var(--bar) - var(--sat, 0px) - var(--sab, 0px) - 2 * var(--pad));
+  --tab: max(44px, min(calc(var(--case) * .62), calc((var(--haut) - 5 * var(--tgap)) / 6))); }
 @media (orientation: landscape) {
-  body { --case: max(56px, min(17vmin, calc((100dvh - var(--bar) - var(--sat, 0px) - var(--sab, 0px) - 2 * var(--pad) - 3 * var(--gap) - 4vmin) / 4))); }
-  .salon { grid-template-columns: minmax(0, 1fr) auto; }
-  .rayon { flex-direction: row; }
-  .onglets { flex-direction: column; }
+  body { --case: max(56px, min(17vmin, calc((var(--haut) - 3 * var(--gap) - 4vmin) / 4))); }
+  .salon { grid-template: "zone etag tabs" minmax(0, 1fr) / minmax(0, 1fr) auto auto; }
   .etagere { grid-template-columns: repeat(2, var(--case)); }
 }
 @media (orientation: portrait) {
-  body { --case: max(56px, min(19vmin, calc((100vw - var(--sal, 0px) - var(--sar, 0px) - 2 * var(--pad) - 3 * var(--gap) - 4vmin) / 4))); }
-  .salon { grid-template-rows: minmax(0, 1fr) auto; }
-  .rayon { flex-direction: column; justify-self: center; }
-  .onglets { flex-direction: row; }
+  body { --case: max(56px, min(19vmin, calc((100vw - var(--sal, 0px) - var(--sar, 0px) - 2 * var(--pad) - 3 * var(--gap) - 4vmin) / 4)));
+    --haut: calc(100dvh - var(--bar) - var(--sat, 0px) - var(--sab, 0px) - 2 * var(--pad) - var(--gap) - 2 * var(--case) - var(--gap) - 4vmin); }
+  .salon { grid-template: "zone tabs" minmax(0, 1fr) "etag etag" auto / minmax(0, 1fr) auto; }
   /* toujours 2 rangées : changer de rayon (4 ou 8 outils) ne fait sauter ni le client ni les onglets */
   .etagere { grid-template-columns: repeat(4, var(--case)); grid-template-rows: repeat(2, var(--case)); }
 }
-.rayon { position: relative; z-index: 3; display: flex; align-items: center; justify-content: center; gap: var(--gap); align-self: center; min-width: 0; min-height: 0; }
-.onglets { display: flex; gap: max(1.2vmin, 5px); }
+.onglets { position: relative; z-index: 3; display: flex; flex-direction: column; justify-content: center; gap: var(--tgap); align-self: center; }
+.etagere { align-self: center; justify-self: center; }
 .onglets:empty { display: none; }
 .onglet { width: var(--tab); height: var(--tab); padding: 0; border: none; border-radius: 30%; cursor: pointer; touch-action: manipulation;
   font: calc(var(--tab) * .56)/1 "Noto Color Emoji", "Apple Color Emoji", system-ui, sans-serif;

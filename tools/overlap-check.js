@@ -1,6 +1,6 @@
 // Mise en page : 6 tailles (tablette et téléphone, paysage et portrait), étagère des soins puis chaque rayon de la beauté, puis une rotation.
 // Rien ne défile, rien ne se chevauche (boutons de la bande, le guide et sa bulle, client, onglets, étagère), outils ≥ 44 px et ≥ 12 vmin, tout dans l'écran,
-// coin de la date (haut droit) libre. node tools/overlap-check.js 2>&1 | tail -20 → dernière ligne VERDICT: OK|FAIL
+// coin de la date (haut droit) libre ; onglets en une colonne au bord droit, à droite du client ; panneau du choix du client ouvert. node tools/overlap-check.js 2>&1 | tail -20 → dernière ligne VERDICT: OK|FAIL
 const { start } = require('./serve');
 const SIZES = [[1280, 800], [800, 1280], [1024, 768], [390, 844], [844, 390], [360, 640]];
 const fails = [];
@@ -13,7 +13,7 @@ const fails = [];
     const dans = (r, m = 1) => r.l >= -m && r.t >= -m && r.r <= W + m && r.b <= H + m;
     if (document.documentElement.scrollHeight > H + 1 || document.documentElement.scrollWidth > W + 1) pb.push('la page défile');
     const scene = R(document.getElementById('scene')), et = R(document.getElementById('etagere'));
-    const btns = [...document.querySelectorAll('.bar .tk-btn, .bar .tk-help, .onglet')].map(R);
+    const btns = [...document.querySelectorAll('.bar .tk-btn, .bar .tk-help, #choix, .onglet')].map(R);
     // le guide (chaton + bulle, toujours là) : sa zone à lui, jamais sur le client, l'étagère, un bouton, ni dans le coin de la date
     const gd = document.getElementById('guide'), gb = gd.querySelector('.g-bulle'), gc = gd.querySelector('.g-chat');
     if (!gd.classList.contains('montre') && !document.querySelector('.guide.fete')) pb.push('guide sans bulle');
@@ -32,6 +32,15 @@ const fails = [];
       if (inter(r, scene) > 1) pb.push(t + ' sur le client'); });
     for (let i = 0; i < outils.length; i++) for (let j = i + 1; j < outils.length; j++) if (inter(outils[i][1], outils[j][1]) > 1) pb.push(outils[i][0] + ' sur ' + outils[j][0]);
     if (scene.h < 0.4 * (H - et.h) && W < H) pb.push('client tout petit');
+    // les onglets : une seule colonne au bord droit, à droite du client (et de l'étagère en paysage), dans les deux orientations
+    const tabs = [...document.querySelectorAll('.onglet')].map(R), sal = document.querySelector('.salon'), cs = getComputedStyle(sal);
+    const bordDroit = W - parseFloat(cs.paddingRight);
+    if (tabs.length > 6) pb.push(tabs.length + ' onglets');
+    tabs.forEach((t, i) => { if (Math.abs(t.l - tabs[0].l) > 1) pb.push('onglet ' + i + ' hors de la colonne');
+      if (t.l < scene.r - 1) pb.push('onglet ' + i + ' pas à droite du client'); if (W > H && t.l < et.r - 1) pb.push('onglet ' + i + ' pas à droite de l\'étagère');
+      if (Math.abs(t.r - bordDroit) > 2) pb.push('onglet ' + i + ' pas au bord droit (' + Math.round(bordDroit - t.r) + ' px)');
+      if (i && t.t < tabs[i - 1].b - 1) pb.push('onglets ' + (i - 1) + '/' + i + ' pas en colonne'); });
+    if (W < H && tabs.length && tabs[tabs.length - 1].b > et.t + 1) pb.push('onglets sur l\'étagère (portrait)');
     return { pb, scene: Math.round(scene.w) + 'x' + Math.round(scene.h), outil: Math.round(outils[0][1].w) };
   });
   for (const [w, h] of SIZES) {
@@ -67,9 +76,40 @@ const fails = [];
     pb.forEach(x => fails.push(`${w}x${h} ${x}`));
     await p.close();
   }
+  // le panneau du choix du client : tous les visages en grandes cases, dans l'écran, sans défilement, le client actuel entouré
+  const panneau = p => p.evaluate(() => {
+    const R = n => { const r = n.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+    const W = innerWidth, H = innerHeight, vmin = Math.min(W, H) / 100, pb = [], cs = [...document.querySelectorAll('.choix-case')];
+    if (document.getElementById('choix-voile').hidden) return ['panneau fermé'];
+    if (cs.length !== Object.keys(CLIENTS).length) pb.push(cs.length + ' visages');
+    if (document.documentElement.scrollHeight > H + 1 || document.documentElement.scrollWidth > W + 1) pb.push('la page défile');
+    const g = document.querySelector('.choix-grille'); if (g.scrollHeight > g.clientHeight + 1) pb.push('la grille défile');
+    const rs = cs.map(R);
+    rs.forEach((r, i) => { if (r.l < 0 || r.t < 0 || r.r > W || r.b > H) pb.push('visage ' + i + ' hors écran');
+      if (r.w < 56 || r.w < 12 * vmin - 1) pb.push('visage ' + i + ' trop petit (' + Math.round(r.w) + ' px)');
+      for (let j = i + 1; j < rs.length; j++) if (Math.min(r.r, rs[j].r) - Math.max(r.l, rs[j].l) > 1 && Math.min(r.b, rs[j].b) - Math.max(r.t, rs[j].t) > 1) pb.push('visages ' + i + '/' + j + ' l\'un sur l\'autre'); });
+    const on = cs.filter(c => c.classList.contains('on')).map(c => c.dataset.c);
+    if (on.join() !== game.client) pb.push('entouré : ' + on.join() + ' au lieu de ' + game.client);
+    return pb;
+  });
+  for (const [w, h] of SIZES) {
+    const p = await s.browser.newPage({ viewport: { width: w, height: h } });
+    await p.goto(s.url + '#c=lion&s=visage'); await p.waitForFunction(() => game.phase === 'beaute');
+    await p.click('#choix'); await p.waitForTimeout(500);
+    const pb = await panneau(p);
+    console.log(`${w}x${h} panneau du choix ${pb.length ? '→ ' + pb.join(' ; ') : 'ok'}`);
+    pb.forEach(x => fails.push(`${w}x${h} panneau : ${x}`));
+    if (w === 390) {   // rotation panneau ouvert : il suit, la partie reste
+      await p.setViewportSize({ width: h, height: w }); await p.waitForTimeout(500);
+      const pr = await panneau(p), st = await p.evaluate(() => game.client + ':' + game.phase);
+      if (pr.length || st !== 'lion:beaute') fails.push('rotation panneau ouvert : ' + pr.join(' ; ') + ' ' + st); else console.log('rotation panneau ouvert : ok');
+    }
+    await p.close();
+  }
   // rotation en pleine partie : la mise en page suit, la partie continue
   const p = await s.browser.newPage({ viewport: { width: 800, height: 1280 } });
   await p.goto(s.url + '#c=fille&s=cheveux,visage'); await p.waitForFunction(() => game.phase === 'beaute');
+  await p.waitForFunction(() => !$$('.onglet', ongletsEl).some(b => gsap.isTweening(b)));   // onglets posés (leur entrée les grossit)
   const avant = await p.evaluate(() => game.visage.taches.length + ':' + game.client);
   await p.setViewportSize({ width: 1280, height: 800 }); await p.waitForTimeout(500);
   const r = await mesure(p), apres = await p.evaluate(() => game.visage.taches.length + ':' + game.client + ':' + game.phase);

@@ -21,6 +21,8 @@ https://thea.montaigu.org/salon/ — pour Théa (3 ans, tablette) : on tient un 
 4. Tout autre choix est accepté (on peut tout essayer, rien n'est compté contre).
 5. **Tous les objectifs faits** : il est ravi, le chaton fait la fête (bulle dorée, étoile), cœurs et confettis, et **le client suivant arrive tout seul** (~3 s, aucune tape ; plus de miroir depuis le 24/12/2026). Si Théa tient encore un outil, la fête attend qu'elle le lâche (au plus 8 s : un geste coupé ne bloque jamais).
 
+Le bouton rond avec le visage du client, en haut, ouvre les visages de tous les clients : on en touche un, il arrive tout de suite. Les rayons sont toujours en colonne au bord droit.
+
 Un outil qui n'a rien à faire là (gant sans tache, pinceau sec) : il secoue gentiment la tête (le chaton aussi), l'outil revient. Un outil valable n'est jamais refusé « parce que ce n'est pas son tour ». Jamais de « faux ».
 Aide : seulement en tapant 👆 (il bouge après 10 s sans rien) : voile et main qui montrent l'onglet, puis l'outil et le geste de l'objectif que montre le chaton.
 Une image dont un objectif dépend ne charge pas (hors ligne sans cache…) : l'objectif n'est pas proposé, ou il est retiré proprement en cours de visite (cheveux emmêlés `art/<id>-emmele.webp` → plus de soin des cheveux, jamais de nœuds invisibles ; masque des cheveux → ni accessoire, ni teinture, ni gel dans l'envie) ; il reste toujours un objectif. Test : `node tools/images-check.js`.

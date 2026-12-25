@@ -89,6 +89,7 @@ const enGeste = () => [...$$('.outil', etagereEl), ...$$('.pose', clientEl)].som
 function toutFini() {
   if (game.phase !== 'beaute') return;
   game.attente = game.attente || performance.now();
+  if (choixOuvert()) { later(.2, toutFini); return; }   // pas de fête derrière le panneau du choix du client
   // elle tient encore un outil : on attend qu'elle lâche (au plus SETTINGS.attente s)
   if (enGeste() && performance.now() - game.attente < SETTINGS.attente * 1000) { later(.2, toutFini); return; }
   game.phase = 'fin'; game.attente = 0; clearHelp(); setFace('ravi');

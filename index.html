@@ -4,7 +4,7 @@
   <meta charset="utf-8">
 <script>/* thea.montaigu.org/<jeu> sans « / » final : les chemins relatifs partiraient vers l'accueil (14/12/2026) */
 if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname + '/' + location.search + location.hash);</script>
-<meta name="thea-build" content="20261225-1216-4f39b6">
+<meta name="thea-build" content="20261225-1245-700c4b">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -21,6 +21,8 @@ if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname +
   <!-- Bande du haut : boutons du kit (rangés dedans), le bouton d'aide 👆, et à droite le guide : un chaton coiffeur
        et sa bulle (un objectif à la fois, en images) ; il n'est pas un bouton -->
   <header class="bar"><div class="kit"></div>
+    <!-- choisir son client : son visage + un signe « changer » (choix.js) -->
+    <button class="choix" id="choix" type="button" aria-label="client"><img class="choix-tete" src="art/fille-v-base.webp" alt="" draggable="false"><span class="choix-signe" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5.5 10a7 7 0 0 1 12.2-3.2" /><path d="M18.5 14a7 7 0 0 1-12.2 3.2" /><path class="pointe" d="M19.6 3.4 18.3 7.6 14.1 6.6Z" /><path class="pointe" d="M4.4 20.6 5.7 16.4 9.9 17.4Z" /></svg></span></button>
     <div class="guide" id="guide" aria-hidden="true"><div class="g-bulle"><div class="g-obj"></div></div>
       <div class="g-chat"><img class="g-o" src="art/guide.webp" alt=""><img class="g-d" src="art/guide-dort.webp" alt=""><img class="g-j" src="art/guide-joie.webp" alt=""></div></div></header>
 
@@ -31,6 +33,8 @@ if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname +
   </main>
 
   <div id="fx" aria-hidden="true"></div>
+  <!-- le panneau du choix : tous les visages, le client actuel entouré ; une tape à côté le ferme -->
+  <div class="choix-voile" id="choix-voile" hidden><div class="choix-grille"></div></div>
 
   <script src="vendor/gsap.min.js"></script>
   <script src="vendor/Draggable.min.js"></script>
@@ -43,6 +47,7 @@ if (!/\/$|\.html$/.test(location.pathname)) location.replace(location.pathname +
   <script src="gestes.js"></script>
   <script src="beaute.js"></script>
   <script src="guide.js"></script>
+  <script src="choix.js"></script>
   <script src="game.js"></script>
 </body>
 </html>

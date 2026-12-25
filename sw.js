@@ -1,8 +1,8 @@
 /* Mode hors ligne : garde tous les fichiers du jeu en cache.
    VERSION suit le numéro de build : écrite par jeux-thea/tools/build.py, jamais à la main. */
-const VERSION = 'salon-20261225-1216-4f39b6';
+const VERSION = 'salon-20261225-1245-700c4b';
 const FILES = [
-  './', './index.html', './style.css', './content.js', './art.js', './gestes.js', './beaute.js', './guide.js', './game.js', './thea-kit.js',
+  './', './index.html', './style.css', './content.js', './art.js', './gestes.js', './beaute.js', './guide.js', './choix.js', './game.js', './thea-kit.js',
   './vendor/gsap.min.js', './vendor/Draggable.min.js', './vendor/MotionPathPlugin.min.js', './vendor/howler.core.min.js',
   './vendor/confetti.browser.js', './sounds/bisou.wav', './sounds/blop.wav', './sounds/boing.wav', './sounds/brille.wav',
   './sounds/bulles.wav', './sounds/ding.wav', './sounds/envie.wav', './sounds/frotti.wav',
